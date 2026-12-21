@@ -373,6 +373,9 @@ flowchart TD
   - `files.rs`: dosyalar. Yol önce metin olarak denetlenir (`SitePath`: göreli, `..` yok, kapalı klasör yok), sonra çekirdek sitenin klasörünün dışına çıkmayı ve sembolik bağları reddeder (`openat2`, `RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS`; Linux 5.6+). Dosya, açıldığı sürümün özetiyle (BLAKE3) kaydedilir; diskteki sürüm başkaysa yazılmaz ve diskteki döner. Yazma geçici dosya (`.typeset-…`, izleyici görmez) ve yeniden adlandırmadır; yeni dosya var olanın yerine geçemez (`RENAME_NOREPLACE`).
   - `panel.rs`: son derlemenin durumu; sunucunun olaylarından (`Event`) beslenir ve açık panellere SSE ile iletilir: `build`, `changed` (dosya yolları, derleme başlamadan).
   - `api.rs`: `/api/v1/…` (JSON). **İç** bir API'dir: yalnızca aynı sürümle gelen arayüz kullanır, açık yüzeye (13.1) girmez. Hatalar `{ "error": { "code", "message" } }`; arayüz her kodun kendi dilindeki karşılığını bilir.
+  - `changes.rs`: birden çok dosyanın tek değişikliği. Önce bellekte hazırlanır, sonra hepsi yazılır ya da hiçbiri; dosyaların eski hali arayüze döner, "Geri al" onu geri yazar.
+  - `edits.rs`, `pages.rs`: düzeltmeler ve sayfa işlemleri (taşı, çoğalt, çevir). Taşınan sayfaya verilen bağlantılar (`.typ` dosyaları ve menüler), kendi göreli yolları ve `translation_key` güncellenir; eski adres `aliases`'a girer. Bir klasörün `index.typ`'i tek başına taşınmaz.
+  - `trash.rs`: silinen sayfalar `.typeset/admin/trash/`'te durur; `typeset clean` bu klasöre dokunmaz.
   - `ui.rs`, `ui/`, `bundle/`: arayüz. `ui/` TypeScript + Preact'tir; `typeset-assets`'in hattı (tsc + rolldown + lightningcss) onu `bundle/`'a derler, `build.rs` `bundle/`'ı programa gömer. Derlenmiş paket depodadır: Typeset'i derlemek TypeScript ve npm istemez. `tests/bundle.rs` paketin kaynaklarıyla aynı olduğunu her CI'da denetler (`UPDATE_BUNDLE=1` yeniler).
 - **Bağımlılıklar:** `typeset-server`, `typeset-site`, `axum`, `rustix`.
 
@@ -573,7 +576,7 @@ typeset vendor [--root] [--env] [--offline] [-j N]   Sayfaların kullandığı p
 typeset install [--root] [--offline]    package.json'daki npm paketlerini kurar, package-lock.json'u yazar (9.5, Node.js'siz)
 typeset add <paket>… [-D] [--root]      Paketleri package.json'a ekler ve kurar
 typeset remove <paket>… [--root]        Paketleri package.json'dan ve node_modules/'dan çıkarır
-typeset clean [--root] [--out dist]     dist/ (ve yarım kalmış derlemenin artıklarını) ve .typeset/ siler; yalnızca site klasörünün içindekileri
+typeset clean [--root] [--out dist]     dist/ (ve yarım kalmış derlemenin artıklarını) ve .typeset/ siler (.typeset/admin/ kalır: panelin çöp kutusu); yalnızca site klasörünün içindekileri
 typeset preview [--root] [--out dist] [--port 1111] [--host 127.0.0.1] [--open]   dist/'i Caddy gibi sunar: _redirects.caddy 301'leri, dil klasörüne göre 404, klasöre / yönlendirmesi (12.5, typeset-server/src/preview.rs)
 typeset info [--format human|json]      Sürümler (Typeset, Typst, TypeScript, rolldown), hedef, önbellek klasörleri (12.5)
 typeset doctor [--root] [--env] [--out dist]   Sayfaları derlemeden denetler: site.toml, içerik, şablonlar, çıktı klasörü, fontlar, paket klasörleri, önbellek
@@ -1522,3 +1525,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.89 | 12.12.2026 | 16.5: menüler (`menus.rs`): frontmatter'dan `menu`, `weight`, `children`, `active`/`current`, Typst'te `menu()` |
 | 0.90 | 12.12.2026 | 16.6: geçiş 1'de hata veren sayfanın frontmatter'ı ayrıca okunur; `datetime` türü saatsiz tarihi de kabul eder; showcase'de veri, şema, sorgu ve arşiv |
 | 0.91 | 12.12.2026 | 19.1: yönetim paneli (KR-16, §7.8, `typeset-admin`); kapsam dışı ve V-2 güncellendi; dev sunucusu `DevServer` oldu, izleme ilk derlemeden önce başlıyor, `node_modules/` izlenmiyor, Ctrl+C açık sekmeyi beklemiyor |
+| 0.92 | 22.12.2026 | 19.4: panelde içerik yönetimi (`changes.rs`, `pages.rs`, `trash.rs`); `typeset clean` `.typeset/admin/`'i bırakıyor |

@@ -17,13 +17,15 @@ import {
   makeEdits,
   newPage,
   overview,
-  saveFile,
   status,
+  undoFiles,
 } from "./_api";
 
 export type Lang = "tr" | "en";
 
 export interface State {
+  /** The address of the screen. */
+  at: string;
   /** Where the site is served; empty until that is known. */
   site: string;
   builds?: Builds;
@@ -50,6 +52,7 @@ export interface State {
 const root = document.documentElement;
 
 let state: State = {
+  at: location.pathname,
   site: "",
   checking: false,
   lang: root.lang === "tr" ? "tr" : "en",
@@ -97,6 +100,28 @@ export function prefer(change: Partial<Pick<State, "lang" | "theme" | "letters">
   keepPreferences(preferences).catch((error: unknown) => say(explain(error)));
 }
 
+// ---- Where one is. ----
+
+/** Goes to another screen of the panel. */
+export function go(at: string) {
+  if (at !== state.at) history.pushState(null, "", at);
+  set({ at });
+}
+
+/** Links between screens change the screen, not the page: what can be undone stays. */
+export function followLinks() {
+  addEventListener("popstate", () => set({ at: location.pathname }));
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href^='/']");
+    if (!link || link.target) return;
+    event.preventDefault();
+    go(link.pathname);
+    document.querySelector<HTMLElement>(".sheet")?.scrollTo(0, 0);
+  });
+}
+
 // ---- What is said. ----
 
 let timer = 0;
@@ -140,6 +165,30 @@ export function explain(error: unknown): string {
       );
     case "missing":
       return t("Dosya artık yok.", "The file is gone.");
+    case "taken":
+      return t("Orada zaten bir sayfa var.", "There is already a page there.");
+    case "index":
+      return t(
+        "Bir klasörün ana sayfası (`index.typ`) tek başına taşınamaz.",
+        "The page of a folder (`index.typ`) cannot be moved by itself.",
+      );
+    case "language":
+      return t("Orası başka bir dilin yeri.", "That place is for another language.");
+    case "from_data":
+      return t(
+        "Bu sayfa bir veri dosyasından üretiliyor; orada değiştirilir.",
+        "This page is made from a data file; it is changed there.",
+      );
+    case "frontmatter":
+      return t(
+        "Yazının bilgileri başka bir yerden geliyor; panel onları değiştiremez.",
+        "The page's details come from elsewhere; the panel cannot change them.",
+      );
+    case "building":
+      return t(
+        "Site ilk kez derleniyor; bitince yeniden deneyin.",
+        "The site is being built for the first time; try again when that is done.",
+      );
     default:
       return error.message;
   }
@@ -151,7 +200,8 @@ export function explain(error: unknown): string {
 type Back = () => Promise<unknown>;
 const past: Back[] = [];
 
-function done(text: string, back: Back) {
+/** Says what was done, and how to take it back. */
+export function done(text: string, back: Back) {
   past.push(back);
   say(text, true);
 }
@@ -178,7 +228,7 @@ export function undo(): Promise<void> {
 export async function correct(text: string, edits: Edit[]): Promise<boolean> {
   try {
     const files = await makeEdits(edits);
-    done(text, () => Promise.all(files.map((file) => saveFile(file.path, file.before, file.hash))));
+    done(text, () => undoFiles(files));
     return true;
   } catch (error) {
     say(explain(error));

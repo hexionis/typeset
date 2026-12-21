@@ -1,22 +1,47 @@
 // The panel's interface: the screen its address says, inside the shell.
 
+import type { ComponentType } from "preact";
 import { render } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 
 import { Overview } from "./_overview";
 import { Shell } from "./_shell";
-import { follow, t, useStore } from "./_store";
+import { explain, follow, followLinks, say, t, useStore } from "./_store";
 
 function App() {
   const title = useStore((state) => state.seen?.title);
   // Every text is drawn again in the other language.
   const lang = useStore((state) => state.lang);
-  const isHere = location.pathname === "/";
+  const at = useStore((state) => state.at);
+  const isContent = /^\/content(\/|$)/.test(at);
   useEffect(() => {
-    const screen = isHere ? t("Pano", "Overview") : t("Bulunamadı", "Not found");
+    const screen =
+      at === "/"
+        ? t("Pano", "Overview")
+        : isContent
+          ? t("İçerik", "Content")
+          : t("Bulunamadı", "Not found");
     document.title = `${screen} · ${title || "Typeset"}`;
-  }, [title, lang]);
-  return <Shell>{isHere ? <Overview /> : <NoScreen />}</Shell>;
+  }, [title, lang, at]);
+  return <Shell>{at === "/" ? <Overview /> : isContent ? <Content /> : <NoScreen />}</Shell>;
+}
+
+/** A screen that is loaded when it is opened first. */
+let content: ComponentType | undefined;
+
+function Content() {
+  const [Screen, setScreen] = useState(() => content);
+  useEffect(() => {
+    if (Screen) return;
+    import("./_content").then(
+      (it) => {
+        content = it.Content;
+        setScreen(() => it.Content);
+      },
+      (error: unknown) => say(explain(error)),
+    );
+  }, []);
+  return Screen ? <Screen /> : <div class="pad" />;
 }
 
 const NoScreen = () => (
@@ -33,5 +58,6 @@ const NoScreen = () => (
 const root = document.getElementById("app");
 if (root) {
   follow();
+  followLinks();
   render(<App />, root);
 }

@@ -83,15 +83,15 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 ### 19.4 İçerik yönetimi
 
-- [ ] İçerik ağacı:
+- [x] İçerik ağacı:
   - Koleksiyonlar, klasörler ve diller; arama ve süzgeçler (taslak, etiket, dil, tarih).
-  - Liste ve tablo görünümü; sütunlar şemadan.
-- [ ] Sayfa işlemleri:
+  - Geniş ekranda tablo, telefonda kart listesi; sütunlar şemadan. Yalnız görünen satırlar çizilir.
+- [x] Sayfa işlemleri:
   - Oluştur (şablon ve koleksiyon şemasından iskeletle), çoğalt, yeniden adlandır, taşı, sil (çöp kutusuna, geri alınabilir).
   - **Taşıma ve yeniden adlandırma eski adresi `aliases`'a kendiliğinden ekler**, siteye içeriden verilen bağlantıları günceller (onayla).
   - Toplu işlem: etiket ekle/kaldır, taslak yap/yayımla, taşı.
-- [ ] Taslak ve zamanlama: yayın tarihi seçici; "şu tarihte yayımlanacak" listesi.
-- [ ] Çeviriler:
+- [x] Taslak ve zamanlama: yayın tarihi seçici, sürükle-bırak takvim; "şu tarihte yayımlanacak" listesi.
+- [x] Çeviriler:
   - Sayfa × dil matrisi: eksik olanlar görünür.
   - "Çevirisini başlat": `translation_key` ile bağlı yeni dosya.
 

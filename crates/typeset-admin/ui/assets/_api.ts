@@ -47,8 +47,9 @@ export interface Overview {
   lang: string;
   languages: string[];
   base_url: string;
-  /** `url` is the list of its pages. */
-  collections: { name: string; lang: string; title: string | null; url: string }[];
+  collections: Collection[];
+  /** `titles` is what it is called in each language. */
+  taxonomies: { name: string; titles: Record<string, string> }[];
   folders: Folder[];
   pages: Page[];
   findings: Finding[];
@@ -56,6 +57,16 @@ export interface Overview {
   hooks: HookRun[];
   /** A check of the site as it is published; `findings` are what only that found. */
   checked: { at: number; ms: number; pages: number; findings: Finding[] } | null;
+}
+
+export interface Collection {
+  name: string;
+  lang: string;
+  title: string | null;
+  /** The list of its pages. */
+  url: string;
+  /** The fields of its schema that a list can show. */
+  fields: string[];
 }
 
 /** Where a new page can go; its file is `path/<name><suffix>.typ`. */
@@ -75,6 +86,7 @@ export interface Page {
   title: string | null;
   collection: string | null;
   date: string | null;
+  updated: string | null;
   words: number;
   draft: boolean;
   /** Dated after today. */
@@ -85,6 +97,12 @@ export interface Page {
   has_summary: boolean;
   has_image: boolean;
   translations: string[];
+  /** The same for a page and its translations. */
+  group: string;
+  /** By taxonomy. */
+  terms: Record<string, string[]>;
+  /** What it has in the `fields` of its collection. */
+  fields: Record<string, unknown>;
   /** When a draft was last written to, in milliseconds since 1970. */
   modified: number | null;
 }
@@ -158,7 +176,44 @@ export interface TextFile {
 export type Edit =
   | { kind: "field"; path: string; name: string; value: string }
   | { kind: "alt"; path: string; image: string; line: number; column: number; value: string }
-  | { kind: "text"; path: string; from: string; to: string };
+  | { kind: "text"; path: string; from: string; to: string }
+  | { kind: "draft"; path: string; value: boolean }
+  /** `2026-12-24` or `2026-12-24T09:30`. */
+  | { kind: "date"; path: string; value: string }
+  | { kind: "terms"; path: string; taxonomy: string; add?: string[]; remove?: string[] };
+
+/** A file that was changed: `null` is none, now (`hash`) or `before`. */
+export interface Edited {
+  path: string;
+  hash: string | null;
+  before: string | null;
+}
+
+/** What a move does (`src/pages.rs`). */
+export interface Moved {
+  path: string;
+  to: string;
+  url: string;
+  to_url: string;
+  /** The old address leads to the new one. */
+  alias: boolean;
+  /** The other files that link to it. */
+  links: Links[];
+}
+
+export interface Links {
+  file: string;
+  count: number;
+}
+
+/** A page in the trash (`src/trash.rs`). */
+export interface Deleted {
+  id: string;
+  path: string;
+  title: string | null;
+  at: number;
+  text: string;
+}
 
 /** How the panel looks (`src/preferences.rs`); `null`: as the browser says. */
 export interface Preferences {
@@ -238,10 +293,44 @@ export async function newPage(path: string, title: string): Promise<string> {
 }
 
 /** Makes all the corrections or none, and gives each changed file as it was. */
-export async function makeEdits(edits: Edit[]) {
-  type Edited = { path: string; hash: string; before: string };
+export async function makeEdits(edits: Edit[]): Promise<Edited[]> {
   return (await request<{ files: Edited[] }>("POST", "edits", { edits })).files;
 }
+
+/** Puts files back as they were, all or none. */
+export const undoFiles = (files: Edited[]) => request<object>("POST", "undo", { files });
+
+type Move = { path: string; to: string };
+
+/** Moves pages, all or none; `links` to them follow. */
+export const movePages = (moves: Move[], links: boolean) =>
+  request<{ moved: Moved[]; files: Edited[] }>("POST", "moves", { moves, links });
+
+/** What moving the pages would do. */
+export const tryMoves = async (moves: Move[]) =>
+  (await request<{ moved: Moved[] }>("POST", "moves", { moves, links: true, dry: true })).moved;
+
+export const copyPage = async (path: string, to: string, title: string) =>
+  (await request<{ files: Edited[] }>("POST", "copies", { path, to, title })).files;
+
+/** Starts a translation, a draft, where the pages of that language are. */
+export const translatePage = (path: string, lang: string) =>
+  request<{ path: string; files: Edited[] }>("POST", "translations", { path, lang, to: null });
+
+/** The files that link to each of the pages. */
+export const linksTo = async (paths: string[]) =>
+  (await request<{ links: Links[][] }>("POST", "links", { paths })).links;
+
+/** The deleted pages, the last one first. */
+export const trash = async () => (await request<{ deleted: Deleted[] }>("GET", "trash")).deleted;
+
+export const deletePages = async (paths: string[]) =>
+  (await request<{ deleted: Deleted[] }>("POST", "trash", { paths })).deleted;
+
+export const restorePages = (ids: string[]) => request<object>("POST", "trash/restore", { ids });
+
+/** Deletes pages for good. */
+export const emptyTrash = (ids: string[]) => request<object>("POST", "trash/empty", { ids });
 
 /** Builds the site as it is published; `overview` then has what that found. */
 export const check = () => request<object>("POST", "check");

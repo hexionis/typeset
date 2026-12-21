@@ -1,6 +1,6 @@
 # Faz 19.2: Yönetim panelinin tasarımı (SITE PLAN v2)
 
-Tarih: 12.12.2026, ikinci taslak 13.12.2026. Durum: sahip tasarımı beğendi, daha çok ayrıntı ve etkileşim istedi; **ikinci taslak onayını bekliyor.** Onaydan önce arayüz kodu yazılmaz.
+Tarih: 12.12.2026, ikinci taslak 13.12.2026. Durum: **onaylandı** (ikinci taslak).
 
 Panel `/awwwards-web-designer` skill'iyle tasarlandı. Tıklanabilir taslak onay içindir, depoya girmez; onaydan sonra belirteçler ve bileşenler `crates/typeset-admin/ui/` altında yeniden yazılır.
 

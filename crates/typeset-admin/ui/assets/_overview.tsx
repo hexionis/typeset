@@ -300,7 +300,7 @@ function byLength(pages: Page[]): Row[] {
 
 const LOOKS: Look[] = ["live", "changed", "draft", "later", "bad"];
 
-const lookName = (look: Look) =>
+export const lookName = (look: Look) =>
   ({
     // Without a remote branch nobody knows what is published.
     live: get().git?.upstream ? t("Yayında", "Published") : t("Hazır", "Ready"),
@@ -360,12 +360,12 @@ function PageMap({ facts }: { facts: Facts }) {
                 );
               })}
               {pages.length > MOST && (
-                <span class="soft">
+                <a class="act" href="/content">
                   {t(
                     `ve ${digits(pages.length - MOST)} sayfa daha`,
                     `and ${digits(pages.length - MOST)} more`,
                   )}
-                </span>
+                </a>
               )}
             </div>
           </dd>
@@ -485,7 +485,7 @@ function walk(event: KeyboardEvent, within: HTMLElement | null) {
 }
 
 /** A look at the page a sheet stands for. */
-function Peek({
+export function Peek({
   page,
   box,
   facts,

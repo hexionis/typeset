@@ -177,3 +177,220 @@ fn overview_corrects_a_broken_link_creates_a_draft_and_undoes_both() {
     assert_eq!(page.problems, Vec::<String>::new());
     assert!(server.interrupt(Duration::from_secs(5)));
 }
+
+/// Two languages, a collection with tags, and links between the pages.
+const TWO_LANGUAGES: &str = r#"
+schema_version = 1
+title = "T"
+base_url = "https://example.com/"
+default_lang = "en"
+languages = ["en", "tr"]
+
+[taxonomies]
+tags = {}
+"#;
+
+/// Presses a key wherever the keyboard stands.
+fn press(page: &mut Page, key: &str, modifiers: &str) {
+    page.eval(&format!(
+        "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', \
+           {{ key: '{key}', bubbles: true, cancelable: true, {modifiers} }}))"
+    ));
+}
+
+/// Clicks the first of `selector` that says `text`, once it is there.
+fn click(page: &mut Page, selector: &str, text: &str) {
+    let find = format!(
+        "[...document.querySelectorAll('{selector}')].find((it) => it.textContent.trim().startsWith('{text}') && !it.disabled)"
+    );
+    page.wait(&find);
+    page.eval(&format!("{find}.click()"));
+}
+
+/// Writes into a field as somebody does.
+fn fill(page: &mut Page, selector: &str, text: &str) {
+    page.wait(&format!("document.querySelector('{selector}')"));
+    page.eval(&format!(
+        "(() => {{ const field = document.querySelector('{selector}'); field.value = '{text}'; \
+           field.dispatchEvent(new Event('input', {{ bubbles: true }})); }})()"
+    ));
+}
+
+#[test]
+fn content_is_found_moved_tagged_scheduled_translated_and_deleted() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let note = |title: &str, more: &str| {
+        format!("#metadata((title: \"{title}\", {more}))<frontmatter>\n{title}\n")
+    };
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\n#link(\"/notes/first/\")[First]\n",
+        ),
+        (
+            "content/notes/first.typ",
+            &note(
+                "First",
+                "date: datetime(year: 2026, month: 3, day: 4), tags: (\"rust\",)",
+            ),
+        ),
+        (
+            "content/notes/second.typ",
+            &note(
+                "Second",
+                "date: datetime(year: 2026, month: 3, day: 5), draft: true",
+            ),
+        ),
+    ]);
+    write(dir.path(), "site.toml", TWO_LANGUAGES);
+    let read = |path: &str| fs::read_to_string(dir.path().join(path)).unwrap_or_default();
+    let (mut server, link) = Server::admin(dir.path());
+
+    let mut page = Page::open(&browser);
+    page.goto(&link);
+    page.wait("document.querySelector('.margin a[href=\"/content\"]')");
+    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    // The screens change without loading the panel again.
+    page.eval(
+        "window.isSame = true; document.querySelector('.margin a[href=\"/content\"]').click()",
+    );
+    page.wait("document.querySelectorAll('.rows .line').length === 3");
+    assert_eq!(page.eval("window.isSame && location.pathname"), "/content");
+
+    // Searching offers the filters it could mean.
+    fill(&mut page, ".ask-for .input", "rus");
+    page.wait("document.querySelectorAll('.rows .line').length === 1");
+    click(&mut page, ".chip", "");
+    page.wait("document.querySelector('.chip.on') && document.querySelector('.ask-for .input').value === ''");
+    assert_eq!(
+        page.eval("document.querySelectorAll('.rows .line').length"),
+        1
+    );
+    click(&mut page, ".chip.on", "");
+    page.wait("document.querySelectorAll('.rows .line').length === 3");
+
+    // The keyboard: down twice, select both with a range, look at one.
+    page.eval("document.activeElement.blur()");
+    press(&mut page, "j", "");
+    press(&mut page, "x", "");
+    press(&mut page, "j", "");
+    press(&mut page, "x", "shiftKey: true");
+    page.wait("document.querySelectorAll('.rows .tick :checked').length === 2");
+    press(&mut page, " ", "");
+    page.wait("document.querySelector('.peek')");
+    press(&mut page, "Escape", "");
+    page.wait("!document.querySelector('.peek')");
+
+    // Both get a tag at once.
+    click(&mut page, ".bulk button", "Tags");
+    fill(&mut page, "dialog .f .input", "new");
+    click(&mut page, "dialog .btn.first", "Save");
+    page.wait("!document.querySelector('dialog') && document.querySelector('.rows').textContent.includes('new')");
+    for file in ["content/notes/first.typ", "content/notes/second.typ"] {
+        assert!(read(file).contains("\"new\""), "{}", read(file));
+    }
+    press(&mut page, "Escape", "");
+    page.wait("!document.querySelector('.bulk')");
+
+    // Renaming shows what changes, and takes the link along.
+    let menu = |page: &mut Page, title: &str, item: &str| {
+        page.wait(&format!(
+            "document.querySelector('[aria-label=\"Actions: {title}\"]')"
+        ));
+        page.eval(&format!(
+            "document.querySelector('[aria-label=\"Actions: {title}\"]').closest('button').click()"
+        ));
+        click(page, ".pop .item", item);
+    };
+    menu(&mut page, "First", "Move or rename");
+    fill(&mut page, "dialog .f .input", "one");
+    page.wait("document.querySelector('dialog .plan')");
+    let plan = page.text("dialog .plan");
+    assert!(plan.contains("/notes/one/"), "{plan}");
+    assert!(plan.contains("content/index.typ"), "{plan}");
+    click(&mut page, "dialog .btn.first", "Move");
+    page.wait("document.querySelector('.rows').textContent.includes('notes/one.typ')");
+    assert!(read("content/index.typ").contains("/notes/one/"));
+    assert!(read("content/notes/one.typ").contains("/notes/first/"));
+
+    // Ctrl Z takes it back, on another screen too.
+    page.eval("document.querySelector('.tabs a[href=\"/content/translations\"]').click()");
+    page.wait("document.querySelector('.matrix')");
+    press(&mut page, "z", "ctrlKey: true");
+    page.wait("document.querySelector('.rows').textContent.includes('content/notes/first.typ')");
+    assert!(read("content/index.typ").contains("/notes/first/"));
+
+    // A translation is started where it is missing.
+    page.eval(
+        "document.querySelector('.matrix [aria-label^=\"Start the translation: First\"]').click()",
+    );
+    page.wait("document.querySelectorAll('.matrix .there').length === 4");
+
+    // In the calendar a page goes to another day.
+    page.eval("document.querySelector('.tabs a[href=\"/content/calendar\"]').click()");
+    page.wait("document.querySelector('.month')");
+    let month = "document.querySelector('#month').textContent";
+    for _ in 0..120 {
+        if page.eval(month) == "March 2026" {
+            break;
+        }
+        click(&mut page, ".over .btn", "← Previous");
+    }
+    page.wait("document.querySelector('.day [data-page=\"content/notes/second.typ\"]')");
+    page.eval(
+        "(() => { \
+           const data = new DataTransfer(); \
+           const drag = (el, type) => el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data })); \
+           const to = document.querySelector('time[datetime=\"2026-03-12\"]').closest('.day'); \
+           drag(document.querySelector('[data-page=\"content/notes/second.typ\"]'), 'dragstart'); \
+           drag(to, 'dragover'); \
+           drag(to, 'drop'); \
+         })()",
+    );
+    let on = |day: &str| {
+        format!(
+            "document.querySelector('time[datetime=\"{day}\"]').closest('.day').textContent.includes('Second')"
+        )
+    };
+    page.wait(&on("2026-03-12"));
+    assert!(read("content/notes/second.typ").contains("day: 12"));
+    page.eval("document.querySelector('[data-page=\"content/notes/second.typ\"] .name').focus()");
+    press(&mut page, "ArrowRight", "altKey: true");
+    page.wait(&on("2026-03-13"));
+    page.wait("document.activeElement.textContent === 'Second'");
+
+    // Deleted pages can be brought back.
+    page.eval("document.querySelector('.tabs a[href=\"/content\"]').click()");
+    menu(&mut page, "First", "Delete");
+    page.wait("document.querySelector('dialog .files')");
+    assert!(page.text("dialog .files").contains("content/index.typ"));
+    click(&mut page, "dialog .btn.first", "Delete");
+    page.wait("!document.querySelector('.rows').textContent.includes('content/notes/first.typ')");
+    assert_eq!(read("content/notes/first.typ"), "");
+    page.eval("document.querySelector('.tabs a[href=\"/content/trash\"]').click()");
+    click(&mut page, ".deleted .btn", "Restore");
+    page.wait("document.querySelector('.nothing')");
+    assert!(read("content/notes/first.typ").contains("First"));
+
+    // A phone shows cards, and nothing sticks out.
+    page.resize(390, 844);
+    for screen in ["", "/translations", "/calendar", "/trash"] {
+        page.eval(&format!(
+            "document.querySelector('.tabs a[href=\"/content{screen}\"]').click()"
+        ));
+        page.wait(&format!("location.pathname === '/content{screen}'"));
+        assert_eq!(
+            page.eval("(() => { const sheet = document.querySelector('.sheet'); return sheet.scrollWidth - sheet.clientWidth; })()"),
+            0,
+            "{screen}"
+        );
+    }
+
+    // The look at a page runs none of its scripts, and the browser says so.
+    page.problems
+        .retain(|it| !it.contains("the document's frame is sandboxed"));
+    assert_eq!(page.problems, Vec::<String>::new());
+    assert!(server.interrupt(Duration::from_secs(5)));
+}

@@ -7,13 +7,17 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Change, Folder, Page } from "./_api";
 import { Dialog, keepPlace, Mark, Pop, Said, useSlow } from "./_parts";
 import { newest, useFacts } from "./_site";
-import { create, get, hold, letGo, prefer, set, t, undo, useStore } from "./_store";
+import { create, get, go, hold, letGo, prefer, set, t, undo, useStore } from "./_store";
 import { clock, digits, language, low, many, slug } from "./_text";
+
+/** Whether the address `at` is the screen at `href`, or a part of it. */
+const isIn = (at: string, href: string) => at === href || (href !== "/" && at.startsWith(`${href}/`));
 
 export function Shell({ children }: { children: ComponentChildren }) {
   const title = useStore((state) => state.seen?.title);
   const site = useStore((state) => state.site);
   const lost = useStore((state) => state.lost);
+  const at = useStore((state) => state.at);
   const sheet = useRef<HTMLElement>(null);
   useKeys();
   useEffect(() => (sheet.current ? keepPlace(sheet.current) : undefined), []);
@@ -48,11 +52,18 @@ export function Shell({ children }: { children: ComponentChildren }) {
       )}
       <nav class="margin" aria-label={t("Panel", "Panel")}>
         <ul>
-          <li>
-            <a href="/" aria-current="page">
-              <span>{t("Pano", "Overview")}</span>
-            </a>
-          </li>
+          {(
+            [
+              ["/", t("Pano", "Overview")],
+              ["/content", t("İçerik", "Content")],
+            ] as const
+          ).map(([href, name]) => (
+            <li key={href}>
+              <a href={href} aria-current={isIn(at, href) ? "page" : undefined}>
+                <span>{name}</span>
+              </a>
+            </li>
+          ))}
         </ul>
       </nav>
       <main class="sheet" ref={sheet} tabIndex={-1}>
@@ -68,7 +79,13 @@ export function Shell({ children }: { children: ComponentChildren }) {
 // ---- The line at the foot. ----
 
 /** Shows what is to be corrected. */
-export const toNotes = () => document.getElementById("notes")?.scrollIntoView({ block: "start" });
+export function toNotes() {
+  go("/");
+  // Once that screen is drawn.
+  requestAnimationFrame(() =>
+    setTimeout(() => document.getElementById("notes")?.scrollIntoView({ block: "start" })),
+  );
+}
 
 function Slug() {
   const facts = useFacts();
@@ -434,7 +451,7 @@ function NewPage({ close }: { close: () => void }) {
   );
 }
 
-function Picks({
+export function Picks({
   legend,
   items,
   at,
@@ -461,7 +478,7 @@ function Picks({
 }
 
 /** A path in the folder that no page has yet. */
-function freePath({ path, suffix }: Folder, name: string, pages: Page[]): string {
+export function freePath({ path, suffix }: Folder, name: string, pages: Page[]): string {
   const taken = new Set(pages.map((page) => page.path));
   const base = name || t("yeni-yazi", "new-page");
   for (let n = 1; ; n++) {
@@ -482,6 +499,15 @@ function Keys({ close }: { close: () => void }) {
         ["Ctrl Z", t("Son işlemi geri al", "Undo the last action")],
         ["?", t("Bu liste", "This list")],
         ["Esc", t("Açılanı kapat", "Close what is open")],
+      ],
+    ],
+    [
+      t("İçerik listesinde", "In the list of pages"),
+      [
+        ["J K", t("Sonraki, önceki yazı", "The next, the previous page")],
+        ["X", t("Yazıyı seç ya da bırak", "Select the page, or not")],
+        ["/", t("Ara", "Search")],
+        ["Alt ← →", t("Takvimde yazıyı bir gün taşı", "In the calendar, move the page by a day")],
       ],
     ],
     [
