@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.91
+- **Sürüm:** 0.93
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -376,6 +376,7 @@ flowchart TD
   - `changes.rs`: birden çok dosyanın tek değişikliği. Önce bellekte hazırlanır, sonra hepsi yazılır ya da hiçbiri; dosyaların eski hali arayüze döner, "Geri al" onu geri yazar.
   - `edits.rs`, `pages.rs`: düzeltmeler ve sayfa işlemleri (taşı, çoğalt, çevir). Taşınan sayfaya verilen bağlantılar (`.typ` dosyaları ve menüler), kendi göreli yolları ve `translation_key` güncellenir; eski adres `aliases`'a girer. Bir klasörün `index.typ`'i tek başına taşınmaz.
   - `trash.rs`: silinen sayfalar `.typeset/admin/trash/`'te durur; `typeset clean` bu klasöre dokunmaz.
+  - `desk.rs`: düzenleyicinin arkası. Kaydedilmemiş metin `Site::preview` ile bellekte derlenir (`Environment::set_unsaved`), diske yazılmaz ve sayfa önbelleğine girmez; sonuç sitenin adresinde `/_typeset/draft/<ad>` altında gösterilir. Bu sayfaların blokları `data-typeset-line` taşır: kaydırma eşlemesi buradan gelir. `client/draft.js` yeni sürümün yalnızca değişen yerlerini yazar, sitenin betiklerinin yaptığına dokunmaz. Form `Site::form`'dan gelir; bir alan değişince yalnızca `#metadata` bloğundaki o değer yazılır.
   - `ui.rs`, `ui/`, `bundle/`: arayüz. `ui/` TypeScript + Preact'tir; `typeset-assets`'in hattı (tsc + rolldown + lightningcss) onu `bundle/`'a derler, `build.rs` `bundle/`'ı programa gömer. Derlenmiş paket depodadır: Typeset'i derlemek TypeScript ve npm istemez. `tests/bundle.rs` paketin kaynaklarıyla aynı olduğunu her CI'da denetler (`UPDATE_BUNDLE=1` yeniler).
 - **Bağımlılıklar:** `typeset-server`, `typeset-site`, `axum`, `rustix`.
 
@@ -1526,3 +1527,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.90 | 12.12.2026 | 16.6: geçiş 1'de hata veren sayfanın frontmatter'ı ayrıca okunur; `datetime` türü saatsiz tarihi de kabul eder; showcase'de veri, şema, sorgu ve arşiv |
 | 0.91 | 12.12.2026 | 19.1: yönetim paneli (KR-16, §7.8, `typeset-admin`); kapsam dışı ve V-2 güncellendi; dev sunucusu `DevServer` oldu, izleme ilk derlemeden önce başlıyor, `node_modules/` izlenmiyor, Ctrl+C açık sekmeyi beklemiyor |
 | 0.92 | 22.12.2026 | 19.4: panelde içerik yönetimi (`changes.rs`, `pages.rs`, `trash.rs`); `typeset clean` `.typeset/admin/`'i bırakıyor |
+| 0.93 | 22.12.2026 | 19.5: panelde düzenleyici ve kaydedilmemiş yazının önizlemesi (`desk.rs`, `preview.rs`, `form.rs`, `drafts.rs`) |

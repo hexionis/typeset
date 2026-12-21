@@ -8,7 +8,7 @@ import { Calendar } from "./_calendar";
 import { type Act, Asked, type Asking, canChange, Menu, prepare } from "./_changes";
 import { lookName, Peek } from "./_overview";
 import { Pop } from "./_parts";
-import { type Facts, type Look, newest, titleOf, useFacts } from "./_site";
+import { type Facts, linkTo, type Look, newest, titleOf, useFacts } from "./_site";
 import { get, go, set, t, useStore } from "./_store";
 import { compare, day, digits, language, low, many } from "./_text";
 import { Translations } from "./_translations";
@@ -530,9 +530,7 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
                       <span role="cell" class="what">
                         <a
                           class="name"
-                          href={new URL(page.url, site || location.href).href}
-                          target="_blank"
-                          rel="noopener"
+                          {...linkTo(page, site)}
                           tabIndex={index === at ? 0 : -1}
                           lang={page.lang}
                           onFocus={() => setAt(index)}

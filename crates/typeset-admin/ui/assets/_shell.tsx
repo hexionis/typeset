@@ -11,7 +11,10 @@ import { create, get, go, hold, letGo, prefer, set, t, undo, useStore } from "./
 import { clock, digits, language, low, many, slug } from "./_text";
 
 /** Whether the address `at` is the screen at `href`, or a part of it. */
-const isIn = (at: string, href: string) => at === href || (href !== "/" && at.startsWith(`${href}/`));
+const isIn = (at: string, href: string) =>
+  at === href ||
+  (href !== "/" && at.startsWith(`${href}/`)) ||
+  (href === "/content" && at.startsWith("/edit/"));
 
 export function Shell({ children }: { children: ComponentChildren }) {
   const title = useStore((state) => state.seen?.title);
@@ -154,7 +157,7 @@ function Slug() {
 }
 
 /** Whether the panel is dark: as somebody chose, else as the system is. */
-function useDark(): boolean {
+export function useDark(): boolean {
   const theme = useStore((state) => state.theme);
   const [system] = useState(() => matchMedia("(prefers-color-scheme: dark)"));
   const [dark, setDark] = useState(system.matches);

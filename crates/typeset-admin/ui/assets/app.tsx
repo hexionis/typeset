@@ -14,35 +14,52 @@ function App() {
   const lang = useStore((state) => state.lang);
   const at = useStore((state) => state.at);
   const isContent = /^\/content(\/|$)/.test(at);
+  const isEditor = at.startsWith("/edit/");
   useEffect(() => {
     const screen =
       at === "/"
         ? t("Pano", "Overview")
         : isContent
           ? t("İçerik", "Content")
-          : t("Bulunamadı", "Not found");
+          : isEditor
+            ? t("Yazı", "Page")
+            : t("Bulunamadı", "Not found");
     document.title = `${screen} · ${title || "Typeset"}`;
   }, [title, lang, at]);
-  return <Shell>{at === "/" ? <Overview /> : isContent ? <Content /> : <NoScreen />}</Shell>;
+  return <Shell>
+      {at === "/" ? (
+        <Overview />
+      ) : isContent ? (
+        <Content />
+      ) : isEditor ? (
+        <Editor />
+      ) : (
+        <NoScreen />
+      )}
+    </Shell>;
 }
 
 /** A screen that is loaded when it is opened first. */
-let content: ComponentType | undefined;
-
-function Content() {
-  const [Screen, setScreen] = useState(() => content);
-  useEffect(() => {
-    if (Screen) return;
-    import("./_content").then(
-      (it) => {
-        content = it.Content;
-        setScreen(() => it.Content);
-      },
-      (error: unknown) => say(explain(error)),
-    );
-  }, []);
-  return Screen ? <Screen /> : <div class="pad" />;
+function later(load: () => Promise<ComponentType>) {
+  let loaded: ComponentType | undefined;
+  return function Later() {
+    const [Screen, setScreen] = useState(() => loaded);
+    useEffect(() => {
+      if (Screen) return;
+      load().then(
+        (it) => {
+          loaded = it;
+          setScreen(() => it);
+        },
+        (error: unknown) => say(explain(error)),
+      );
+    }, []);
+    return Screen ? <Screen /> : <div class="pad" />;
+  };
 }
+
+const Content = later(async () => (await import("./_content")).Content);
+const Editor = later(async () => (await import("./_editor")).Editor);
 
 const NoScreen = () => (
   <div class="pad">

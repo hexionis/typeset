@@ -394,3 +394,153 @@ fn content_is_found_moved_tagged_scheduled_translated_and_deleted() {
     assert_eq!(page.problems, Vec::<String>::new());
     assert!(server.interrupt(Duration::from_secs(5)));
 }
+
+/// Types with the keyboard.
+fn type_text(page: &mut Page, text: &str) {
+    page.call("Input.insertText", serde_json::json!({ "text": text }));
+}
+
+#[test]
+fn a_page_is_written_with_its_preview_details_and_corrections() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let first = "content/notes/first.typ";
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (
+            first,
+            "#metadata((\n  title: \"First\", // stays\n  tags: (\"rust\",),\n))<frontmatter>\n\n= Part\n\nSome words.\n",
+        ),
+    ]);
+    write(dir.path(), "site.toml", TWO_LANGUAGES);
+    let read = || fs::read_to_string(dir.path().join(first)).unwrap();
+    let wait_for_file = |what: &str| {
+        let start = std::time::Instant::now();
+        while !read().contains(what) {
+            assert!(start.elapsed() < Duration::from_secs(20), "{}", read());
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    let (mut server, link) = Server::admin(dir.path());
+
+    let mut page = Page::open(&browser);
+    page.goto(&link);
+    page.wait("document.querySelector('.margin a[href=\"/content\"]')");
+    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    page.eval(
+        "window.heard = []; addEventListener('message', ({ data }) => window.heard.push(data.typeset)); \
+         document.querySelector('.margin a[href=\"/content\"]').click()",
+    );
+    // The list leads to the editor.
+    click(&mut page, ".rows .name", "First");
+    page.wait("location.pathname === '/edit/content/notes/first.typ'");
+    page.wait("window.heard.includes('ready')");
+    page.wait("document.querySelector('.big input')?.value === 'First'");
+    page.wait("document.querySelector('.folded')");
+    assert_eq!(page.text(".ty-head"), "= Part");
+
+    // Without errors it saves itself, and the preview follows without loading
+    // again.
+    page.eval("window.heard = []; document.querySelector('.cm-content').focus()");
+    press(&mut page, "End", "ctrlKey: true");
+    type_text(&mut page, "More words.");
+    page.wait("window.heard.includes('updated')");
+    wait_for_file("More words.");
+    assert_eq!(page.eval("window.heard.includes('ready')"), false);
+
+    // An error is said under its line and corrected; until then nothing is
+    // saved.
+    type_text(&mut page, " #strog[x]");
+    page.wait("document.querySelector('.note.error')?.textContent.includes('strong')");
+    page.wait("document.querySelector('.frames .stale')");
+    assert!(!read().contains("strog"));
+    press(&mut page, ".", "ctrlKey: true");
+    page.wait("!document.querySelector('.note')");
+    wait_for_file("#strong[x]");
+
+    // The form writes its field and nothing else.
+    fill(&mut page, ".big input", "New name");
+    click(&mut page, ".details .act", "Add");
+    page.wait("document.querySelector('.pop .choices')");
+    fill(&mut page, ".pop .picking input", "typst");
+    click(&mut page, ".pop .choices button", "New: typst");
+    wait_for_file("typst");
+    let text = read();
+    assert!(text.contains("title: \"New name\", // stays"), "{text}");
+    assert!(
+        text.contains("(\"rust\", \"typst\")") || text.contains("\"typst\""),
+        "{text}"
+    );
+    assert!(text.ends_with("More words. #strong[x]"), "{text}");
+
+    // What is put in comes after the paragraph, with the import it needs.
+    page.eval("document.body.click(); document.querySelectorAll('.pop').forEach((it) => it.hidePopover?.())");
+    click(&mut page, ".insert button", "Table");
+    page.eval("document.querySelector('.pop .grid').click()");
+    wait_for_file("table.header([Heading 1]");
+    click(&mut page, ".insert button", "Link");
+    click(&mut page, ".pop .choices button", "Home");
+    wait_for_file("#page-link(\"../index.typ\")");
+    assert!(read().starts_with("#import \"@typeset/web:0.1.0\": page-link\n"));
+
+    // Undo takes it back, all in one history.
+    page.eval("document.querySelector('.cm-content').focus()");
+    press(&mut page, "z", "ctrlKey: true");
+    page.wait("!document.querySelector('.cm-content').textContent.includes('page-link')");
+
+    // Changed elsewhere meanwhile: somebody chooses which one stays.
+    page.wait("document.querySelector('.saved').textContent.startsWith('saved')");
+    click(&mut page, ".foot label", "save automatically");
+    type_text(&mut page, "Mine.");
+    write(
+        dir.path(),
+        first,
+        "#metadata((title: \"Theirs\"))<frontmatter>\nTheirs.\n",
+    );
+    page.wait(
+        "document.querySelector('.source > .stale')?.textContent.includes('changed elsewhere')",
+    );
+    assert!(read().contains("Theirs."));
+    click(&mut page, ".source > .stale .act", "The one in the file");
+    page.wait("document.querySelector('.cm-content').textContent.includes('Theirs.')");
+    page.wait("document.querySelector('.big input').value === 'Theirs'");
+
+    // What is not saved waits while another screen is open.
+    page.eval("document.querySelector('.cm-content').focus()");
+    press(&mut page, "End", "ctrlKey: true");
+    type_text(&mut page, "Unsaved.");
+    page.eval("document.querySelector('.crumb a').click()");
+    page.wait("location.pathname === '/content'");
+    assert!(!read().contains("Unsaved."));
+    click(&mut page, ".rows .name", "Theirs");
+    page.wait("document.querySelector('.cm-content')?.textContent.includes('Unsaved.')");
+    press(&mut page, "s", "ctrlKey: true");
+    wait_for_file("Unsaved.");
+
+    // A phone shows one of the three, and nothing sticks out.
+    page.resize(390, 844);
+    for (tab, shown) in [
+        ("Preview", ".proof"),
+        ("Details", ".details"),
+        ("Text", ".insert"),
+    ] {
+        click(&mut page, ".desk-edit > .seg button", tab);
+        page.wait(&format!(
+            "document.querySelector('{shown}').getClientRects()[0]?.height > 0"
+        ));
+        assert_eq!(
+            page.eval("document.documentElement.scrollWidth"),
+            390,
+            "{tab}"
+        );
+    }
+
+    page.problems
+        .retain(|it| !it.contains("the document's frame is sandboxed"));
+    assert_eq!(page.problems, Vec::<String>::new());
+    assert!(server.interrupt(Duration::from_secs(5)));
+}

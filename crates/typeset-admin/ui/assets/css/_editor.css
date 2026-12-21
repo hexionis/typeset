@@ -1,0 +1,882 @@
+/* ---- Writing: the text, the ruler, the page. ---- */
+.desk-edit {
+  display: grid;
+  grid: 52px minmax(0, 1fr) / minmax(0, 1.04fr) minmax(0, 1fr);
+  height: 100%;
+}
+.bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 18px 0 28px;
+  border-bottom: 1px solid var(--hair);
+  min-width: 0;
+}
+.crumb {
+  font-size: 15.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumb b {
+  font-weight: 600;
+}
+.crumb a {
+  color: var(--ink-2);
+}
+.crumb a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.saved {
+  white-space: nowrap;
+}
+.bar .end {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.bar .btn {
+  height: 30px;
+  padding: 0 11px;
+  white-space: nowrap;
+}
+.writing {
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+.source {
+  overflow: auto;
+  padding: 22px 0 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  min-height: 0;
+}
+.foot {
+  display: flex;
+  gap: 6px 20px;
+  align-items: center;
+  padding: 7px 28px 7px 64px;
+  min-height: 40px;
+  border-top: 1px solid var(--hair);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* The line numbers say it too. */
+@container (width < 680px) {
+  .foot .where {
+    display: none;
+  }
+}
+.foot .act {
+  margin-left: auto;
+}
+.switch.small {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  gap: 8px;
+  white-space: nowrap;
+}
+.foot .switch.small {
+  font-size: inherit;
+}
+.lone {
+  margin: -8px 28px 16px 64px;
+}
+
+/* ---- The details. ---- */
+.details {
+  margin: 0 28px 18px 64px;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 1px 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.details > .l {
+  color: var(--ink-3);
+  font-weight: 420;
+  font-size: 13.5px;
+  line-height: 21px;
+  padding: 6px 0;
+}
+.details .v {
+  min-height: 33px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  min-width: 0;
+}
+.details .v > .hint {
+  flex-basis: 100%;
+  padding: 0 8px 4px;
+}
+.details .v > .switch ~ .hint {
+  flex-basis: auto;
+  padding: 0;
+}
+.details :is(input:not([type="checkbox"], [type="color"]), textarea, select) {
+  font: inherit;
+  color: inherit;
+  border: 1px solid transparent;
+  background: none;
+  border-radius: 3px;
+  padding: 5px 8px;
+  min-height: 33px;
+  min-width: 0;
+  transition: background var(--fast);
+}
+.details :is(input[type="text"], textarea) {
+  flex: 1 1 160px;
+}
+.details textarea {
+  resize: none;
+  field-sizing: content;
+  display: block;
+}
+.details input[type="number"] {
+  width: 110px;
+}
+.details .mono:is(input) {
+  font-family: var(--mono);
+  font-size: 13.5px;
+}
+.details :is(input, textarea)::placeholder {
+  color: var(--ink-3);
+}
+.details :is(input:not([type="checkbox"]), textarea, select):hover {
+  background: var(--field);
+}
+.details :is(input:not([type="checkbox"]), textarea, select):focus {
+  background: var(--paper);
+  border-color: var(--blue);
+  outline: 0;
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.details .bad :is(input:not([type="checkbox"]), textarea, select) {
+  border-color: var(--red-mark);
+}
+.details .big input {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 560;
+  letter-spacing: -0.016em;
+  padding: 1px 8px;
+}
+.details .v > :is(span, a, .act, .tag, .seg, .items, .inside, .switch):first-child {
+  margin-left: 8px;
+}
+.details .v img {
+  width: 44px;
+  height: 30px;
+  object-fit: cover;
+  border-radius: 2px;
+  margin-left: 8px;
+}
+.details .count {
+  align-self: flex-start;
+  padding-top: 8px;
+}
+.details input[type="color"] {
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: none;
+}
+.details .tag button {
+  margin-left: 4px;
+  min-width: 18px;
+}
+.items,
+.inside {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 200px;
+  justify-items: start;
+}
+.item:is(div) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+}
+.item:is(div):hover {
+  background: none;
+}
+.items :is(input[type="text"], textarea),
+.inside :is(input[type="text"], textarea) {
+  border-color: var(--hair);
+}
+.inside label {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+}
+
+/* ---- What can be put in. ---- */
+.insert {
+  display: flex;
+  gap: 2px 16px;
+  margin: 0 28px 12px 64px;
+  flex-wrap: wrap;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  align-items: center;
+}
+.insert > button {
+  min-height: 26px;
+}
+.insert > button:hover,
+.insert > [aria-expanded="true"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.picking {
+  display: grid;
+  gap: 10px;
+  padding: 8px;
+  width: min(360px, calc(100vw - 32px));
+}
+.choices {
+  display: grid;
+  max-height: 280px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.choices button {
+  text-align: left;
+  padding: 5px 10px;
+  min-height: 30px;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+.choices button .mono {
+  display: block;
+}
+.choices button:is(:hover, :focus-visible) {
+  background: var(--field);
+  outline-offset: -2px;
+}
+.choices [aria-pressed="true"] {
+  font-weight: 600;
+}
+.choices [aria-pressed="true"]::after {
+  content: " ✓";
+}
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 300px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.thumbs button {
+  display: grid;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 4px;
+  text-align: left;
+}
+.thumbs button:hover {
+  background: var(--field);
+}
+.thumbs [aria-pressed="true"] {
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.thumbs img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 2px;
+  background: var(--field);
+}
+.thumbs span {
+  font-size: 11.5px;
+  line-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sizing {
+  padding: 10px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, 26px);
+  gap: 3px;
+  touch-action: none;
+}
+.grid i {
+  height: 20px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.grid .on {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.shown {
+  min-height: 48px;
+  flex-basis: 100%;
+  overflow-x: auto;
+}
+.picking .shown {
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+}
+.details .shown {
+  padding: 0 8px;
+  min-height: 0;
+}
+.tries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+/* ---- The text. CodeMirror brings its own sheet at run time: these have to
+   win over it. ---- */
+.code .cm-editor.cm-editor {
+  font: 420 13.5px/23px var(--mono);
+  color: var(--ink);
+  outline: 0;
+  background: none;
+}
+.code .cm-editor .cm-scroller.cm-scroller {
+  font: inherit;
+  line-height: 23px;
+  overflow: visible;
+}
+.code .cm-editor .cm-content.cm-content {
+  padding: 0 0 90px;
+  caret-color: var(--blue);
+  min-height: 220px;
+}
+.code .cm-editor .cm-line.cm-line {
+  padding: 0 28px 0 0;
+}
+.code .cm-editor .cm-gutters.cm-gutters {
+  background: none;
+  border: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  width: 64px;
+}
+.code .cm-editor .cm-lineNumbers .cm-gutterElement.cm-gutterElement {
+  padding: 0 6px 0 0;
+  min-width: 46px;
+  text-align: right;
+}
+.code .cm-editor .cm-foldGutter .cm-gutterElement.cm-gutterElement {
+  width: 16px;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--fast);
+}
+.code .cm-gutters:hover .cm-foldGutter .cm-gutterElement.cm-gutterElement,
+.code .cm-foldGutter .cm-gutterElement.cm-gutterElement:has([title="Unfold line"], [title="Aç"]) {
+  opacity: 1;
+}
+.code .cm-editor .cm-activeLineGutter.cm-activeLineGutter {
+  background: none;
+  color: var(--ink);
+}
+.code .cm-editor .cm-activeLine.cm-activeLine {
+  background: color-mix(in oklab, var(--field), transparent 40%);
+}
+.code .cm-editor:not(.cm-focused) .cm-activeLine.cm-activeLine {
+  background: none;
+}
+.code .cm-editor .cm-cursor.cm-cursor {
+  border-left: 2px solid var(--blue);
+  margin-left: -1px;
+}
+.code .cm-editor .cm-selectionBackground.cm-selectionBackground,
+.code
+  .cm-editor.cm-focused
+  > .cm-scroller
+  > .cm-selectionLayer
+  .cm-selectionBackground.cm-selectionBackground {
+  background: color-mix(in oklab, var(--blue), transparent 76%);
+}
+.code .cm-editor .cm-matchingBracket.cm-matchingBracket {
+  background: none;
+  outline: 1px solid var(--ink-3);
+}
+.code .cm-editor .cm-nonmatchingBracket.cm-nonmatchingBracket {
+  background: none;
+  color: var(--red);
+}
+.code .cm-editor :is(.cm-selectionMatch, .cm-searchMatch).cm-content :is(.cm-searchMatch) {
+  background: var(--blue-wash);
+}
+.folded {
+  margin: 0 3px;
+  padding: 0 7px;
+  border-radius: 3px;
+  background: var(--field);
+  color: var(--ink-2);
+}
+.folded:hover {
+  color: var(--ink);
+}
+.ty-head {
+  font-weight: 700;
+  font-size: 16px;
+}
+.ty-fn {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.ty-str,
+.ty-raw {
+  color: light-dark(#47684f, #a5c6a8);
+}
+.ty-note {
+  color: var(--ink-3);
+  font-style: oblique 11deg;
+}
+.ty-emph {
+  font-style: oblique 11deg;
+}
+.ty-bold {
+  font-weight: 700;
+}
+.ty-key,
+.ty-num {
+  color: var(--ink-2);
+}
+.ty-sign {
+  color: var(--ink-3);
+}
+.ty-cite {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+.wrong {
+  text-decoration: underline wavy var(--red-mark) 1.2px;
+  text-underline-offset: 5px;
+  text-decoration-skip-ink: none;
+}
+.wrong.advice {
+  text-decoration-color: var(--ink-3);
+  text-decoration-style: dashed;
+}
+/* No outer margins: CodeMirror measures the box, and the line numbers follow. */
+.note {
+  padding: 5px 28px 10px 14px;
+  font-family: var(--text);
+  font-size: 14.5px;
+  line-height: 22px;
+  white-space: normal;
+  color: var(--ink);
+  background: linear-gradient(var(--red-mark) 0 0) 0 8px / 3px calc(100% - 18px) no-repeat;
+}
+.note.advice {
+  background-image: linear-gradient(var(--ink-3) 0 0);
+}
+.note i {
+  color: var(--red);
+}
+.note.advice i {
+  color: var(--ink-2);
+}
+.note code {
+  font: 420 13px/20px var(--mono);
+}
+.note form {
+  display: flex;
+  gap: 8px;
+  margin-top: 7px;
+  max-width: 480px;
+}
+.note .input {
+  min-height: 32px;
+  padding: 5px 10px;
+}
+.note .btn {
+  height: 32px;
+}
+.cm-tooltip.cm-tooltip.cm-tooltip-autocomplete {
+  border: 0;
+  background: var(--paper);
+  box-shadow: var(--lift);
+  border-radius: 5px;
+  padding: 5px;
+}
+.cm-tooltip.cm-tooltip.cm-tooltip-autocomplete > ul {
+  font: 420 13px/20px var(--mono);
+  max-height: 240px;
+  min-width: 280px;
+}
+.cm-tooltip.cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  padding: 4px 10px;
+  border-radius: 3px;
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  color: var(--ink);
+  line-height: 20px;
+}
+.cm-tooltip.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--field);
+  color: var(--ink);
+  box-shadow: 2px 0 0 var(--blue) inset;
+}
+.cm-completionMatchedText.cm-completionMatchedText {
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+.cm-completionDetail.cm-completionDetail {
+  font: 420 13px/20px var(--text);
+  color: var(--ink-3);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+.code .cm-editor .cm-snippetField.cm-snippetField {
+  background: var(--blue-wash);
+}
+.code .cm-editor .cm-panels.cm-panels {
+  background: var(--field);
+  color: var(--ink);
+  border: 0;
+  z-index: 2;
+}
+.code .cm-panels .cm-search.cm-search {
+  padding: 8px 28px 8px 64px;
+  font: 420 13.5px/20px var(--text);
+}
+.code .cm-panels .cm-search.cm-search :is(input, button, label) {
+  font: inherit;
+  margin: 2px 8px 2px 0;
+}
+.code .cm-panels .cm-textfield.cm-textfield {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 3px 8px;
+}
+.code .cm-panels .cm-button.cm-button {
+  background: none;
+  border: 0;
+  padding: 3px 0;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line);
+}
+.code .cm-panels .cm-search [name="close"] {
+  inset: 6px 12px auto auto;
+  font-size: 18px;
+}
+
+/* ---- The page beside it. ---- */
+.proof {
+  background: var(--table);
+  display: grid;
+  grid-template-rows: 44px 26px minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  box-shadow: 1px 0 0 var(--line) inset;
+}
+.proof-bar {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 18px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  overflow: hidden;
+}
+.proof-bar .row {
+  gap: 16px;
+}
+.proof-bar .row + .row {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.proof-bar .grow {
+  flex: 1;
+}
+.proof-bar button {
+  min-height: 26px;
+}
+.proof-bar button:hover {
+  color: var(--ink);
+}
+.proof-bar [aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1.5px;
+}
+.ruler {
+  position: relative;
+  margin: 0 auto;
+  max-width: calc(100% - 36px);
+  height: 26px;
+}
+.ruler > div {
+  position: relative;
+  height: 26px;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, var(--ink-3) 0 1px, transparent 1px 50px) 0 100% / 100% 11px
+      no-repeat,
+    repeating-linear-gradient(90deg, var(--ink-3) 0 1px, transparent 1px 10px) 0 100% / 100% 5px
+      no-repeat;
+}
+.ruler > div span {
+  position: absolute;
+  top: 1px;
+  font: 420 10.5px/13px var(--mono);
+  color: var(--ink-2);
+  padding-left: 4px;
+}
+.grip {
+  position: absolute;
+  right: -9px;
+  top: 0;
+  width: 18px;
+  height: 26px;
+  cursor: ew-resize;
+  touch-action: none;
+  border-radius: 3px;
+}
+.grip::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 8px;
+  height: 21px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+  transition: scale var(--fast) var(--ease);
+}
+.grip:is(:hover, :active)::before {
+  scale: 1.25;
+}
+.frames {
+  position: relative;
+  margin: 0 18px;
+  overflow: hidden;
+}
+.frames iframe {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  border: 0;
+  background: #fff;
+}
+.frames iframe[title="PDF"] {
+  width: 100%;
+  height: 100%;
+}
+.frames .stale {
+  position: absolute;
+  inset: 10px 10px auto;
+  z-index: 1;
+  box-shadow: var(--lift);
+}
+.wait {
+  position: absolute;
+  inset: 40px 0 auto;
+  text-align: center;
+}
+.stale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
+  padding: 8px 12px;
+  background: var(--red-wash);
+  color: var(--red);
+  font-size: 14px;
+  line-height: 20px;
+  border-radius: 4px;
+}
+.source > .stale {
+  margin: 0 28px 14px 64px;
+}
+
+/* Only the text. */
+[data-focus] .shell {
+  grid: 0 0 minmax(0, 1fr) 0 / 0 minmax(0, 1fr);
+}
+[data-focus] :is(.top, .margin, .slug) {
+  visibility: hidden;
+  overflow: hidden;
+  padding: 0;
+}
+[data-focus] .sheet {
+  border-radius: 0;
+}
+[data-focus] .desk-edit {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-focus] :is(.proof, .details, .insert, .lone) {
+  display: none;
+}
+[data-focus] .source {
+  padding-top: 60px;
+}
+[data-focus] .source > * {
+  max-width: 780px;
+  margin-inline: auto;
+}
+[data-focus] .code .cm-editor.cm-editor {
+  font-size: 15px;
+  line-height: 26px;
+}
+[data-focus] .code .cm-line:not(.cm-here) {
+  opacity: 0.45;
+}
+/* A choice of a few, and a word of a taxonomy. */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--field);
+  border-radius: 5px;
+}
+.seg button {
+  padding: 2px 10px;
+  min-height: 26px;
+  border-radius: 3px;
+  color: var(--ink-2);
+}
+.seg [aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+.tag {
+  font: 420 13px/20px var(--mono);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.tag button:hover {
+  color: var(--red);
+}
+
+.desk-edit > .seg {
+  display: none;
+}
+
+/* On a phone one of the three at a time; what can be put in stays above the
+   keyboard. */
+@media (max-width: 860px) {
+  .wide-only {
+    display: none;
+  }
+  .desk-edit {
+    grid: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .bar {
+    padding: 6px 12px 6px 18px;
+    gap: 10px;
+  }
+  .bar .btn {
+    height: 40px;
+  }
+  .desk-edit > .seg {
+    display: flex;
+    margin: 8px 18px;
+  }
+  .desk-edit > .seg button {
+    flex: 1;
+    min-height: 40px;
+  }
+  .desk-edit:not([data-show="preview"]) .proof,
+  .desk-edit[data-show="preview"] .writing,
+  .desk-edit[data-show="text"] :is(.details, .lone),
+  .desk-edit[data-show="form"] :is(.code, .insert, .foot) {
+    display: none;
+  }
+  .proof {
+    box-shadow: none;
+  }
+  .source {
+    display: flex;
+    flex-direction: column;
+    padding-top: 10px;
+  }
+  .code {
+    flex: 1;
+  }
+  .code .cm-editor.cm-editor {
+    /* Smaller, and a phone would zoom in. */
+    font-size: 16px;
+    line-height: 25px;
+  }
+  .code .cm-editor .cm-gutters.cm-gutters {
+    width: 40px;
+  }
+  .code .cm-editor .cm-lineNumbers .cm-gutterElement.cm-gutterElement {
+    min-width: 34px;
+  }
+  .code .cm-foldGutter {
+    display: none;
+  }
+  .code .cm-editor .cm-line.cm-line {
+    padding-right: 14px;
+  }
+  .insert {
+    order: 1;
+    flex: none;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 0 18px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    background: var(--paper);
+    border-top: 1px solid var(--hair);
+    scrollbar-width: none;
+  }
+  .insert > button {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .details {
+    margin: 0 18px;
+    grid-template-columns: minmax(0, 1fr);
+    border: 0;
+  }
+  .details > .l:empty {
+    display: none;
+  }
+  .foot {
+    padding: 6px 18px;
+    gap: 14px;
+  }
+  .source > .stale {
+    margin: 0 18px 10px;
+  }
+}

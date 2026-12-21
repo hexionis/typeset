@@ -284,7 +284,7 @@ Sahibin kararları (12.12.2026): panel hem bilgisayarda hem sunucuda çalışır
 - [x] 19.2 Tasarım (`/awwwards-web-designer`): tasarım dili, belirteçler (`_tokens.css`), bileşen kütüphanesi (`_parts.tsx`, `_shell.tsx`), hareket (`prefers-reduced-motion`), WCAG 2.2 AA; onaylı ([plan](docs/decisions/19-admin-design.md))
 - [x] 19.3 Pano: derleme durumu, hatalar ve yerinde düzeltmeler (bağlantı, alt metin, özet; geri almalı), sağlık (kırık bağlantı, erişilebilirlik, eksik özet/görsel/çeviri, büyük görsel, JS bütçesi, kancalar), sayfa haritası ve önizleme, git durumu, yeni yazı ve siteyi denetle
 - [x] 19.4 İçerik yönetimi: içerik ağacı, arama ve süzgeçler, oluştur/taşı/yeniden adlandır (eski adres `aliases`'a, bağlantılar güncellenir), toplu işlemler, zamanlama, çeviri matrisi
-- [ ] 19.5 Düzenleyici: CodeMirror 6 ile Typst, yazarken tanılar, kaydetmeden canlı önizleme ve kaydırma senkronu, tamamlama ve ekleme yardımcıları, şemadan frontmatter formu (iki yönlü), otomatik kayıt
+- [x] 19.5 Düzenleyici: CodeMirror 6 ile Typst, yazarken tanılar, kaydetmeden canlı önizleme ve kaydırma senkronu, tamamlama ve ekleme yardımcıları, şemadan frontmatter formu (iki yönlü), otomatik kayıt
 - [ ] 19.6 Medya kitaplığı: yükleme, kullanım yerleri, kullanılmayan dosyalar, varyant önizlemesi, alt metin denetimi
 - [ ] 19.7 Veri dosyaları (form/tablo), taksonomiler (yeniden adlandır/birleştir), menüler (sürükle-bırak); yorumlar korunarak yazım
 - [ ] 19.8 Ayarlar (`site.toml` formu + ham TOML), tema ayarları ve güncelleme, npm paketleri, kancalar

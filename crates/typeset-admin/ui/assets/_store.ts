@@ -103,8 +103,8 @@ export function prefer(change: Partial<Pick<State, "lang" | "theme" | "letters">
 // ---- Where one is. ----
 
 /** Goes to another screen of the panel. */
-export function go(at: string) {
-  if (at !== state.at) history.pushState(null, "", at);
+export function go(at: string, hash = "") {
+  if (at !== state.at || hash) history.pushState(null, "", at + hash);
   set({ at });
 }
 
@@ -117,7 +117,7 @@ export function followLinks() {
     const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href^='/']");
     if (!link || link.target) return;
     event.preventDefault();
-    go(link.pathname);
+    go(link.pathname, link.hash);
     document.querySelector<HTMLElement>(".sheet")?.scrollTo(0, 0);
   });
 }

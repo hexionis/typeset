@@ -47,6 +47,17 @@ export function useFacts(): Facts | undefined {
   return known();
 }
 
+/** The address of the editor of the file `path`. */
+export const editing = (path: string) =>
+  `/edit/${path.split("/").map(encodeURIComponent).join("/")}`;
+
+/** What a link to the page leads to: its editor, or the site if it is made
+    from data. */
+export const linkTo = (page: Page, site: string) =>
+  page.from === null
+    ? { href: editing(page.path) }
+    : { href: new URL(page.url, site || location.href).href, target: "_blank", rel: "noopener" };
+
 export const titleOf = (page: Page) => page.title ?? page.path;
 
 /** The order of pages: the newest first, those without a date after them. */
@@ -212,6 +223,16 @@ export function pathFrom(file: string, path: string, before: string): string {
     to.shift();
   }
   return [...from.map(() => ".."), ...to].join("/");
+}
+
+/** Where `written` leads from the file `from`; `/…` starts at the root. */
+export function resolved(from: string, written: string): string {
+  const parts = written.startsWith("/") ? [] : from.split("/").slice(0, -1);
+  for (const part of written.split("/")) {
+    if (part === "..") parts.pop();
+    else if (part && part !== ".") parts.push(part);
+  }
+  return parts.join("/");
 }
 
 /** The goal whose address is closest to `target`. */

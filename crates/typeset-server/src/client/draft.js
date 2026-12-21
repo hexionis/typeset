@@ -32,22 +32,26 @@
 
   let quiet = 0;
   const show = (line) => {
-    const top = between(blocks(), "line", "top", line);
-    if (top === null) return;
+    const list = blocks();
+    if (!list.length) return;
     quiet = performance.now() + 200;
-    window.scrollBy({ top: top - EDGE, behavior: "instant" });
+    // Before the first block is the top of the page.
+    if (line < list[0].line) return window.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollBy({ top: between(list, "line", "top", line) - EDGE, behavior: "instant" });
   };
 
   let waiting = false;
   addEventListener(
     "scroll",
     () => {
-      if (waiting || performance.now() < quiet) return;
+      // Only a reader who is here scrolls.
+      const isHere = document.hasFocus() || document.documentElement.matches(":hover");
+      if (waiting || !isHere || performance.now() < quiet) return;
       waiting = true;
       requestAnimationFrame(() => {
         waiting = false;
         const list = blocks().sort((a, b) => a.top - b.top);
-        const line = between(list, "top", "line", EDGE);
+        const line = list[0]?.top > EDGE ? 0 : between(list, "top", "line", EDGE);
         if (line !== null) tell({ typeset: "at", line });
       });
     },
@@ -67,22 +71,28 @@
   );
   addEventListener("submit", (event) => event.preventDefault(), true);
 
-  // Makes `old` the same as `next`, touching only what is different.
-  const become = (old, next) => {
-    if (old.isEqualNode(next)) return;
-    if (old.nodeType !== next.nodeType || old.nodeName !== next.nodeName || old.nodeName === "SCRIPT") {
-      old.replaceWith(next);
+  // Changes what the page shows from the version `was` to `next`, touching only
+  // what is different between them: what scripts made of the rest stays.
+  const become = (old, was, next) => {
+    if (was.isEqualNode(next)) return;
+    if (was.nodeType !== next.nodeType || was.nodeName !== next.nodeName || was.nodeName === "SCRIPT") {
+      old.replaceWith(document.importNode(next, true));
       return;
     }
-    if (old.nodeType !== Node.ELEMENT_NODE) {
+    if (was.nodeType !== Node.ELEMENT_NODE) {
       old.nodeValue = next.nodeValue;
       return;
     }
-    for (const { name } of [...old.attributes]) if (!next.hasAttribute(name)) old.removeAttribute(name);
-    for (const { name, value } of [...next.attributes]) {
-      if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+    for (const { name } of was.attributes) if (!next.hasAttribute(name)) old.removeAttribute(name);
+    for (const { name, value } of next.attributes) {
+      if (was.getAttribute(name) !== value) old.setAttribute(name, value);
     }
-    const [from, to] = [[...old.childNodes], [...next.childNodes]];
+    const [now, from, to] = [[...old.childNodes], [...was.childNodes], [...next.childNodes]];
+    // A script made something else of it.
+    if (now.length !== from.length || now.some((node, i) => node.nodeName !== from[i].nodeName)) {
+      old.replaceChildren(...to.map((node) => document.importNode(node, true)));
+      return;
+    }
     // What is the same at both ends stays, so that one new paragraph is one
     // new element.
     let end = 0;
@@ -92,30 +102,70 @@
     ) {
       end += 1;
     }
-    const [olds, news] = [from.slice(0, from.length - end), to.slice(0, to.length - end)];
-    const rest = from[from.length - end] ?? null;
-    news.forEach((node, i) => (olds[i] ? become(olds[i], node) : old.insertBefore(node, rest)));
-    olds.slice(news.length).forEach((node) => node.remove());
+    const [olds, news] = [from.length - end, to.length - end];
+    const rest = now[olds] ?? null;
+    for (let i = 0; i < news; i += 1) {
+      if (i < olds) become(now[i], from[i], to[i]);
+      else old.insertBefore(document.importNode(to[i], true), rest);
+    }
+    for (const node of now.slice(news, olds)) node.remove();
   };
+
+  // The version that is shown, as it is read before its own scripts run.
+  let was;
+  document.addEventListener("readystatechange", () => (was ??= document.cloneNode(true)));
 
   const HEAD = "link[rel=stylesheet], style, script";
   const head = (page) => [...page.head.querySelectorAll(HEAD)].map((it) => it.outerHTML).join("\n");
   const scripts = (page) =>
     [...page.body.querySelectorAll("script[src], [data-island], typeset-island")].map((it) => it.outerHTML).join("\n");
-  let first = null;
   const update = async () => {
     const answer = await fetch(location.href, { cache: "no-store" });
     if (!answer.ok) return;
     const next = new DOMParser().parseFromString(await answer.text(), "text/html");
-    first ??= { head: head(document), scripts: scripts(next) };
     // Scripts only run when a page loads.
-    if (head(next) !== first.head || scripts(next) !== first.scripts) {
+    if (head(next) !== head(was) || scripts(next) !== scripts(was)) {
       location.reload();
       return;
     }
+    // What moves now, no reader moved.
+    quiet = performance.now() + 300;
     document.title = next.title;
-    become(document.body, next.body);
+    become(document.body, was.body, next.body);
+    was = next;
     tell({ typeset: "updated" });
+  };
+
+  // The page as with the other setting of the system: the queries about it are
+  // answered here, for a frame cannot be given another setting.
+  const queries = new Map();
+  const answer = (media, scheme) => {
+    if (!queries.has(media)) queries.set(media, media.mediaText);
+    media.mediaText = queries
+      .get(media)
+      .replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/gi, (_, wanted) =>
+        wanted.toLowerCase() === scheme ? "(min-width: 0)" : "(max-width: 0)",
+      );
+  };
+  const theme = (scheme) => {
+    const { style, dataset } = document.documentElement;
+    style.colorScheme = scheme;
+    dataset.theme = scheme;
+    const walk = (rules) => {
+      for (const rule of rules) {
+        if (rule.media) answer(rule.media, scheme);
+        if (rule.styleSheet) walk(rule.styleSheet.cssRules);
+        else if (rule.cssRules) walk(rule.cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      answer(sheet.media, scheme);
+      try {
+        walk(sheet.cssRules);
+      } catch {
+        // The sheet of another site cannot be read.
+      }
+    }
   };
 
   let updates = Promise.resolve();
@@ -123,11 +173,7 @@
     if (source !== editor || !data) return;
     if (data.typeset === "update") updates = updates.then(update).catch(() => {});
     if (data.typeset === "line") show(data.line);
-    if (data.typeset === "theme") {
-      const { style, dataset } = document.documentElement;
-      style.colorScheme = data.dark ? "dark" : "light";
-      dataset.theme = data.dark ? "dark" : "light";
-    }
+    if (data.typeset === "theme") theme(data.dark ? "dark" : "light");
   });
   tell({ typeset: "ready" });
 })();

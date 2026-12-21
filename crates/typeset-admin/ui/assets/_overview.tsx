@@ -7,7 +7,7 @@ import type { Overview as Seen, Page } from "./_api";
 import { Corrections, inShort } from "./_corrections";
 import { Mark, Pop, Said, useFlip } from "./_parts";
 import { Changes, toNotes } from "./_shell";
-import { errorsOf, type Facts, known, type Look, newest, titleOf, useFacts } from "./_site";
+import { errorsOf, type Facts, known, linkTo, type Look, newest, titleOf, useFacts } from "./_site";
 import { get, inspect, say, set, t, useStore } from "./_store";
 import {
   ago,
@@ -351,9 +351,7 @@ function PageMap({ facts }: { facts: Facts }) {
                     data-key={page.path}
                     class={`pg ${its} ${only === its ? "hit" : ""}`}
                     style={`--n:${Math.min(7, 2 + Math.floor(page.words / 150))};--d:${(n++ % 46) * 17}ms`}
-                    href={new URL(page.url, site || location.href).href}
-                    target="_blank"
-                    rel="noopener"
+                    {...linkTo(page, site)}
                     tabIndex={i ? -1 : 0}
                     aria-label={`${titleOf(page)}, ${lookName(its)}`}
                   />
@@ -566,9 +564,7 @@ function Desk({ facts: { seen } }: { facts: Facts }) {
           <li key={page.path}>
             <a
               class="is-blue"
-              href={new URL(page.url, site || location.href).href}
-              target="_blank"
-              rel="noopener"
+              {...linkTo(page, site)}
             >
               {titleOf(page)}
             </a>

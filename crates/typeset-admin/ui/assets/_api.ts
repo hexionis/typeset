@@ -284,6 +284,70 @@ export async function saveFile(path: string, text: string, base: string | null):
 export const deleteFile = (path: string, base: string) =>
   request<object>("DELETE", `files/${encoded(path)}`, { base });
 
+// ---- For the editor (`src/desk.rs`). ----
+
+/** What typeset or Typst says about a text. */
+export interface Diagnostic {
+  severity: "error" | "warning";
+  message: string;
+  hints: string[];
+  location: Place | null;
+}
+
+/** A page with a text that is not saved. */
+export interface Proof {
+  /** Where it is shown, at the site's address; `null` if it cannot be. */
+  shown: string | null;
+  /** Its own URL. */
+  url: string;
+  errors: Diagnostic[];
+  warnings: Diagnostic[];
+  /** `null` if it cannot be read. */
+  frontmatter: Record<string, unknown> | null;
+  words: number;
+  minutes: number;
+}
+
+/** A field of a page's frontmatter; texts by language, `""` for any. */
+export type FormField = {
+  name: string;
+  label: Record<string, string>;
+  description: Record<string, string>;
+  required: boolean;
+  default: unknown;
+  deprecated: string | null;
+  /** From the schema of the collection. */
+  own: boolean;
+} & Input;
+
+export type Input =
+  | { type: "string"; min: number | null; max: number | null; pattern: string | null }
+  | { type: "int" | "float"; min: number | null; max: number | null }
+  | { type: "bool" | "color" | "url" | "date" | "datetime" | "image" | "markup" | "page" }
+  | { type: "enum" | "item"; options: string[] }
+  | { type: "collected"; collection: string }
+  | { type: "list"; items: Input; min: number | null; max: number | null }
+  | { type: "object"; fields: FormField[] };
+
+/** Shows the page with `text` as the draft `name`. */
+export const proof = (path: string, text: string, name: string, pdf = false) =>
+  request<Proof>("POST", "proof", { path, text, name, pdf });
+
+export const formOf = async (path: string) =>
+  (await request<{ fields: FormField[] }>("GET", `form/${encoded(path)}`)).fields;
+
+/** `text` with another value in its frontmatter; `null` takes the field out. */
+export const withField = async (text: string, name: string, value: unknown) =>
+  (await request<{ text: string }>("POST", "field", { text, name, value })).text;
+
+/** Markup as HTML. */
+export const snippet = async (markup: string) =>
+  (await request<{ html: string }>("POST", "snippet", { markup })).html;
+
+/** The paths of the site's pictures. */
+export const pictures = async () =>
+  (await request<{ pictures: string[] }>("GET", "pictures")).pictures;
+
 /** The address of a small copy of a picture of the site. */
 export const thumbnail = (path: string) => `/api/v1/thumbnail/${encoded(path)}`;
 

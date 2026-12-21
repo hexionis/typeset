@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Page } from "./_api";
 import { type Act, canChange, giveDay, Menu, today } from "./_changes";
 import { lookName } from "./_overview";
-import { type Facts, titleOf } from "./_site";
+import { type Facts, linkTo, titleOf } from "./_site";
 import { t, useStore } from "./_store";
 import { compare, day, daysTo, digits, month, upper } from "./_text";
 
@@ -93,9 +93,7 @@ export function Calendar({ facts, act }: { facts: Facts; act: Act }) {
     >
       <a
         class="name"
-        href={new URL(page.url, site || location.href).href}
-        target="_blank"
-        rel="noopener"
+        {...linkTo(page, site)}
         draggable={false}
         lang={page.lang}
         aria-label={`${titleOf(page)}, ${lookName(look(page))}`}

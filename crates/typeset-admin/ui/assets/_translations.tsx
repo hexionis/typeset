@@ -6,7 +6,7 @@ import type { Page } from "./_api";
 import { type Act, canChange, translate } from "./_changes";
 import { Rows } from "./_content";
 import { lookName } from "./_overview";
-import { type Facts, newest, titleOf } from "./_site";
+import { type Facts, linkTo, newest, titleOf } from "./_site";
 import { t, useStore } from "./_store";
 import { digits, language, many } from "./_text";
 
@@ -108,9 +108,7 @@ export function Translations({ facts: { seen, look } }: { facts: Facts; act: Act
                           {page ? (
                             <a
                               class="there"
-                              href={new URL(page.url, site || location.href).href}
-                              target="_blank"
-                              rel="noopener"
+                              {...linkTo(page, site)}
                               title={titleOf(page)}
                             >
                               <i class={`pg ${look(page)}`} aria-hidden="true" />

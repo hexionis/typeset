@@ -97,26 +97,36 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 ### 19.5 Düzenleyici
 
-- [ ] Kod düzenleyici: CodeMirror 6 (npm, panel paketine girer).
+- [x] Kod düzenleyici: CodeMirror 6 (npm, panel paketine girer).
   - Typst sözdizimi renklendirmesi (Typeset'in mevcut renklendirme dilbilgisinden ya da bir Lezer dilbilgisinden).
   - Otomatik girinti, ayraç eşleme, katlama, çoklu imleç, ara/değiştir.
-- [ ] Tanılar satır içinde: Typst ve Typeset hataları kaydetmeden, yazarken (dev derleyicisiyle, gecikmeli). Hata listesi ve "sonraki hata".
-- [ ] Canlı önizleme:
+- [x] Tanılar satır içinde: Typst ve Typeset hataları kaydetmeden, yazarken (dev derleyicisiyle, gecikmeli). Hata listesi ve "sonraki hata".
+- [x] Canlı önizleme:
   - Yan panelde, kaydetmeden (taslak içerik bellekte derlenir, diske yazılmaz).
   - Kaydırma senkronu (kaynak satırı ↔ HTML öğesi).
   - Cihaz genişliği seçici; koyu/açık; PDF önizlemesi.
-- [ ] Tamamlama ve yardımcılar:
+- [x] Tamamlama ve yardımcılar:
   - `@typeset/web` işlevleri, `page-link` için sayfa seçici.
   - Görsel ekle (medyadan), tablo oluşturucu, kod bloğu, matematik (canlı formül önizlemesi).
   - Typst etiketleri ve çapraz başvurular için tamamlama.
-- [ ] Frontmatter formu:
+- [x] Frontmatter formu:
   - Koleksiyon şemasından (Faz 16): tarih seçici, etiket seçici (var olan terimlerden), `enum`, `ref` seçici, görsel seçici.
   - Form ↔ kaynak iki yönlü: form değişince yalnızca `#metadata` bloğu yeniden yazılır, gerisine dokunulmaz.
-- [ ] Kaydetme:
+- [x] Kaydetme:
   - Otomatik kayıt (ayarlanabilir) ve elle kayıt (Ctrl+S).
   - Oturum içi geri alma geçmişi.
   - Kaydedilmemiş değişiklik uyarısı.
-- [ ] Odak modu, kelime sayısı, okuma süresi.
+- [x] Odak modu, kelime sayısı, okuma süresi.
+
+**Yapılan:** `/edit/<yol>`. Sunucu tarafı `desk.rs` (panel), `preview.rs` ve `form.rs` (`typeset-site`), `drafts.rs` ve `client/draft.js` (`typeset-server`).
+
+- Renklendirme kendi küçük dilbilgimizdir (`_typst.ts`). Typst'inki tarayıcıya inemeyecek kadar büyük, hazır bir Lezer dilbilgisi de yok.
+- Hatalar satırının altında yazar, düzeltilebilenlerin düğmesi vardır (Ctrl+.); F8 sonrakine gider. Hata varken otomatik kayıt durur, Ctrl+S yine kaydeder.
+- Dosya bu arada başka yerde değişirse üzerine yazılmaz, hangisinin kalacağı sorulur.
+- Kaydedilmeyen yazı, panelde başka ekrana geçince bellekte durur; sekme kapanırken tarayıcı uyarır.
+- Çeviride önizlemenin yerinde önce yazının aslı durur.
+- Otomatik kaydın yalnızca açık/kapalı ayarı var.
+- Önizleme, derlemenin sonundaki denetimleri (site içi kırık `link("/…")` gibi) yapmaz; onlar kaydedince Pano'da görünür.
 
 ### 19.6 Medya kitaplığı
 

@@ -19,8 +19,8 @@ import {
 } from "./_api";
 import { Dialog, Pop } from "./_parts";
 import { freePath, Picks } from "./_shell";
-import { type Facts, titleOf } from "./_site";
-import { correct, done, explain, get, say, t, useStore } from "./_store";
+import { editing, type Facts, titleOf } from "./_site";
+import { correct, done, explain, get, go, say, t, useStore } from "./_store";
 import { compare, digits, language, many, slug } from "./_text";
 
 type Kind = "move" | "copy" | "terms" | "date" | "delete";
@@ -56,6 +56,11 @@ export const giveDay = (page: Page, to: string) =>
     [{ kind: "date", path: page.path, value: to + (page.date?.slice(10, 16) ?? "") }],
   );
 
+/** Somebody who writes on the page `from` goes on with `to`. */
+function follow(from: string, to: string) {
+  if (get().at === editing(from)) go(editing(to));
+}
+
 /** Starts a page's translation. */
 export async function translate(page: Page, lang: string) {
   try {
@@ -63,6 +68,7 @@ export async function translate(page: Page, lang: string) {
     done(t(`Çeviri taslağı oluşturuldu: ${path}`, `Translation started: ${path}`), () =>
       undoFiles(files),
     );
+    follow(page.path, path);
   } catch (error) {
     say(explain(error));
   }
@@ -256,6 +262,7 @@ function Move({ pages, facts: { seen }, close }: Props) {
           : t(`${digits(moved.length)} sayfa taşındı`, `${digits(moved.length)} pages moved`),
         () => undoFiles(files),
       );
+      if (one) follow(one.path, one.to);
       close();
     } catch (error) {
       setWrong(explain(error));
@@ -611,6 +618,7 @@ function Delete({ pages, close }: Props) {
         restorePages(deleted.map((it) => it.id)),
       );
       close();
+      if (paths.some((path) => get().at === editing(path))) go("/content");
     } catch (error) {
       setWrong(explain(error));
       setBusy(false);
