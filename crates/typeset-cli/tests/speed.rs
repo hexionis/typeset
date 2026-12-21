@@ -34,7 +34,9 @@ const LIMITS: &[(&str, Duration)] = &[
     // Measured on 06.12.2026 (10.5) and updated in 17.7 with theme, hook, island and data.
     ("clean build", Duration::from_secs(4)),
     ("cached build", Duration::from_secs(2)),
-    ("one page changed", Duration::from_secs(2)),
+    // A changed text builds the search index again, most of this time; CI
+    // takes 0.9 to 1.2 s, and a slow machine there took 2.2 s.
+    ("one page changed", Duration::from_secs(3)),
     ("shared file changed", Duration::from_secs(2)),
     ("typeset dev: save to reload (p95)", Duration::from_secs(1)),
 ];
