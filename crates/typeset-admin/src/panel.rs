@@ -15,6 +15,7 @@ use crate::access::Access;
 use crate::files::SiteFiles;
 use crate::overview::{Finding, Overview};
 use crate::preferences::Kept;
+use crate::trash::Trash;
 
 pub(crate) struct Panel {
     pub(crate) access: Access,
@@ -22,6 +23,7 @@ pub(crate) struct Panel {
     pub(crate) root: PathBuf,
     pub(crate) files: SiteFiles,
     pub(crate) preferences: Kept,
+    pub(crate) trash: Trash,
     /// Where the site is served.
     pub(crate) site_url: String,
     /// How the site is built to be published, for checking it.
@@ -117,6 +119,7 @@ impl Panel {
             access,
             files,
             preferences: Kept::open(server.root()),
+            trash: Trash::new(server.root()),
             root: server.root().to_owned(),
             site_url: server.url().to_owned(),
             published,
@@ -133,6 +136,11 @@ impl Panel {
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+    }
+
+    /// The settings of the site as it is published.
+    pub(crate) fn config(&self) -> Result<Config, String> {
+        Config::load(&self.root, &self.published.config).map_err(|err| err.to_string())
     }
 
     pub(crate) fn seen(&self) -> Seen {
@@ -273,7 +281,7 @@ fn millis(time: Duration) -> u64 {
     time.as_millis().try_into().unwrap_or(u64::MAX)
 }
 
-fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     millis(
         SystemTime::now()
             .duration_since(UNIX_EPOCH)

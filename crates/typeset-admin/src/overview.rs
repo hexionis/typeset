@@ -1,7 +1,7 @@
 //! What the panel's first screen shows of a build: every page of the site,
 //! and what needs correcting.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
@@ -30,7 +30,8 @@ pub(crate) struct Overview {
     /// Where the site is published (the preview has an address of its own).
     pub(crate) base_url: String,
     collections: Vec<CollectionInfo>,
-    folders: Vec<Folder>,
+    taxonomies: Vec<TaxonomyInfo>,
+    pub(crate) folders: Vec<Folder>,
     pub(crate) pages: Vec<PageInfo>,
     pub(crate) findings: Vec<Finding>,
     large_files: Vec<LargeFile>,
@@ -44,18 +45,28 @@ struct CollectionInfo {
     title: Option<String>,
     /// Where the list of its pages is.
     url: String,
+    /// The fields of its schema that a list can show, in its order.
+    fields: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct TaxonomyInfo {
+    /// The field of the frontmatter: `tags`.
+    name: String,
+    /// What it is called, by language.
+    titles: BTreeMap<String, String>,
 }
 
 /// Where a new page can go.
 #[derive(Debug, Clone, Serialize)]
-struct Folder {
+pub(crate) struct Folder {
     /// The collection it is in; none for a page on its own.
-    collection: Option<String>,
-    lang: String,
+    pub(crate) collection: Option<String>,
+    pub(crate) lang: String,
     path: String,
     /// What its file name ends with before `.typ`: `.en` where languages
     /// are told apart that way.
-    suffix: String,
+    pub(crate) suffix: String,
 }
 
 /// A page with a source of its own. (Lists that typeset makes have none.)
@@ -64,14 +75,16 @@ pub(crate) struct PageInfo {
     /// Its source, relative to the site.
     pub(crate) path: String,
     /// The data file it is made from, if it is: then `path` is no file.
-    from: Option<String>,
+    pub(crate) from: Option<String>,
     pub(crate) url: String,
-    lang: String,
-    title: Option<String>,
-    collection: Option<String>,
+    pub(crate) lang: String,
+    pub(crate) title: Option<String>,
+    pub(crate) collection: Option<String>,
     date: Option<String>,
+    /// When it was last changed, as it says itself.
+    updated: Option<String>,
     words: usize,
-    draft: bool,
+    pub(crate) draft: bool,
     /// Dated after today.
     later: bool,
     /// It does not compile: what is served is its last good version.
@@ -81,7 +94,13 @@ pub(crate) struct PageInfo {
     /// It has a picture for where it is shared.
     has_image: bool,
     /// The other languages it is in.
-    translations: Vec<String>,
+    pub(crate) translations: Vec<String>,
+    /// The same for a page and its translations: the first of their URLs.
+    pub(crate) group: String,
+    /// By taxonomy.
+    terms: BTreeMap<String, Vec<String>>,
+    /// What it has in the `fields` of its collection.
+    fields: serde_json::Map<String, serde_json::Value>,
     /// When a draft was last written to, in milliseconds since 1970.
     modified: Option<u64>,
 }
@@ -177,6 +196,19 @@ impl Overview {
                     lang: it.lang.clone(),
                     title: collection_title(it, build),
                     url: it.url.clone(),
+                    fields: listed_fields(it, site),
+                })
+                .collect(),
+            taxonomies: config
+                .taxonomies
+                .iter()
+                .map(|(name, taxonomy)| TaxonomyInfo {
+                    name: name.clone(),
+                    titles: config
+                        .languages
+                        .iter()
+                        .map(|lang| (lang.clone(), taxonomy.title(name, lang).to_owned()))
+                        .collect(),
                 })
                 .collect(),
             folders: folders(site, build),
@@ -232,6 +264,27 @@ fn collection_title(collection: &Collection, build: &Build) -> Option<String> {
         .find(|page| Some(&page.path) == list_page.as_ref())
         .and_then(|page| page.title.clone())
         .or_else(|| collection.config.title.clone())
+}
+
+/// The fields of the collection's schema that fit into a list and are not in
+/// it anyway.
+fn listed_fields(collection: &Collection, site: &Site) -> Vec<String> {
+    const SHORT: &[&str] = &[
+        "string", "int", "float", "bool", "enum", "date", "datetime", "ref", "page",
+    ];
+    let Some(schema) = &collection.config.schema else {
+        return Vec::new();
+    };
+    schema
+        .iter()
+        .filter(|(name, field)| {
+            let kind = field.get("type").and_then(toml::Value::as_str);
+            kind.is_some_and(|kind| SHORT.contains(&kind))
+                && !["title", "date", "updated", "draft", "summary"].contains(&name.as_str())
+                && !site.config.taxonomies.contains_key(*name)
+        })
+        .map(|(name, _)| name.clone())
+        .collect()
 }
 
 /// Where new pages can go: on their own, or into a collection, in each
@@ -307,9 +360,9 @@ fn pages(site: &Site, build: &Build) -> Vec<PageInfo> {
         .enumerate()
         .map(|(i, entry)| (entry.path.as_str(), i))
         .collect();
-    let mut members: HashMap<usize, &str> = HashMap::new();
+    let mut members: HashMap<usize, &Collection> = HashMap::new();
     for collection in &build.collections {
-        members.extend(collection.pages.iter().map(|&i| (i, &*collection.name)));
+        members.extend(collection.pages.iter().map(|&i| (i, collection)));
     }
     let with_image = site.config.build.og_images || site.config.seo.image.is_some();
     let failed: HashMap<&Path, _> = build
@@ -332,6 +385,7 @@ fn pages(site: &Site, build: &Build) -> Vec<PageInfo> {
                     title: page.title.clone(),
                     collection: collection_of(source, &build.collections),
                     date: None,
+                    updated: None,
                     words: 0,
                     draft: false,
                     later: false,
@@ -340,6 +394,9 @@ fn pages(site: &Site, build: &Build) -> Vec<PageInfo> {
                     has_summary: true,
                     has_image: true,
                     translations: Vec::new(),
+                    group: page.url.clone(),
+                    terms: BTreeMap::new(),
+                    fields: serde_json::Map::new(),
                     modified: None,
                 });
             }
@@ -352,8 +409,9 @@ fn pages(site: &Site, build: &Build) -> Vec<PageInfo> {
                 url: entry.url.clone(),
                 lang: entry.lang.clone(),
                 title: entry.title.clone(),
-                collection: members.get(&i).map(|&name| name.to_owned()),
+                collection: members.get(&i).map(|it| it.name.clone()),
                 date: entry.date.clone(),
+                updated: entry.updated.clone(),
                 words: entry.word_count.unwrap_or(0),
                 draft: entry.draft,
                 later: entry.date.as_ref().is_some_and(|date| site.is_future(date)),
@@ -365,6 +423,25 @@ fn pages(site: &Site, build: &Build) -> Vec<PageInfo> {
                     .translations
                     .iter()
                     .map(|translation| translation.lang.clone())
+                    .collect(),
+                group: entry
+                    .translations
+                    .iter()
+                    .map(|translation| &translation.url)
+                    .chain([&entry.url])
+                    .min()
+                    .cloned()
+                    .unwrap_or_default(),
+                terms: entry.terms.clone(),
+                fields: members
+                    .get(&i)
+                    .map(|it| listed_fields(it, site))
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter_map(|name| {
+                        let value = entry.frontmatter.get(&name)?.clone();
+                        Some((name, value))
+                    })
                     .collect(),
             })
         })

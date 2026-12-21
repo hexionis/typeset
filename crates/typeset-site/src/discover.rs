@@ -130,6 +130,35 @@ pub fn discover(root: &Path, config: &Config) -> Result<Content, Vec<DiscoverErr
     }
 }
 
+/// The page that the file `path` is or would be (`content/news/first.typ`,
+/// relative to the site root).
+pub fn source_of(path: &Path, config: &Config) -> Result<Source, String> {
+    let parts: Vec<String> = path
+        .strip_prefix(CONTENT_DIR)
+        .map_err(|_| format!("pages go into `{CONTENT_DIR}/`"))?
+        .iter()
+        .map(|part| part.to_string_lossy().into_owned())
+        .collect();
+    if let Some(part) = parts.iter().find(|part| part.starts_with(['.', '_'])) {
+        return Err(format!(
+            "`{part}` is not published: its name starts with `.` or `_`"
+        ));
+    }
+    let (file, names) = parts.split_last().ok_or("a page is a file")?;
+    let stem = file
+        .strip_suffix(".typ")
+        .filter(|stem| !stem.is_empty())
+        .ok_or("a page is a `.typ` file")?;
+    let walker = Walker {
+        config,
+        content_root: PathBuf::new(),
+        visited: HashSet::new(),
+        content: Content::default(),
+        errors: Vec::new(),
+    };
+    walker.source(path, names, stem)
+}
+
 struct Walker<'a> {
     config: &'a Config,
     /// Canonical `content/`; symbolic links must stay inside it.

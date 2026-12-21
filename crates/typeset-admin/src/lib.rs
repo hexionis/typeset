@@ -23,13 +23,16 @@ use typeset_site::SiteOptions;
 
 mod access;
 mod api;
+mod changes;
 mod edits;
 mod files;
 mod git;
 mod overview;
+mod pages;
 mod panel;
 mod preferences;
 mod thumbnail;
+mod trash;
 mod ui;
 
 use access::Access;

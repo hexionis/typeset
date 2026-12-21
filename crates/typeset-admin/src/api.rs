@@ -11,7 +11,16 @@
 //! | `DELETE files/<path>` | deletes the version `base` |
 //! | `GET thumbnail/<path>` | a small copy of a picture of the site |
 //! | `POST pages` | a new page, a draft called `title`, at `path`: `hash` |
+//! | `POST moves` | moves pages ([`crate::pages`]), all or none: `moved`, `files`; only `moved` when `dry` |
+//! | `POST copies` | a copy of a page, a draft called `title`, at `to`: `files` |
+//! | `POST translations` | starts the translation of a page into `lang`: `path`, `files` |
+//! | `POST links` | the files that link to each of `paths`: `links` |
+//! | `GET trash` | the deleted pages ([`crate::trash`]) |
+//! | `POST trash` | deletes the pages `paths`: `deleted` |
+//! | `POST trash/restore` | puts the pages `ids` back |
+//! | `POST trash/empty` | deletes the pages `ids` for good |
 //! | `POST edits` | makes corrections ([`crate::edits`]), all or none: `files` |
+//! | `POST undo` | takes `files`, as another request returned them, back: `files` |
 //! | `POST check` | builds the site as it is published; `overview` has what that found |
 //! | `PUT preferences` | how the panel looks ([`crate::preferences`]) |
 //!
@@ -35,9 +44,11 @@ use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
 
 use crate::access::Refusal;
+use crate::changes::{self, Edited};
 use crate::edits::{self, Edit, EditError};
 use crate::files::{FileError, MAX_TEXT, SitePath};
 use crate::overview::Overview;
+use crate::pages::{Move, PageError, Pages};
 use crate::panel::{Checked, News, Panel, Seen};
 use crate::preferences::Preferences;
 use crate::{git, panel, thumbnail, ui};
@@ -75,7 +86,15 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         )
         .route("/thumbnail/{*path}", get(show_thumbnail))
         .route("/pages", post(new_page))
+        .route("/moves", post(move_pages))
+        .route("/copies", post(copy_page))
+        .route("/translations", post(translate_page))
+        .route("/links", post(links))
+        .route("/trash", get(list_trash).post(delete_pages))
+        .route("/trash/restore", post(restore_pages))
+        .route("/trash/empty", post(empty_trash))
         .route("/edits", post(correct))
+        .route("/undo", post(undo))
         .route("/check", post(check))
         .route("/preferences", put(prefer))
         .fallback(|| async { ApiError::new(StatusCode::NOT_FOUND, "unknown", "no such request") })
@@ -315,6 +334,165 @@ async fn correct(
     Ok(Json(serde_json::json!({ "files": files })).into_response())
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Undo {
+    files: Vec<Edited>,
+}
+
+async fn undo(
+    State(panel): State<Arc<Panel>>,
+    undo: Result<Json<Undo>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(Undo { files }) = undo?;
+    let files = blocking(move || changes::undo(&panel.files, &files)).await??;
+    Ok(Json(serde_json::json!({ "files": files })).into_response())
+}
+
+/// Runs `f` with the pages of the last build, off the server's threads.
+async fn with_pages<T: Send + 'static>(
+    panel: Arc<Panel>,
+    f: impl FnOnce(&Panel, &Pages<'_>) -> Result<T, PageError> + Send + 'static,
+) -> Result<T, ApiError> {
+    blocking(move || {
+        let overview = panel.seen().overview.ok_or_else(|| {
+            let message = "the site is being built for the first time";
+            ApiError::new(StatusCode::CONFLICT, "building", message)
+        })?;
+        let config = panel.config().map_err(|message| {
+            ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "settings", message)
+        })?;
+        let pages = Pages::new(&panel.root, &panel.files, config, &overview);
+        Ok(f(&panel, &pages)?)
+    })
+    .await?
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Moves {
+    moves: Vec<Move>,
+    /// Whether links to the pages follow them.
+    links: bool,
+    /// Only says what would happen.
+    #[serde(default)]
+    dry: bool,
+}
+
+async fn move_pages(
+    State(panel): State<Arc<Panel>>,
+    moves: Result<Json<Moves>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(Moves { moves, links, dry }) = moves?;
+    let (moved, files) = with_pages(panel, move |_, pages| {
+        let (changes, moved) = pages.move_all(&moves, links)?;
+        let files = if dry { None } else { Some(changes.make()?) };
+        Ok((moved, files))
+    })
+    .await?;
+    Ok(Json(serde_json::json!({ "moved": moved, "files": files })).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Copy {
+    path: String,
+    to: String,
+    title: String,
+}
+
+async fn copy_page(
+    State(panel): State<Arc<Panel>>,
+    copy: Result<Json<Copy>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(copy) = copy?;
+    let files = with_pages(panel, move |_, pages| {
+        let changes = pages.copy(&copy.path, &copy.to, copy.title.trim(), panel::seconds())?;
+        Ok(changes.make()?)
+    })
+    .await?;
+    Ok(Json(serde_json::json!({ "files": files })).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Translate {
+    path: String,
+    lang: String,
+    /// Its file; where the pages of that language are without one.
+    to: Option<String>,
+}
+
+async fn translate_page(
+    State(panel): State<Arc<Panel>>,
+    translate: Result<Json<Translate>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(it) = translate?;
+    let (path, files) = with_pages(panel, move |_, pages| {
+        let (changes, path) = pages.translate(&it.path, &it.lang, it.to.as_deref())?;
+        Ok((path, changes.make()?))
+    })
+    .await?;
+    Ok(Json(serde_json::json!({ "path": path, "files": files })).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Paths {
+    paths: Vec<String>,
+}
+
+async fn links(
+    State(panel): State<Arc<Panel>>,
+    paths: Result<Json<Paths>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(Paths { paths }) = paths?;
+    let links = with_pages(panel, move |_, pages| pages.linked(&paths)).await?;
+    Ok(Json(serde_json::json!({ "links": links })).into_response())
+}
+
+async fn list_trash(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    let deleted = blocking(move || panel.trash.list()).await?;
+    Ok(Json(serde_json::json!({ "deleted": deleted })).into_response())
+}
+
+async fn delete_pages(
+    State(panel): State<Arc<Panel>>,
+    paths: Result<Json<Paths>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(Paths { paths }) = paths?;
+    let deleted = with_pages(panel, move |panel, pages| {
+        let titled = pages.titled(&paths)?;
+        Ok(panel.trash.put(&panel.files, &titled, panel::now())?)
+    })
+    .await?;
+    Ok(Json(serde_json::json!({ "deleted": deleted })).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Ids {
+    ids: Vec<String>,
+}
+
+async fn restore_pages(
+    State(panel): State<Arc<Panel>>,
+    ids: Result<Json<Ids>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(Ids { ids }) = ids?;
+    blocking(move || panel.trash.restore(&panel.files, &ids)).await??;
+    Ok(Json(serde_json::json!({})).into_response())
+}
+
+async fn empty_trash(
+    State(panel): State<Arc<Panel>>,
+    ids: Result<Json<Ids>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(Ids { ids }) = ids?;
+    blocking(move || panel.trash.empty(&ids)).await?;
+    Ok(Json(serde_json::json!({})).into_response())
+}
+
 async fn check(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
     let (done, ended) = tokio::sync::oneshot::channel();
     let checking = panel.clone();
@@ -409,6 +587,17 @@ impl From<EditError> for ApiError {
         match err {
             EditError::File(err) => err.into(),
             EditError::NotThere(_) => Self::new(StatusCode::CONFLICT, "not_there", err.to_string()),
+        }
+    }
+}
+
+impl From<PageError> for ApiError {
+    fn from(err: PageError) -> Self {
+        match err {
+            PageError::File(err) => err.into(),
+            PageError::Refused { code, message } => {
+                Self::new(StatusCode::UNPROCESSABLE_ENTITY, code, message)
+            }
         }
     }
 }

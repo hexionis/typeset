@@ -59,6 +59,120 @@ pub fn set_frontmatter(text: &str, name: &str, code: &str) -> Option<String> {
     Some(replaced(text, end..after, &added))
 }
 
+/// `text` without its frontmatter field `name`, with the comment beside it;
+/// as it is if the field is not written there.
+pub fn remove_frontmatter(text: &str, name: &str) -> String {
+    let source = Source::detached(text);
+    let found = field::frontmatter_call(&LinkedNode::new(source.root()))
+        .and_then(|call| field::dictionary(&call))
+        .and_then(|dict| Some((field::entry(&dict, name)?.1, dict)));
+    let Some((entry, dict)) = found else {
+        return text.to_owned();
+    };
+    if field::values(&dict).count() == 1 {
+        return replaced(text, dict.range(), "(:)");
+    }
+    let children: Vec<LinkedNode<'_>> = dict.children().collect();
+    let at = children
+        .iter()
+        .position(|child| child.range() == entry.range())
+        .unwrap_or_default();
+    // Its comma, and what follows on its line.
+    let mut end = entry.range().end;
+    let mut comma = false;
+    for child in &children[at + 1..] {
+        match child.kind() {
+            SyntaxKind::Comma if !comma => comma = true,
+            SyntaxKind::LineComment | SyntaxKind::BlockComment => {}
+            SyntaxKind::Space if !child.leaf_text().contains('\n') => {}
+            _ => break,
+        }
+        end = child.range().end;
+    }
+    // A line of its own goes with it.
+    let before = &text[..entry.range().start];
+    let line = before.trim_end_matches([' ', '\t']);
+    let start = match line.strip_suffix('\n') {
+        Some(line) if text[end..].starts_with(['\n', '\r']) => line.trim_end_matches('\r').len(),
+        _ => before.len(),
+    };
+    replaced(text, start..end, "")
+}
+
+/// The texts of the frontmatter field `name`: a string, or an array of
+/// strings; none if it is not there. `None` if it is anything else.
+pub fn frontmatter_strings(text: &str, name: &str) -> Option<Vec<String>> {
+    let source = Source::detached(text);
+    let Some(call) = field::frontmatter_call(&LinkedNode::new(source.root())) else {
+        return Some(Vec::new());
+    };
+    let Some((_, entry)) = field::entry(&field::dictionary(&call)?, name) else {
+        return Some(Vec::new());
+    };
+    let value = field::values(&entry).last()?;
+    let string = |node: &LinkedNode<'_>| Some(node.cast::<ast::Str<'_>>()?.get().to_string());
+    match value.kind() {
+        SyntaxKind::Str => Some(vec![string(&value)?]),
+        SyntaxKind::Array => field::values(&value).map(|item| string(&item)).collect(),
+        // `("a")` is no array, but a string all the same.
+        SyntaxKind::Parenthesized => Some(vec![string(&field::values(&value).next()?)?]),
+        _ => None,
+    }
+}
+
+/// Whether the frontmatter field `name` is written in a page.
+pub fn has_frontmatter(text: &str, name: &str) -> bool {
+    let source = Source::detached(text);
+    field::frontmatter_call(&LinkedNode::new(source.root()))
+        .and_then(|call| field::dictionary(&call))
+        .is_some_and(|dict| field::entry(&dict, name).is_some())
+}
+
+/// `values` as an array in Typst: `("a", "b")`, `("a",)`, `()`.
+pub fn string_array(values: &[String]) -> String {
+    let items: Vec<String> = values.iter().map(|value| string_literal(value)).collect();
+    match items.as_slice() {
+        [one] => format!("({one},)"),
+        items => format!("({})", items.join(", ")),
+    }
+}
+
+/// Whether `name` can be written as the name of a frontmatter field.
+pub fn is_field_name(name: &str) -> bool {
+    typst_syntax::is_ident(name)
+}
+
+/// `text` with every string for which `new` has another in its place, and how
+/// many those are. The frontmatter fields `except` are left alone.
+pub fn rewrite_strings(
+    text: &str,
+    except: &[&str],
+    new: impl Fn(&str) -> Option<String>,
+) -> (String, usize) {
+    let source = Source::detached(text);
+    let root = LinkedNode::new(source.root());
+    let kept: Vec<Range<usize>> = field::frontmatter_call(&root)
+        .and_then(|call| field::dictionary(&call))
+        .map(|dict| {
+            let entries = except.iter().filter_map(|name| field::entry(&dict, name));
+            entries.map(|(_, entry)| entry.range()).collect()
+        })
+        .unwrap_or_default();
+    let mut found = Vec::new();
+    each_string(&root, &mut |range, value| {
+        if !kept.iter().any(|kept| kept.contains(&range.start))
+            && let Some(new) = new(value)
+        {
+            found.push((range, new));
+        }
+    });
+    let mut out = text.to_owned();
+    for (range, new) in found.iter().rev() {
+        out.replace_range(range.clone(), &string_literal(new));
+    }
+    (out, found.len())
+}
+
 /// The file of the image that the call at `line` and `column` shows, as it is
 /// written there; `None` if it is not (`image(path)`).
 pub fn image_path(text: &str, line: usize, column: usize) -> Option<String> {
@@ -161,13 +275,23 @@ fn first_string<'a>(call: &LinkedNode<'a>) -> Option<(LinkedNode<'a>, String)> {
 
 /// The places of the strings that are one of `values`.
 fn strings(node: &LinkedNode<'_>, values: &[&str]) -> Vec<Range<usize>> {
+    let mut found = Vec::new();
+    each_string(node, &mut |range, value| {
+        if values.contains(&value) {
+            found.push(range);
+        }
+    });
+    found
+}
+
+/// Calls `f` with the place and the value of every string, in order.
+fn each_string(node: &LinkedNode<'_>, f: &mut dyn FnMut(Range<usize>, &str)) {
     if let Some(string) = node.cast::<ast::Str<'_>>() {
-        let found = values.contains(&string.get().as_str());
-        return found.then(|| node.range()).into_iter().collect();
+        return f(node.range(), &string.get());
     }
-    node.children()
-        .flat_map(|child| strings(&child, values))
-        .collect()
+    for child in node.children() {
+        each_string(&child, f);
+    }
 }
 
 #[cfg(test)]
@@ -267,5 +391,62 @@ mod tests {
             "#link(\"/yeni/\")[a] #let x = \"/yeni/\"\n\"/eski/\" #link(\"/yeni/\")[b]"
         );
         assert_eq!(replace_strings(text, &["/x/"], "/y/"), None);
+    }
+
+    #[test]
+    fn a_field_is_removed() {
+        let page = |dict: &str| format!("Önce\n#metadata({dict})<frontmatter>\nSonra");
+        for (before, after) in [
+            ("(title: \"A\", slug: \"s\")", "(title: \"A\", )"),
+            ("(slug: \"s\", title: \"A\")", "(title: \"A\")"),
+            ("(slug: \"s\")", "(:)"),
+            ("(title: \"A\")", "(title: \"A\")"),
+            (
+                "(\n  title: \"A\",\n  slug: \"s\", // old\n  draft: true,\n)",
+                "(\n  title: \"A\",\n  draft: true,\n)",
+            ),
+            (
+                "(\n  title: \"A\",\n  slug: \"s\"\n)",
+                "(\n  title: \"A\",\n)",
+            ),
+        ] {
+            assert_eq!(remove_frontmatter(&page(before), "slug"), page(after));
+        }
+        assert_eq!(remove_frontmatter("Text", "slug"), "Text");
+    }
+
+    #[test]
+    fn a_list_of_texts_is_read_and_written() {
+        let read = |value: &str| {
+            let text = format!("#metadata((title: \"A\", tags: {value}))<frontmatter>");
+            frontmatter_strings(&text, "tags")
+        };
+        let texts = |texts: &[&str]| Some(texts.iter().map(|&it| it.to_owned()).collect());
+        assert_eq!(read("\"a\""), texts(&["a"]));
+        assert_eq!(read("(\"a\")"), texts(&["a"]));
+        assert_eq!(read("(\"a\", \"b \\\"c\\\"\",)"), texts(&["a", "b \"c\""]));
+        assert_eq!(read("()"), texts(&[]));
+        assert_eq!(read("(\"a\", x)"), None);
+        assert_eq!(read("tags"), None);
+        assert_eq!(frontmatter_strings("Text", "tags"), texts(&[]));
+        assert_eq!(string_array(&[]), "()");
+        assert_eq!(string_array(&["a".into()]), "(\"a\",)");
+        assert_eq!(string_array(&["a".into(), "b".into()]), "(\"a\", \"b\")");
+    }
+
+    #[test]
+    fn strings_are_rewritten_outside_some_fields() {
+        let text = "#metadata((aliases: (\"/a/\",), next: \"/a/\"))<frontmatter>\n\
+                    #link(\"/a/\")[a] `\"/a/\"` #link(\"/b/\")[b]";
+        let new = |value: &str| (value == "/a/").then(|| "/c/".to_owned());
+        assert_eq!(
+            rewrite_strings(text, &["aliases"], new),
+            (
+                "#metadata((aliases: (\"/a/\",), next: \"/c/\"))<frontmatter>\n\
+                 #link(\"/c/\")[a] `\"/a/\"` #link(\"/b/\")[b]"
+                    .to_owned(),
+                2
+            )
+        );
     }
 }

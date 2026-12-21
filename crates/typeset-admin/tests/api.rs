@@ -532,7 +532,8 @@ fn the_first_screen_knows_the_pages_and_what_to_correct() {
     assert_eq!(seen["unreadable"], false);
     assert_eq!(
         seen["collections"],
-        json!([{ "name": "notes", "lang": "en", "title": "Notes", "url": "/notes/" }])
+        json!([{ "name": "notes", "lang": "en", "title": "Notes", "url": "/notes/",
+                 "fields": [] }])
     );
     assert_eq!(
         seen["folders"],
@@ -658,6 +659,261 @@ fn new_pages_are_drafts_beside_the_others() {
     assert_eq!(delete(made.json()["hash"].as_str().unwrap()).status, 200);
     assert!(!panel.root().join("content/notes/bir-yazi.typ").exists());
     assert!(panel.root().join("content/notes/_collection.toml").exists());
+}
+
+const TWO_LANGUAGES: &str = "schema_version = 1\ntitle = \"T\"\n\
+    base_url = \"https://example.com/\"\ndefault_lang = \"tr\"\nlanguages = [\"tr\", \"en\"]\n\
+    # The menu\n[[menu.main]]\ntitle = \"A\"\nurl = \"/notes/a/\"\n";
+
+const DOT: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"/>";
+
+/// The errors of the last build.
+fn errors(seen: &Value) -> Vec<String> {
+    let findings = seen["findings"].as_array().unwrap().iter();
+    findings
+        .filter(|it| it["severity"] == "error")
+        .map(|it| it["message"].to_string())
+        .collect()
+}
+
+fn has_page(seen: &Value, url: &str) -> bool {
+    let mut pages = seen["pages"].as_array().unwrap().iter();
+    pages.any(|page| page["url"] == url)
+}
+
+#[test]
+fn a_page_that_moves_takes_its_links_along() {
+    let a = "#metadata((title: \"A\"))<frontmatter>\n\
+             #image(\"dot.svg\", alt: \"Dot\") #link(\"/notes/a/#x\")[me]\n= X";
+    let b = "#import \"@typeset/web:0.1.0\": page-link\n\
+             #page-link(\"a.typ\")[1] #link(\"/notes/a/\")[2] `\"/notes/a/\"`";
+    let panel = Panel::start(&[
+        ("site.toml", TWO_LANGUAGES),
+        ("content/notes/_collection.toml", ""),
+        ("content/notes/dot.svg", DOT),
+        ("content/notes/a.typ", a),
+        ("content/notes/b.typ", b),
+        ("content/essays/_collection.toml", ""),
+        (
+            "content/en/notes/a.typ",
+            "#metadata((title: \"A\"))<frontmatter>\nEnglish",
+        ),
+    ]);
+    let seen = panel.overview(Value::is_object);
+    assert_eq!(errors(&seen), Vec::<String>::new());
+    let page = |seen: &Value, path: &str| {
+        let mut pages = seen["pages"].as_array().unwrap().iter();
+        pages.find(|page| page["path"] == path).unwrap().clone()
+    };
+    assert_eq!(
+        page(&seen, "content/notes/a.typ")["group"],
+        page(&seen, "content/en/notes/a.typ")["group"]
+    );
+
+    let go = |to: &str, dry: bool| {
+        let moves = json!([{ "path": "content/notes/a.typ", "to": to }]);
+        panel.api(
+            "POST",
+            "moves",
+            &json!({ "moves": moves, "links": true, "dry": dry }),
+        )
+    };
+    // First only what would happen.
+    let to = "content/essays/first.typ";
+    let told = go(to, true);
+    assert_eq!(told.status, 200, "{}", told.body);
+    let told = told.json();
+    assert_eq!(told["files"], Value::Null);
+    assert_eq!(
+        told["moved"],
+        json!([{ "path": "content/notes/a.typ", "to": to, "url": "/notes/a/",
+                 "to_url": "/essays/first/", "alias": true,
+                 "links": [{ "file": "content/notes/b.typ", "count": 2 },
+                           { "file": "site.toml", "count": 1 }] }])
+    );
+    assert_eq!(panel.read("content/notes/a.typ"), a);
+
+    let moved = go(to, false).json();
+    assert_eq!(moved["moved"], told["moved"]);
+    assert!(!panel.root().join("content/notes/a.typ").exists());
+    assert_eq!(
+        panel.read(to),
+        "#metadata((title: \"A\", aliases: (\"/notes/a/\",), translation_key: \"notes/a\"))\
+         <frontmatter>\n#image(\"../notes/dot.svg\", alt: \"Dot\") \
+         #link(\"/essays/first/#x\")[me]\n= X"
+    );
+    assert_eq!(
+        panel.read("content/notes/b.typ"),
+        "#import \"@typeset/web:0.1.0\": page-link\n\
+         #page-link(\"../essays/first.typ\")[1] #link(\"/essays/first/\")[2] `\"/notes/a/\"`"
+    );
+    assert!(panel.read("site.toml").contains("# The menu"));
+    assert!(panel.read("site.toml").contains("url = \"/essays/first/\""));
+    let seen =
+        panel.overview(|seen| has_page(seen, "/essays/first/") && !has_page(seen, "/notes/a/"));
+    assert_eq!(errors(&seen), Vec::<String>::new());
+    assert_eq!(page(&seen, to)["translations"], json!(["en"]));
+
+    // Taken back, all of it.
+    let undone = panel.api("POST", "undo", &json!({ "files": moved["files"] }));
+    assert_eq!(undone.status, 200, "{}", undone.body);
+    assert_eq!(panel.read("content/notes/a.typ"), a);
+    assert_eq!(panel.read("content/notes/b.typ"), b);
+    assert_eq!(panel.read("site.toml"), TWO_LANGUAGES);
+    assert!(!panel.root().join(to).exists());
+    panel.overview(|seen| has_page(seen, "/notes/a/") && !has_page(seen, "/essays/first/"));
+
+    for (to, code) in [
+        ("content/notes/b.typ", "taken"),
+        ("content/notes/a.typ", "same"),
+        ("content/en/b.typ", "language"),
+        ("content/essays/index.typ", "index"),
+        ("content/_a.typ", "invalid"),
+        ("static/a.typ", "invalid"),
+    ] {
+        assert_eq!(go(to, false).error(), (422, code.into()), "{to}");
+    }
+    assert_eq!(
+        go("content/../a.typ", false).error(),
+        (403, "closed".into())
+    );
+}
+
+#[test]
+fn a_page_can_go_back_and_drafts_leave_nothing() {
+    let panel = Panel::start(&[
+        (
+            "content/a.typ",
+            "#metadata((title: \"A\", slug: \"s\"))<frontmatter>",
+        ),
+        (
+            "content/d.typ",
+            "#metadata((title: \"D\", draft: true))<frontmatter>",
+        ),
+    ]);
+    let go = |path: &str, to: &str| {
+        let body = json!({ "moves": [{ "path": path, "to": to }], "links": true });
+        let moved = panel.api("POST", "moves", &body);
+        assert_eq!(moved.status, 200, "{}", moved.body);
+        moved.json()["moved"][0].clone()
+    };
+    panel.overview(Value::is_object);
+    // Its slug stays, so its address does.
+    let moved = go("content/a.typ", "content/b.typ");
+    assert_eq!(
+        (&moved["to_url"], &moved["alias"]),
+        (&json!("/s/"), &json!(false))
+    );
+    let moved = go("content/d.typ", "content/x/d.typ");
+    assert_eq!(
+        (&moved["to_url"], &moved["alias"]),
+        (&json!("/x/d/"), &json!(false))
+    );
+    assert!(!panel.read("content/x/d.typ").contains("aliases"));
+
+    let at = |url: &'static str| panel.overview(move |seen| has_page(seen, url));
+    let there = |path: &'static str| {
+        panel.overview(move |seen| {
+            let mut pages = seen["pages"].as_array().unwrap().iter();
+            pages.any(|page| page["path"] == path)
+        })
+    };
+    there("content/b.typ");
+    go("content/b.typ", "content/x/b.typ");
+    at("/x/s/");
+    assert!(
+        panel
+            .read("content/x/b.typ")
+            .contains("aliases: (\"/s/\",)")
+    );
+    go("content/x/b.typ", "content/b.typ");
+    there("content/b.typ");
+    assert!(
+        panel
+            .read("content/b.typ")
+            .contains("aliases: (\"/x/s/\",)")
+    );
+}
+
+#[test]
+fn copies_translations_and_the_trash() {
+    let a = "#metadata((\n  title: \"A\",\n  slug: \"ilk\",\n  aliases: \"/old/\",\n))<frontmatter>\n\
+             #image(\"dot.svg\", alt: \"D\")";
+    let panel = Panel::start(&[
+        ("site.toml", TWO_LANGUAGES),
+        ("content/notes/_collection.toml", ""),
+        ("content/notes/dot.svg", DOT),
+        ("content/notes/a.typ", a),
+        ("content/notes/b.typ", "#link(\"/notes/ilk/\")[a]"),
+    ]);
+    panel.overview(Value::is_object);
+    let copy = json!({ "path": "content/notes/a.typ", "to": "content/notes/c.typ", "title": "C" });
+    let copied = panel.api("POST", "copies", &copy);
+    assert_eq!(copied.status, 200, "{}", copied.body);
+    assert_eq!(
+        panel.read("content/notes/c.typ"),
+        "#metadata((\n  title: \"C\",\n  draft: true,\n))<frontmatter>\n\
+         #image(\"dot.svg\", alt: \"D\")"
+    );
+    assert_eq!(
+        panel.api("POST", "copies", &copy).error(),
+        (422, "taken".into())
+    );
+
+    let translate = |lang: &str| {
+        let body = json!({ "path": "content/notes/a.typ", "lang": lang, "to": null });
+        panel.api("POST", "translations", &body)
+    };
+    let started = translate("en");
+    assert_eq!(started.status, 200, "{}", started.body);
+    assert_eq!(started.json()["path"], "content/en/notes/a.typ");
+    assert_eq!(
+        panel.read("content/en/notes/a.typ"),
+        "#metadata((\n  title: \"A\",\n  draft: true,\n))<frontmatter>\n\
+         #image(\"../../notes/dot.svg\", alt: \"D\")"
+    );
+    let seen = panel.overview(|seen| has_page(seen, "/en/notes/a/"));
+    let mut pages = seen["pages"].as_array().unwrap().iter();
+    let original = pages
+        .find(|page| page["path"] == "content/notes/a.typ")
+        .unwrap();
+    assert_eq!(original["translations"], json!(["en"]));
+    assert_eq!(translate("en").error(), (422, "taken".into()));
+    assert_eq!(translate("de").error(), (422, "language".into()));
+
+    // The trash: who links to it, gone, back, gone for good.
+    let paths = json!({ "paths": ["content/notes/a.typ"] });
+    assert_eq!(
+        panel.api("POST", "links", &paths).json()["links"],
+        json!([[{ "file": "content/notes/b.typ", "count": 1 }]])
+    );
+    let trash = || panel.api("GET", "trash", &Value::Null).json()["deleted"].clone();
+    assert_eq!(trash(), json!([]));
+    let deleted = panel.api("POST", "trash", &paths);
+    assert_eq!(deleted.status, 200, "{}", deleted.body);
+    assert!(!panel.root().join("content/notes/a.typ").exists());
+    assert_eq!(trash(), deleted.json()["deleted"]);
+    assert_eq!(trash()[0]["title"], "A");
+    let ids = json!({ "ids": [trash()[0]["id"]] });
+    assert_eq!(panel.api("POST", "trash/restore", &ids).status, 200);
+    assert_eq!(panel.read("content/notes/a.typ"), a);
+    assert_eq!(trash(), json!([]));
+    assert_eq!(
+        panel.api("POST", "trash/restore", &ids).error(),
+        (404, "missing".into())
+    );
+
+    let id = panel.api("POST", "trash", &paths).json()["deleted"][0]["id"].clone();
+    fs::write(panel.root().join("content/notes/a.typ"), "New").unwrap();
+    let ids = json!({ "ids": [id] });
+    assert_eq!(
+        panel.api("POST", "trash/restore", &ids).error(),
+        (409, "conflict".into())
+    );
+    assert_eq!(panel.api("POST", "trash/empty", &ids).status, 200);
+    assert_eq!(trash(), json!([]));
+    let bad = json!({ "ids": ["../preferences"] });
+    assert_eq!(panel.api("POST", "trash/empty", &bad).status, 200);
 }
 
 #[test]

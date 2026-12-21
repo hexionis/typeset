@@ -51,6 +51,22 @@ fn removes_the_output_and_the_cache() {
     );
 }
 
+/// What the admin panel keeps is no cache: deleted pages can come back.
+#[test]
+fn the_panels_folder_stays() {
+    let dir = site();
+    let root = dir.path();
+    let kept = root.join(".typeset/admin/trash/a.json");
+    fs::create_dir_all(kept.parent().unwrap()).unwrap();
+    fs::create_dir_all(root.join(".typeset/cache")).unwrap();
+    fs::write(root.join(".typeset/file"), "").unwrap();
+    fs::write(&kept, "{}").unwrap();
+    assert!(typeset(root, &["clean"]).status.success());
+    assert!(kept.is_file());
+    let left = fs::read_dir(root.join(".typeset")).unwrap().count();
+    assert_eq!(left, 1);
+}
+
 #[test]
 fn another_output_folder() {
     let dir = site();

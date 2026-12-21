@@ -392,9 +392,8 @@ fn resolve(path: &Path) -> PathBuf {
 
 /// `typeset clean`: removes the output folder `out` (relative to the site
 /// folder), what an interrupted build left next to it, and the cache folder
-/// `.typeset/`. Only folders inside the site are
-/// removed. Returns what was
-/// removed.
+/// `.typeset/`, but not what the admin panel keeps there: deleted pages.
+/// Only folders inside the site are removed. Returns what was removed.
 pub fn clean(root: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
     if !root.join(crate::config::CONFIG_FILE).is_file() {
         return Err(format!(
@@ -420,12 +419,27 @@ pub fn clean(root: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
         targets.push(parent.join(format!(".{name}.tmp")));
         targets.push(parent.join(format!(".{name}.old")));
     }
-    targets.push(root.join(WORK_DIR));
+    let work = root.join(WORK_DIR);
+    if work.join(ADMIN_DIR).is_dir() {
+        let entries = fs::read_dir(&work)
+            .map_err(|err| format!("cannot read `{}`: {err}", work.display()))?;
+        for entry in entries.filter_map(Result::ok) {
+            if entry.file_name() != ADMIN_DIR {
+                targets.push(entry.path());
+            }
+        }
+    } else {
+        targets.push(work);
+    }
     let mut removed = Vec::new();
     for target in targets {
         if target.symlink_metadata().is_ok() {
-            fs::remove_dir_all(&target)
-                .map_err(|err| format!("cannot remove `{}`: {err}", target.display()))?;
+            let gone = if target.is_dir() && !target.is_symlink() {
+                fs::remove_dir_all(&target)
+            } else {
+                fs::remove_file(&target)
+            };
+            gone.map_err(|err| format!("cannot remove `{}`: {err}", target.display()))?;
             removed.push(target);
         }
     }
@@ -447,6 +461,9 @@ pub fn check_out(root: &Path, out: &Path) -> Result<(), String> {
 /// The folder of typeset's own working files (the cache), in the site
 /// folder.
 pub const WORK_DIR: &str = ".typeset";
+
+/// The admin panel's folder in [`WORK_DIR`]: what is no cache, but its own.
+pub const ADMIN_DIR: &str = "admin";
 
 /// Refuses output folders whose replacement would destroy something: the
 /// site itself, a folder containing it, one of its source folders, or a
