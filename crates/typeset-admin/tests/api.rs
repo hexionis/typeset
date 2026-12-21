@@ -620,8 +620,9 @@ fn the_first_screen_knows_the_pages_and_what_to_correct() {
     let (path, hash) = (files[0]["path"].as_str(), files[0]["hash"].as_str());
     let undone = panel.save(path.unwrap(), files[0]["before"].as_str().unwrap(), hash);
     assert_eq!(undone.status, 200, "{}", undone.body);
-    let seen = panel.overview(|seen| left(seen) == 2);
-    assert_eq!(seen["checked"]["findings"], json!([]));
+    // A build that was already running can read the new text before it is told
+    // of the change; the next one is.
+    panel.overview(|seen| left(seen) == 2 && seen["checked"]["findings"] == json!([]));
 }
 
 #[test]
