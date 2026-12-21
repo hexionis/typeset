@@ -916,6 +916,103 @@ fn copies_translations_and_the_trash() {
     assert_eq!(panel.api("POST", "trash/empty", &bad).status, 200);
 }
 
+/// What the editor shows of a text that is not saved.
+#[test]
+fn a_page_is_shown_before_it_is_saved() {
+    let saved = "#metadata((\n  title: \"A\",\n))<frontmatter>\n\nSaved\n";
+    let panel = Panel::start(&[
+        ("site.toml", TWO_LANGUAGES),
+        (
+            "content/notes/_collection.toml",
+            "[schema.level]\ntype = \"enum\"\nvalues = [\"easy\", \"hard\"]\n",
+        ),
+        ("content/notes/dot.svg", DOT),
+        ("content/notes/a.typ", saved),
+    ]);
+    let site = panel.api("GET", "status", &Value::Null).json()["site_url"].clone();
+    let site = site.as_str().unwrap().trim_start_matches("http://");
+    let site = site.trim_end_matches('/').to_owned();
+    let visit = |path: &str| {
+        let mut stream = TcpStream::connect(&site).unwrap();
+        let request = format!("GET {path} HTTP/1.1\r\nHost: {site}\r\nConnection: close\r\n\r\n");
+        stream.write_all(request.as_bytes()).unwrap();
+        let mut answer = Vec::new();
+        stream.read_to_end(&mut answer).unwrap();
+        String::from_utf8_lossy(&answer).into_owned()
+    };
+    let proof = |text: &str, pdf: bool| {
+        let body = json!({
+            "path": "content/notes/a.typ", "text": text, "pdf": pdf, "name": "desk1",
+        });
+        panel.api("POST", "proof", &body)
+    };
+
+    // A picture no page of the site has yet comes along.
+    let text = saved.replace("Saved", "Not *yet*\n\n#image(\"dot.svg\", alt: \"D\")");
+    let seen = proof(&text, false).json();
+    assert_eq!(seen["shown"], "/_typeset/draft/desk1", "{seen:#}");
+    assert_eq!((&seen["errors"], &seen["words"]), (&json!([]), &json!(2)));
+    assert_eq!(seen["frontmatter"]["title"], "A");
+    let page = visit("/_typeset/draft/desk1");
+    assert!(
+        page.contains("<p data-typeset-line=\"5\">Not <strong>yet</strong></p>"),
+        "{page}"
+    );
+    let (_, picture) = page.split_once("<img src=\"").unwrap();
+    let picture = visit(picture.split('"').next().unwrap());
+    assert!(picture.starts_with("HTTP/1.1 200"), "{picture}");
+    assert_eq!(panel.read("content/notes/a.typ"), saved);
+
+    // An error is at its line, and the last good version stays.
+    let seen = proof(&text.replace("Not", "#not-there"), false).json();
+    assert_eq!(seen["shown"], Value::Null);
+    assert_eq!(seen["errors"][0]["location"]["line"], 5, "{seen:#}");
+    assert_eq!(seen["frontmatter"]["title"], "A");
+    assert!(visit("/_typeset/draft/desk1").contains("<strong>yet</strong>"));
+
+    assert_eq!(proof(&text, true).json()["shown"], "/_typeset/draft/desk1");
+    assert!(visit("/_typeset/draft/desk1").contains("application/pdf"));
+
+    let gone = json!({ "path": "content/x.typ", "text": "", "pdf": false, "name": "d" });
+    assert_eq!(
+        panel.api("POST", "proof", &gone).error(),
+        (404, "missing".into())
+    );
+    let name = json!({ "path": "content/notes/a.typ", "text": "", "pdf": false, "name": "../x" });
+    assert_eq!(
+        panel.api("POST", "proof", &name).error(),
+        (400, "name".into())
+    );
+
+    // Its form, and a value written by it.
+    let form = panel
+        .api("GET", "form/content/notes/a.typ", &Value::Null)
+        .json();
+    let fields = form["fields"].as_array().unwrap();
+    let field = |name: &str| fields.iter().find(|field| field["name"] == name).unwrap();
+    assert_eq!(fields[0]["name"], "title");
+    assert_eq!(field("date")["type"], "date");
+    assert_eq!(field("level")["options"], json!(["easy", "hard"]));
+    let value = json!({ "text": text, "name": "level", "value": "hard" });
+    let written = panel.api("POST", "field", &value).json();
+    assert_eq!(
+        written["text"].as_str().unwrap(),
+        text.replace("\"A\",\n", "\"A\",\n  level: \"hard\",\n")
+    );
+
+    let formula = panel
+        .api("POST", "snippet", &json!({ "markup": "$x^2$" }))
+        .json();
+    assert!(
+        formula["html"].as_str().unwrap().contains("<math"),
+        "{formula}"
+    );
+    let wrong = panel.api("POST", "snippet", &json!({ "markup": "$x" }));
+    assert_eq!(wrong.error().0, 422);
+    let pictures = panel.api("GET", "pictures", &Value::Null).json();
+    assert_eq!(pictures["pictures"], json!(["content/notes/dot.svg"]));
+}
+
 #[test]
 fn pictures_have_small_copies() {
     let panel = Panel::start(&[("static/a.svg", "<svg/>")]);

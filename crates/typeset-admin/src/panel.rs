@@ -12,6 +12,7 @@ use typeset_site::site::slash_path;
 use typeset_site::{Config, Site, SiteOptions};
 
 use crate::access::Access;
+use crate::desk::Desk;
 use crate::files::SiteFiles;
 use crate::overview::{Finding, Overview};
 use crate::preferences::Kept;
@@ -24,6 +25,7 @@ pub(crate) struct Panel {
     pub(crate) files: SiteFiles,
     pub(crate) preferences: Kept,
     pub(crate) trash: Trash,
+    pub(crate) desk: Desk,
     /// Where the site is served.
     pub(crate) site_url: String,
     /// How the site is built to be published, for checking it.
@@ -120,6 +122,7 @@ impl Panel {
             files,
             preferences: Kept::open(server.root()),
             trash: Trash::new(server.root()),
+            desk: Desk::new(server),
             root: server.root().to_owned(),
             site_url: server.url().to_owned(),
             published,
@@ -152,6 +155,9 @@ impl Panel {
 
     /// Takes over what the server reports.
     pub(crate) fn note(&self, event: &Event<'_>) {
+        if let Event::Changed(_) | Event::Built { .. } = event {
+            self.desk.changed();
+        }
         match event {
             Event::Changed(paths) => {
                 let paths: Vec<String> = paths.iter().map(|path| slash_path(path)).collect();

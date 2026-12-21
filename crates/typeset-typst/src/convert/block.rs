@@ -75,7 +75,11 @@ impl Converter<'_, '_> {
                 // Nested lists pick their marker by depth.
                 let body = item.body.clone().set(ListElem::depth, Depth(1));
                 let children = self.list_item(locator, &body, tight, styles)?;
-                ul = ul.child(Element::new("li").children(children));
+                let mut li = [Element::new("li").children(children).into()];
+                if self.lines {
+                    self.mark_line(item.body.span(), &mut li);
+                }
+                ul = ul.children(li);
             }
             out.push(ul.into());
         } else if let Some(elem) = content.to_packed::<EnumElem>() {
@@ -408,7 +412,11 @@ impl Converter<'_, '_> {
                 .clone()
                 .set(EnumElem::parents, std::iter::once(number).collect());
             let children = self.list_item(locator, &body, tight, styles)?;
-            ol = ol.child(li.children(children));
+            let mut li = [li.children(children).into()];
+            if self.lines {
+                self.mark_line(item.body.span(), &mut li);
+            }
+            ol = ol.children(li);
             number = if reversed {
                 number.saturating_sub(1)
             } else {

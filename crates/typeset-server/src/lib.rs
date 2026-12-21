@@ -55,8 +55,10 @@ use typeset_site::templates::THEMES_DIR;
 use typeset_site::theme::THEME_FILE;
 use typeset_site::{Site, SiteOptions};
 
+mod drafts;
 mod preview;
 
+pub use drafts::{Drafts, Shown};
 pub use preview::{PreviewOptions, preview};
 
 /// The path of the live reload events.
@@ -153,6 +155,7 @@ struct AppState {
     messages: broadcast::Sender<Message>,
     /// What each build leaves for the next one.
     reuse: Arc<Reuse>,
+    drafts: Drafts,
 }
 
 /// What browsers are told.
@@ -176,6 +179,7 @@ pub struct DevServer {
     listener: TcpListener,
     url: String,
     work: (mpsc::Sender<Work>, mpsc::Receiver<Work>),
+    drafts: Drafts,
 }
 
 impl DevServer {
@@ -200,12 +204,23 @@ impl DevServer {
             listener,
             url,
             work: mpsc::channel(),
+            drafts: Drafts::default(),
         })
     }
 
     /// The thread the site is built on.
     pub fn build_thread(&self) -> BuildThread {
         BuildThread(self.work.0.clone())
+    }
+
+    /// The pages shown at the site's address before they are saved.
+    pub fn drafts(&self) -> Drafts {
+        self.drafts.clone()
+    }
+
+    /// How the site is built.
+    pub fn site_options(&self) -> &SiteOptions {
+        &self.site
     }
 
     /// The site's folder, as an absolute path.
@@ -232,6 +247,7 @@ impl DevServer {
             errors: Arc::new(RwLock::new(None)),
             messages: broadcast::channel(16).0,
             reuse: Arc::new(Reuse::default()),
+            drafts: self.drafts,
         };
         let root = self.root;
         let options = self.site;
@@ -751,6 +767,13 @@ async fn events(
 
 /// Every other path: a file of the site.
 async fn file(State(state): State<AppState>, uri: Uri) -> Response {
+    if let Some((kind, body)) = state.drafts.page(uri.path().trim_start_matches('/')) {
+        let headers = [
+            (header::CONTENT_TYPE, kind),
+            (header::CACHE_CONTROL, "no-store"),
+        ];
+        return (headers, body).into_response();
+    }
     let files = state.files.read().expect("not poisoned").clone();
     let Some(files) = files else {
         return page(
@@ -775,6 +798,9 @@ async fn file(State(state): State<AppState>, uri: Uri) -> Response {
             .body(Body::empty())
             .expect("valid response"),
         None => match not_found_page(&files, &key) {
+            _ if let Some(data) = state.drafts.file(&key) => {
+                respond(&key, &OutputFile::Data(data)).await
+            }
             Some((path, found)) => {
                 let mut response = respond(path, found).await;
                 *response.status_mut() = StatusCode::NOT_FOUND;
@@ -837,13 +863,18 @@ fn page(status: StatusCode, message: &str) -> Response {
 
 /// The page with the live reload script before `</body>`.
 fn inject(html: &str) -> String {
+    with_script(html, LIVE_SCRIPT)
+}
+
+/// The page with `script` before `</body>`.
+fn with_script(html: &str, script: &str) -> String {
     match html.rfind("</body>") {
         Some(end) => format!(
-            "{}<script>{LIVE_SCRIPT}</script>\n{}",
+            "{}<script>{script}</script>\n{}",
             &html[..end],
             &html[end..]
         ),
-        None => format!("{html}<script>{LIVE_SCRIPT}</script>"),
+        None => format!("{html}<script>{script}</script>"),
     }
 }
 

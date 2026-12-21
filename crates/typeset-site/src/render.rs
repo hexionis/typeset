@@ -277,6 +277,8 @@ pub(crate) struct Sources<'a> {
     pub theme: Option<&'a crate::theme::Theme>,
     pub templates: &'a Templates,
     pub data_files: &'a Arc<DataFiles>,
+    /// Render only the page of this source file, and no feeds or redirects.
+    pub only: Option<&'a std::path::Path>,
 }
 
 /// Renders every output page and makes the feeds and the redirects of
@@ -294,6 +296,7 @@ pub(crate) fn render(
         theme,
         templates,
         data_files,
+        only,
     } = sources;
     let entries: Vec<Json> = compilation
         .index
@@ -581,6 +584,15 @@ pub(crate) fn render(
         }
     }
 
+    if let Some(only) = only {
+        jobs.retain(|job| match job.kind {
+            Kind::Page(page) | Kind::Collection(Some(page), _) => {
+                page.source.path == only && job.number == 1
+            }
+            _ => false,
+        });
+    }
+
     let positions: HashMap<&str, usize> = compilation
         .index
         .pages
@@ -615,8 +627,11 @@ pub(crate) fn render(
             Err(message) => errors.push(Diagnostic::error(message)),
         }
     }
-    let mut files = feeds::generate(config, compilation, &feed_sources, now);
-    files.extend(aliases::generate(config, compilation));
+    let mut files = Vec::new();
+    if only.is_none() {
+        files.extend(feeds::generate(config, compilation, &feed_sources, now));
+        files.extend(aliases::generate(config, compilation));
+    }
     Rendering {
         warnings: Vec::new(),
         pages,

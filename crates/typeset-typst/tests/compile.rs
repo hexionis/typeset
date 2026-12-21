@@ -31,6 +31,38 @@ fn html(source: &str) -> String {
     }
 }
 
+/// An unsaved text takes the place of the file, also where it is imported,
+/// and its blocks say which line they come from.
+#[test]
+fn an_unsaved_text_is_compiled_with_its_lines() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("main.typ"), "Saved").unwrap();
+    fs::write(dir.path().join("other.typ"), "#include \"main.typ\"").unwrap();
+    let mut environment = Environment::new(&EnvironmentOptions::new(dir.path())).unwrap();
+    let text = "= Title\n\nOne\nline\n\n- a\n- b\n\n+ c\n";
+    environment.set_unsaved(Path::new("main.typ"), text.into());
+    let html = |path: &str| {
+        let page = environment.compile_page(Path::new(path)).output.unwrap();
+        typeset_html::serialize(&page.body)
+    };
+    insta::assert_snapshot!(html("main.typ"), @r#"
+    <h2 id="title" data-typeset-line="1">Title</h2>
+    <p data-typeset-line="3">One line</p>
+    <ul data-typeset-line="6">
+    <li data-typeset-line="6">a</li>
+    <li data-typeset-line="7">b</li>
+    </ul>
+    <ol data-typeset-line="9">
+    <li data-typeset-line="9">c</li>
+    </ol>
+    "#);
+    assert!(html("other.typ").contains("<li>a</li>"));
+    assert_eq!(
+        fs::read_to_string(dir.path().join("main.typ")).unwrap(),
+        "Saved"
+    );
+}
+
 #[test]
 fn plain_paragraph() {
     assert_eq!(html("Hello world"), "<p>Hello world</p>");

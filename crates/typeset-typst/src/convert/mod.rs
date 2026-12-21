@@ -36,7 +36,7 @@ mod table;
 use std::collections::{HashMap, HashSet};
 
 use ecow::EcoString;
-use typeset_html::Node;
+use typeset_html::{AttrName, Node};
 use typst_library::diag::{SourceResult, bail};
 use typst_library::engine::Engine;
 use typst_library::foundations::{Content, ShowSet, StyleChain, Styles};
@@ -46,18 +46,18 @@ use typst_library::introspection::{
 use typst_library::model::DocumentInfo;
 use typst_library::routines::{Arenas, FragmentKind, Pair, RealizationKind};
 use typst_library::text::SmartQuoter;
-use typst_syntax::Span;
+use typst_library::{World, WorldExt};
+use typst_syntax::{DiagSpan, Span};
 
 use crate::engine::WebDocument;
 use crate::island::Island;
 
 /// Converts a whole document.
-pub(crate) fn document<const MATHML: bool>(
+pub(crate) fn document<const MATHML: bool, const LINES: bool>(
     engine: &mut Engine<'_>,
     content: &Content,
     styles: StyleChain<'_>,
-    mathml: bool,
-) -> SourceResult<WebDocument<MATHML>> {
+) -> SourceResult<WebDocument<MATHML, LINES>> {
     // Mark the external styles as "outside" so that document-level set rules
     // are valid, like `typst-html` does.
     let styles = styles.to_map().outside();
@@ -88,7 +88,8 @@ pub(crate) fn document<const MATHML: bool>(
         figures: 0,
         citations: 0,
         inline: false,
-        mathml,
+        mathml: MATHML,
+        lines: LINES,
         depth: 0,
         too_deep: false,
         in_outline: false,
@@ -111,6 +112,10 @@ pub(crate) fn document<const MATHML: bool>(
         converter.islands,
     ))
 }
+
+/// The attribute with the line of the page's file a block comes from, on
+/// pages whose text is not saved ([`crate::Environment::set_unsaved`]).
+pub const LINE_ATTR: &str = "data-typeset-line";
 
 /// How a nested body is realized.
 #[derive(Clone, Copy)]
@@ -150,6 +155,8 @@ struct Converter<'a, 'e> {
     inline: bool,
     /// Whether equations become MathML (else SVG).
     mathml: bool,
+    /// Whether blocks say which line they come from.
+    lines: bool,
     /// How many bodies are being converted inside each other.
     depth: usize,
     /// Whether [`MAX_DEPTH`] was reached. That error ends the conversion:
@@ -276,7 +283,12 @@ impl Converter<'_, '_> {
             });
         match result {
             Err(errors) if self.too_deep => return Err(errors),
-            Ok(true) => self.label_anchor(content, out, start),
+            Ok(true) => {
+                self.label_anchor(content, out, start);
+                if self.lines && !self.inline {
+                    self.mark_line(content.span(), &mut out[start..]);
+                }
+            }
             Ok(false) => {
                 if let Err(errors) = self.fallback(locator, content, styles, out) {
                     self.engine.delay::<()>(Err(errors));
@@ -292,6 +304,26 @@ impl Converter<'_, '_> {
             self.bases.pop();
         }
         Ok(())
+    }
+
+    /// Writes the line of the page's file that `span` is on to `nodes`, unless
+    /// they know a line of their own.
+    fn mark_line(&self, span: Span, nodes: &mut [Node]) {
+        let line = || {
+            let id = span.id().filter(|&id| id == self.engine.world.main())?;
+            let source = self.engine.world.source(id).ok()?;
+            let start = self.engine.world.range(DiagSpan::from(span))?.start;
+            Some(source.lines().byte_to_line(start)? + 1)
+        };
+        let Some(line) = line() else { return };
+        for node in nodes {
+            if let Node::Element(element) = node
+                && element.get_attr(LINE_ATTR).is_none()
+            {
+                let name = AttrName::new(LINE_ATTR).expect("valid name");
+                element.set_attr(name, line.to_string());
+            }
+        }
     }
 
     /// Takes the built-in show-set styles of `content` into the text style

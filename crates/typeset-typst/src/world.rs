@@ -147,6 +147,8 @@ pub struct Environment {
     data_list: Arc<str>,
     /// [`Environment::data_hashes`].
     data_hashes: Vec<(PathBuf, String)>,
+    /// [`Environment::set_unsaved`].
+    unsaved: Option<Source>,
 }
 
 /// Which fonts an [`Environment`] has, for `typeset doctor`.
@@ -240,7 +242,35 @@ impl Environment {
             font_summary: summary,
             package_options: options.packages.clone(),
             math: options.math,
+            unsaved: None,
         })
+    }
+
+    /// From now on, the file at `path` (relative to the project root) is
+    /// `text`, whatever is on disk: an editor's text before it is saved.
+    /// Compiled as a page, its blocks say which line they come from
+    /// ([`crate::LINE_ATTR`]).
+    pub fn set_unsaved(&mut self, path: &Path, text: String) {
+        self.unsaved = self.file_id(path).map(|id| Source::new(id, text));
+    }
+
+    /// The file at `path`, relative to the project root or absolute inside it.
+    fn file_id(&self, path: &Path) -> Option<FileId> {
+        let absolute = self.root().join(path);
+        // The root is canonical; the path may name it another way (a
+        // symbolic link, or a Windows short name like `RUNNER~1`).
+        let vpath = VirtualPath::virtualize(self.root(), &absolute)
+            .ok()
+            .or_else(|| {
+                let real = std::fs::canonicalize(&absolute).ok()?;
+                VirtualPath::virtualize(self.root(), &real).ok()
+            })?;
+        Some(RootedPath::new(VirtualRoot::Project, vpath).intern())
+    }
+
+    /// The unsaved text of `id`, if it has one.
+    fn unsaved(&self, id: FileId) -> Option<&Source> {
+        self.unsaved.as_ref().filter(|source| source.id() == id)
     }
 
     /// The canonical project root.
@@ -447,17 +477,7 @@ impl<'a> PageWorld<'a> {
     /// Creates a world whose main file is `path`, which must be inside the
     /// project root (absolute, or relative to the root).
     pub(crate) fn new(env: &'a Environment, path: &Path, data: &'a SiteData) -> Option<Self> {
-        let absolute = env.root().join(path);
-        // The root is canonical; the path may name it another way (a
-        // symbolic link, or a Windows short name like `RUNNER~1`).
-        let vpath = VirtualPath::virtualize(env.root(), &absolute)
-            .ok()
-            .or_else(|| {
-                let real = std::fs::canonicalize(&absolute).ok()?;
-                VirtualPath::virtualize(env.root(), &real).ok()
-            })?;
-        let main = RootedPath::new(VirtualRoot::Project, vpath).intern();
-        Some(Self::with_main(env, main, data))
+        Some(Self::with_main(env, env.file_id(path)?, data))
     }
 
     /// Creates a world whose main file is a file of the built-in `@typeset/web`
@@ -483,7 +503,10 @@ impl<'a> PageWorld<'a> {
     /// The same world with only the main file's frontmatter and what is
     /// before it; nothing of it if it has none.
     pub(crate) fn only_head(mut self) -> Option<Self> {
-        let source = self.env.files.source(self.main).ok()?;
+        let source = match self.env.unsaved(self.main) {
+            Some(source) => source.clone(),
+            None => self.env.files.source(self.main).ok()?,
+        };
         let head = crate::field::head(source.text()).unwrap_or_default();
         self.generated = Some(Source::new(self.main, head.to_owned()));
         Some(self)
@@ -502,6 +525,11 @@ impl<'a> PageWorld<'a> {
             used_today: AtomicBool::new(false),
             accessed: Mutex::new(HashSet::new()),
         }
+    }
+
+    /// Whether the main file has an unsaved text.
+    pub(crate) fn is_unsaved(&self) -> bool {
+        self.env.unsaved(self.main).is_some()
     }
 
     /// Whether the page used data that depends on other pages.
@@ -641,6 +669,9 @@ impl World for PageWorld<'_> {
 
     fn source(&self, id: FileId) -> FileResult<Source> {
         if let Some(source) = self.generated.as_ref().filter(|_| id == self.main) {
+            return Ok(source.clone());
+        }
+        if let Some(source) = self.env.unsaved(id) {
             return Ok(source.clone());
         }
         self.accessed.lock().expect("not poisoned").insert(id);

@@ -144,7 +144,7 @@ pub(crate) fn replace_in_toml(text: &str, from: &str, to: &str) -> Option<(Strin
 }
 
 /// `2026-12-24` or `2026-12-24T09:30`, as browsers give them, in Typst.
-fn date_in_typst(value: &str) -> Option<String> {
+pub(crate) fn date_in_typst(value: &str) -> Option<String> {
     let (day, time) = match value.split_once('T') {
         Some((day, time)) => (day, Some(time)),
         None => (value, None),

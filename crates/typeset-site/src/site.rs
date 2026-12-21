@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
@@ -164,7 +164,7 @@ pub struct Site {
     pub data_files: Arc<crate::data_files::DataFiles>,
     /// Lists that should have made pages, but are empty.
     pub(crate) item_warnings: Vec<String>,
-    collection_defs: Vec<CollectionDef>,
+    pub(crate) collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
     pub(crate) use_cache: bool,
     /// Built for `typeset dev` ([`SiteOptions::dev`]).
@@ -179,6 +179,22 @@ pub struct Site {
     pub(crate) changed: Option<Vec<PathBuf>>,
     /// What the `pre_build` hooks did, before the site was read.
     pub(crate) pre_build: hooks::Ran,
+    /// The page being previewed ([`Site::preview`]).
+    pub(crate) unsaved: Option<Unsaved>,
+    /// The processed `assets/`, for one preview after the other.
+    processed: OnceLock<ProcessedAssets>,
+}
+
+/// The assets, their errors and their warnings.
+type ProcessedAssets = (typeset_assets::Assets, Vec<Diagnostic>, Vec<Diagnostic>);
+
+/// A page whose text is not saved.
+pub(crate) struct Unsaved {
+    /// The page's source.
+    pub path: PathBuf,
+    pub text: String,
+    /// Whether its PDF is wanted.
+    pub pdf: bool,
 }
 
 /// Why a page is left out of the site.
@@ -409,6 +425,8 @@ impl Site {
             hooks: options.hooks,
             changed: options.changed.clone(),
             pre_build,
+            unsaved: None,
+            processed: OnceLock::new(),
             now: utc_timestamp(options.now.unwrap_or_else(|| {
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -463,6 +481,7 @@ impl Site {
                     theme: self.theme.as_ref(),
                     templates: &self.templates,
                     data_files: &self.data_files,
+                    only: self.unsaved.as_ref().map(|unsaved| &*unsaved.path),
                 },
                 compilation,
                 &self.now,
@@ -473,7 +492,7 @@ impl Site {
         if let Some(renders) = renders {
             renders.finish(compilation.errors.is_empty() && rendering.errors.is_empty());
         }
-        if self.config.build.search {
+        if self.config.build.search && self.unsaved.is_none() {
             let started = Instant::now();
             let pending = PendingSearch::new(
                 data::base_path(&self.config).to_owned(),
@@ -584,7 +603,10 @@ impl Site {
         let sources = &self.content.pages;
 
         let started = Instant::now();
-        let (processed_assets, asset_errors, asset_warnings) = self.process_assets();
+        let (processed_assets, asset_errors, asset_warnings) = match self.unsaved {
+            Some(_) => self.processed.get_or_init(|| self.process_assets()).clone(),
+            None => self.process_assets(),
+        };
         let assets_time = started.elapsed();
 
         // Pass 1.
@@ -875,7 +897,12 @@ impl Site {
         // Smaller and AVIF versions of JPEG and PNG images.
         let images_started = Instant::now();
         let mut pictures = HashMap::new();
-        for (url, result) in self.image_variants(&assets) {
+        // A preview does without: it must not wait for them.
+        let variants = match self.unsaved {
+            Some(_) => Vec::new(),
+            None => self.image_variants(&assets),
+        };
+        for (url, result) in variants {
             let set = match result {
                 Ok(set) => set,
                 Err(message) => {
@@ -917,11 +944,14 @@ impl Site {
         // Open Graph images of pages without their own.
         let og_started = Instant::now();
         let mut og_images: HashMap<PathBuf, String> = HashMap::new();
-        let want_pdf = pages
-            .iter()
-            .any(|page| crate::pdf::wanted(&page.source, &page.meta, config));
+        let make_og_images = config.build.og_images && self.unsaved.is_none();
+        let pdf_wanted = |page: &CompiledPage| match &self.unsaved {
+            Some(unsaved) => unsaved.pdf && unsaved.path == page.source.path,
+            None => crate::pdf::wanted(&page.source, &page.meta, config),
+        };
+        let want_pdf = pages.iter().any(pdf_wanted);
         // What `@typeset/web` gives Open Graph and PDF templates about a page.
-        let all = (config.build.og_images || want_pdf)
+        let all = (make_og_images || want_pdf)
             .then(|| data::index(&index.pages, &groups, &terms, &menus, config, true));
         let entries: HashMap<&str, usize> = index
             .pages
@@ -941,7 +971,7 @@ impl Site {
             lang: Some(page.source.lang.clone()),
             item: item_of(&page.source),
         };
-        if config.build.og_images {
+        if make_og_images {
             let template = crate::og::template(&self.root, self.theme.as_ref());
             let made: Vec<_> = pages
                 .par_iter()
@@ -993,9 +1023,7 @@ impl Site {
                 }
             }
         }
-        if config.build.og_images
-            && let Some(cache) = cache
-        {
+        if make_og_images && let Some(cache) = cache {
             cache.made_prune(crate::cache::Made::OgImage);
         }
         let og_time = og_started.elapsed();
@@ -1113,7 +1141,7 @@ impl Site {
                 .par_iter()
                 .zip(&page_links)
                 .enumerate()
-                .filter(|(_, (page, _))| crate::pdf::wanted(&page.source, &page.meta, config))
+                .filter(|(_, (page, _))| pdf_wanted(page))
                 .map(|(i, (page, links))| {
                     let data = site_data(page);
                     let url = crate::pdf::url(&page.url);
@@ -1123,6 +1151,7 @@ impl Site {
                         data: &data,
                         links,
                     };
+                    let cache = cache.filter(|_| self.unsaved.is_none());
                     let pdf =
                         crate::pdf::make(&self.env, template.as_deref(), cache, config, &input);
                     (i, url, pdf)
@@ -1158,13 +1187,15 @@ impl Site {
                 }
             }
         }
-        if let Some(cache) = cache {
+        if let Some(cache) = cache
+            && self.unsaved.is_none()
+        {
             cache.made_prune(crate::cache::Made::Pdf);
         }
         let pdf_time = pdf_started.elapsed();
         phases.push(("index, URLs and links", links_time));
         phases.push(("images", images_time));
-        if config.build.og_images {
+        if make_og_images {
             phases.push(("open graph images", og_time));
         }
         if want_pdf {
@@ -1402,7 +1433,7 @@ impl Site {
             .location
         };
         let file = slash_path(source.file());
-        let text = std::fs::read_to_string(self.root.join(source.file())).unwrap_or_default();
+        let text = self.text_of(source);
         in_item(Some(path))
             .or_else(|| typeset_typst::frontmatter_location(&file, &text, path))
             .or_else(|| in_item(None))
@@ -1486,8 +1517,16 @@ impl Site {
         problems
     }
 
+    /// The text of the page's file, as it is being previewed or on disk.
+    fn text_of(&self, source: &Source) -> String {
+        match &self.unsaved {
+            Some(unsaved) if unsaved.path == source.path => unsaved.text.clone(),
+            _ => std::fs::read_to_string(self.root.join(source.file())).unwrap_or_default(),
+        }
+    }
+
     fn failed_page(&self, source: &Source, errors: Vec<Diagnostic>) -> FailedPage {
-        let text = std::fs::read_to_string(self.root.join(source.file())).unwrap_or_default();
+        let text = self.text_of(source);
         let field = |name| typeset_typst::frontmatter_string(&text, name);
         let url = |slug: Option<String>| route::url(source, slug.as_deref(), &self.config);
         FailedPage {
@@ -1542,6 +1581,10 @@ impl Site {
         cache: Option<&Cache>,
         provisional: bool,
     ) -> PageResult {
+        let cache = cache.filter(|_| {
+            let unsaved = self.unsaved.as_ref();
+            unsaved.is_none_or(|unsaved| unsaved.path != source.path)
+        });
         let final_data = (!provisional).then_some(data);
         let mut partial = false;
         let (page, warnings, read_index) =

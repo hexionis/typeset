@@ -24,6 +24,7 @@ use typeset_site::SiteOptions;
 mod access;
 mod api;
 mod changes;
+mod desk;
 mod edits;
 mod files;
 mod git;

@@ -45,6 +45,7 @@ use tokio_stream::wrappers::BroadcastStream;
 
 use crate::access::Refusal;
 use crate::changes::{self, Edited};
+use crate::desk;
 use crate::edits::{self, Edit, EditError};
 use crate::files::{FileError, MAX_TEXT, SitePath};
 use crate::overview::Overview;
@@ -52,6 +53,8 @@ use crate::pages::{Move, PageError, Pages};
 use crate::panel::{Checked, News, Panel, Seen};
 use crate::preferences::Preferences;
 use crate::{git, panel, thumbnail, ui};
+use typeset_site::preview::PreviewKind;
+use typeset_typst::Diagnostic;
 
 /// The largest request: a text file as JSON, where a line break takes two
 /// bytes.
@@ -96,6 +99,11 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         .route("/edits", post(correct))
         .route("/undo", post(undo))
         .route("/check", post(check))
+        .route("/proof", post(proof))
+        .route("/form/{*path}", get(form))
+        .route("/field", post(field))
+        .route("/snippet", post(snippet))
+        .route("/pictures", get(pictures))
         .route("/preferences", put(prefer))
         .fallback(|| async { ApiError::new(StatusCode::NOT_FOUND, "unknown", "no such request") })
         .layer(DefaultBodyLimit::max(MAX_BODY))
@@ -491,6 +499,104 @@ async fn empty_trash(
     let Json(Ids { ids }) = ids?;
     blocking(move || panel.trash.empty(&ids)).await?;
     Ok(Json(serde_json::json!({})).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ToProof {
+    path: String,
+    text: String,
+    pdf: bool,
+    /// What the editor calls the draft; the next one takes its place.
+    name: String,
+}
+
+/// The page with a text that is not saved.
+async fn proof(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<ToProof>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(it) = it?;
+    let letters = |c: char| c.is_ascii_alphanumeric();
+    if it.name.is_empty() || it.name.len() > 32 || !it.name.chars().all(letters) {
+        let message = "the name of a draft is up to 32 letters and digits";
+        return Err(ApiError::new(StatusCode::BAD_REQUEST, "name", message));
+    }
+    let kind = if it.pdf {
+        PreviewKind::Pdf
+    } else {
+        PreviewKind::Page
+    };
+    let proof = blocking(move || panel.desk.proof(&it.path, it.text, kind, &it.name)).await?;
+    proof.map_or_else(|| Err(no_page()), |proof| Ok(Json(proof).into_response()))
+}
+
+fn no_page() -> ApiError {
+    ApiError::new(StatusCode::NOT_FOUND, "missing", "there is no such page")
+}
+
+/// What was wrong, in one message.
+fn unreadable(errors: Vec<Diagnostic>) -> ApiError {
+    let messages: Vec<String> = errors.into_iter().map(|error| error.message).collect();
+    ApiError::new(
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "unreadable",
+        messages.join("; "),
+    )
+}
+
+/// The fields the page can have.
+async fn form(
+    State(panel): State<Arc<Panel>>,
+    Path(path): Path<String>,
+) -> Result<Response, ApiError> {
+    let form = blocking(move || panel.desk.form(&path))
+        .await?
+        .map_err(unreadable)?
+        .ok_or_else(no_page)?;
+    Ok(Json(serde_json::json!({ "fields": form })).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewValue {
+    text: String,
+    name: String,
+    value: serde_json::Value,
+}
+
+/// A text with another value in its frontmatter.
+async fn field(it: Result<Json<NewValue>, JsonRejection>) -> Result<Response, ApiError> {
+    let Json(it) = it?;
+    let text = blocking(move || desk::with_field(&it.text, &it.name, &it.value))
+        .await?
+        .ok_or_else(|| {
+            let message = "the frontmatter is not written in the page";
+            ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "frontmatter", message)
+        })?;
+    Ok(Json(serde_json::json!({ "text": text })).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Snippet {
+    markup: String,
+}
+
+async fn snippet(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<Snippet>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(it) = it?;
+    let html = blocking(move || panel.desk.snippet(&it.markup))
+        .await?
+        .map_err(unreadable)?;
+    Ok(Json(serde_json::json!({ "html": html })).into_response())
+}
+
+async fn pictures(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    let pictures = blocking(move || desk::pictures(&panel.root)).await?;
+    Ok(Json(serde_json::json!({ "pictures": pictures })).into_response())
 }
 
 async fn check(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {

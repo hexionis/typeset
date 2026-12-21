@@ -92,13 +92,13 @@ impl Environment {
             };
         };
         let lang = data.lang.as_deref();
-        let Warned { output, warnings } =
-            match self.math() {
-                MathOutput::MathMl => compile::<true>(&world, lang)
-                    .map(|r| r.map(|document| document.into_page(&world))),
-                MathOutput::Svg => compile::<false>(&world, lang)
-                    .map(|r| r.map(|document| document.into_page(&world))),
-            };
+        let lines = world.is_unsaved();
+        let Warned { output, warnings } = match (self.math(), lines) {
+            (MathOutput::MathMl, false) => page::<true, false>(&world, lang),
+            (MathOutput::MathMl, true) => page::<true, true>(&world, lang),
+            (MathOutput::Svg, false) => page::<false, false>(&world, lang),
+            (MathOutput::Svg, true) => page::<false, true>(&world, lang),
+        };
         let dependencies = if output.is_ok() {
             world.dependencies()
         } else {
@@ -115,10 +115,20 @@ impl Environment {
     }
 }
 
+/// Compiles the world's main file to a page.
+fn page<const MATHML: bool, const LINES: bool>(
+    world: &PageWorld<'_>,
+    lang: Option<&str>,
+) -> Warned<SourceResult<Page>> {
+    compile::<MATHML, LINES>(world, lang)
+        .map(|output| output.map(|document| document.into_page(world)))
+}
+
 /// The result of converting a Typst document to HTML. With `MATHML`,
 /// equations become MathML (SVG where MathML cannot show them); without it,
-/// always SVG.
-pub(crate) struct WebDocument<const MATHML: bool> {
+/// always SVG. With `LINES`, blocks say which line they come from
+/// ([`crate::LINE_ATTR`]).
+pub(crate) struct WebDocument<const MATHML: bool, const LINES: bool> {
     pub(crate) nodes: Vec<typeset_html::Node>,
     pub(crate) assets: Vec<diag::Asset>,
     pub(crate) frontmatter: serde_json::Map<String, serde_json::Value>,
@@ -129,7 +139,7 @@ pub(crate) struct WebDocument<const MATHML: bool> {
     islands: Vec<(Island, Span)>,
 }
 
-impl<const MATHML: bool> WebDocument<MATHML> {
+impl<const MATHML: bool, const LINES: bool> WebDocument<MATHML, LINES> {
     /// The page: the HTML, its files and its frontmatter.
     fn into_page(self, world: &dyn World) -> Page {
         Page {
@@ -166,7 +176,7 @@ impl<const MATHML: bool> WebDocument<MATHML> {
     }
 }
 
-impl<const MATHML: bool> Output for WebDocument<MATHML> {
+impl<const MATHML: bool, const LINES: bool> Output for WebDocument<MATHML, LINES> {
     fn target() -> Target {
         Target::Html
     }
@@ -176,7 +186,7 @@ impl<const MATHML: bool> Output for WebDocument<MATHML> {
         content: &Content,
         styles: StyleChain<'_>,
     ) -> SourceResult<Self> {
-        crate::convert::document(engine, content, styles, MATHML)
+        crate::convert::document(engine, content, styles)
     }
 
     fn introspector(&self) -> &dyn Introspector {
@@ -187,12 +197,12 @@ impl<const MATHML: bool> Output for WebDocument<MATHML> {
 /// Compiles the world's main file. `lang`, a language code like `tr` or
 /// `en-US`, is the default of `text.lang` and `text.region`, so that quotes
 /// and other language rules follow the page's language.
-pub(crate) fn compile<const MATHML: bool>(
+pub(crate) fn compile<const MATHML: bool, const LINES: bool>(
     world: &dyn World,
     lang: Option<&str>,
-) -> Warned<SourceResult<WebDocument<MATHML>>> {
+) -> Warned<SourceResult<WebDocument<MATHML, LINES>>> {
     let mut sink = Sink::new();
-    let output = compile_impl::<WebDocument<MATHML>>(
+    let output = compile_impl::<WebDocument<MATHML, LINES>>(
         world.track(),
         Traced::default().track(),
         &mut sink,
@@ -324,7 +334,7 @@ fn deduplicate(mut diags: EcoVec<SourceDiagnostic>) -> EcoVec<SourceDiagnostic> 
     diags
 }
 
-impl<const MATHML: bool> Introspector for WebDocument<MATHML> {
+impl<const MATHML: bool, const LINES: bool> Introspector for WebDocument<MATHML, LINES> {
     fn query(&self, selector: &Selector) -> EcoVec<Content> {
         self.introspector.query(selector)
     }
