@@ -477,6 +477,40 @@ fn a_broken_tsconfig_is_named() {
     );
 }
 
+/// Mistakes `tsc` finds only when it puts the options together are named with
+/// their place too, and `${configDir}` is the site's folder.
+#[test]
+fn tsconfig_options_are_read_in_the_sites_folder() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[
+            (
+                "tsconfig.json",
+                "{ \"compilerOptions\": {\n  \"baseUrl\": \".\"\n} }",
+            ),
+            ("assets/js/main.ts", "import { x } from \"@/x\";\nx();\n"),
+            ("assets/js/_x.ts", "export const x = () => {};\n"),
+        ],
+    );
+    let (_, errors) = run_with(root, Options::default());
+    assert_eq!(errors.len(), 1, "{errors:#?}");
+    assert!(errors[0].starts_with("tsconfig.json:2:3: "), "{errors:#?}");
+    assert!(errors[0].contains("[\"./*\"]"), "{errors:#?}");
+
+    write(
+        root,
+        &[(
+            "tsconfig.json",
+            "{ \"compilerOptions\": { \"paths\": {\n  \
+             \"@/*\": [\"${configDir}/assets/js/_*\"]\n} } }",
+        )],
+    );
+    let (_, errors) = run_with(root, Options::default());
+    assert_eq!(errors, Vec::<String>::new());
+}
+
 #[test]
 fn import_meta_env_and_script_minify() {
     let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();

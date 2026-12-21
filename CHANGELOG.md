@@ -9,6 +9,7 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 - Başlıklar dilin alfabe sırasına göre dizilir; Ç, İ, Ö, Ş, Ü ile başlayanlar artık Z'den sonraya düşmez. Koleksiyonlarda (`sort_by = "title"`), menülerde, `pages(sort: "title")`'da ve şablonlardaki `sections`'ta geçerlidir; her dil kendi kuralını kullanır.
 - `typeset dev`, site bir tarayıcı sekmesinde açıkken de Ctrl+C ile kapanır; eskiden sekme kapanana kadar bekliyordu.
 - `typeset dev`, ilk derleme sürerken kaydedilen değişikliği kaçırmaz; `node_modules/` klasöründeki değişiklikler siteyi yeniden derletmez.
+- `tsconfig.json` okunurken `include`'daki dosyalar taranmaz. Oradaki bir yazım hatası bütün diskin taranmasına yol açabiliyor, derleme uzun süre bekliyordu; artık hata hemen, satırıyla gösterilir.
 
 ## 1.0.0 - 2026-12-12
 

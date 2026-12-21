@@ -196,7 +196,7 @@ pub(crate) fn compile(
         Ok(tsc) => tsc,
         Err(message) => return fail(message),
     };
-    let site = match site_options(&tsc, settings.root, scripts) {
+    let site = match site_options(&tsc, settings.root, work, scripts) {
         Ok(site) => site,
         Err(errors) => return (Compiled::default(), errors),
     };
@@ -702,6 +702,7 @@ pub(crate) fn stage(
 fn site_options(
     tsc: &Path,
     root: &Path,
+    work: &Path,
     scripts: &[Script<'_>],
 ) -> Result<serde_json::Map<String, serde_json::Value>, Vec<AssetError>> {
     if !root.join(SITE_TSCONFIG).is_file() {
@@ -714,18 +715,43 @@ fn site_options(
             message,
         }]
     };
+    let list = |config: &Path| {
+        Command::new(tsc)
+            .arg("-p")
+            .arg(config)
+            .args(["--listFilesOnly", "--pretty", "false"])
+            .current_dir(root)
+            .output()
+            .map(|output| diagnostics(&String::from_utf8_lossy(&output.stdout), scripts))
+            .map_err(|err| fail(format!("cannot run `{}`: {err}", tsc.display())))
+    };
     // `--showConfig` leaves out what it does not understand; listing the
-    // files (nothing is checked) reports mistakes, at their place.
-    let output = Command::new(tsc)
-        .args(["-p", SITE_TSCONFIG, "--listFilesOnly", "--pretty", "false"])
-        .current_dir(root)
-        .output()
-        .map_err(|err| fail(format!("cannot run `{}`: {err}", tsc.display())))?;
-    let errors: Vec<AssetError> = diagnostics(&String::from_utf8_lossy(&output.stdout), scripts)
-        .into_iter()
-        // "No inputs were found": the site's own `include` is not typeset's.
-        .filter(|error| !error.message.ends_with("(TS18003)"))
-        .collect();
+    // files (nothing is checked) reports mistakes. Not the site's own files:
+    // `tsc` reads all that `include` names, which a mistake can turn into the
+    // whole disk. So it lists those of a file that extends the site's and has
+    // none.
+    let probe = work.join("tsconfig.site.json");
+    let site = std::path::absolute(root.join(SITE_TSCONFIG)).unwrap_or_default();
+    let text = serde_json::json!({
+        "extends": site.to_string_lossy(),
+        "files": [],
+        "include": [],
+    });
+    let written = fs::create_dir_all(work).and_then(|()| fs::write(&probe, text.to_string()));
+    let mut errors = match written {
+        Ok(()) => list(&probe)?,
+        Err(_) => list(Path::new(SITE_TSCONFIG))?,
+    };
+    // Mistakes `tsc` finds only when it puts the options together have a
+    // place in the site's file alone.
+    if !errors.is_empty() && errors.iter().all(|error| error.position.is_none()) {
+        let placed = list(Path::new(SITE_TSCONFIG))?;
+        if !placed.is_empty() {
+            errors = placed;
+        }
+    }
+    // "No inputs were found": the site's own `include` is not typeset's.
+    errors.retain(|error| !error.message.ends_with("(TS18003)"));
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -1716,5 +1742,41 @@ mod tests {
         );
         assert_eq!(errors[2].file, "tsconfig.json");
         assert_eq!(errors[2].position, None);
+    }
+
+    /// A mistake can turn `include` into the whole disk: it is reported
+    /// without `tsc` listing what the file includes.
+    #[cfg(unix)]
+    #[test]
+    fn a_broken_tsconfig_does_not_read_what_it_includes() {
+        let dir =
+            tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR").to_owned() + "/../../target").unwrap();
+        let root = dir.path();
+        fs::write(
+            root.join(SITE_TSCONFIG),
+            "{ \"include\": [\"outDir\": \"/\"] }",
+        )
+        .unwrap();
+        // Writes down how it is called, then is `tsc`. `sh` makes the file:
+        // one this process had open for writing might not start.
+        let tsc = root.join("tsc");
+        let made = Command::new("sh")
+            .args(["-c", "printf '%s' \"$1\" > \"$0\" && chmod +x \"$0\""])
+            .arg(&tsc)
+            .arg(format!(
+                "#!/bin/sh\necho \"$@\" >> '{}'\nexec '{}' \"$@\"\n",
+                root.join("calls").display(),
+                crate::typescript::tsc(true).unwrap().display()
+            ))
+            .status()
+            .unwrap();
+        assert!(made.success());
+
+        let errors = site_options(&tsc, root, &root.join("work"), &[]).unwrap_err();
+        assert_eq!(errors.len(), 1, "{errors:#?}");
+        assert_eq!(errors[0].file, SITE_TSCONFIG);
+        assert_eq!(errors[0].position, Some((1, 23)));
+        let calls = fs::read_to_string(root.join("calls")).unwrap();
+        assert!(!calls.contains("-p tsconfig.json"), "{calls}");
     }
 }
