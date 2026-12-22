@@ -751,7 +751,7 @@ fn a_page_that_moves_takes_its_links_along() {
     assert!(panel.read("site.toml").contains("# The menu"));
     assert!(panel.read("site.toml").contains("url = \"/essays/first/\""));
     let seen =
-        panel.overview(|seen| has_page(seen, "/essays/first/") && !has_page(seen, "/notes/a/"));
+        panel.overview(|seen| has_page(seen, "/essays/first/") && !has_page(seen, "/notes/ilk/"));
     assert_eq!(errors(&seen), Vec::<String>::new());
     assert_eq!(page(&seen, to)["translations"], json!(["en"]));
 
@@ -895,6 +895,9 @@ fn copies_translations_and_the_trash() {
     assert!(!panel.root().join("content/notes/a.typ").exists());
     assert_eq!(trash(), deleted.json()["deleted"]);
     assert_eq!(trash()[0]["title"], "A");
+    // Deleting asks the last build which pages there are: each change is
+    // waited for.
+    panel.overview(|seen| !has_page(seen, "/notes/ilk/"));
     let ids = json!({ "ids": [trash()[0]["id"]] });
     assert_eq!(panel.api("POST", "trash/restore", &ids).status, 200);
     assert_eq!(panel.read("content/notes/a.typ"), a);
@@ -903,6 +906,7 @@ fn copies_translations_and_the_trash() {
         panel.api("POST", "trash/restore", &ids).error(),
         (404, "missing".into())
     );
+    panel.overview(|seen| has_page(seen, "/notes/ilk/"));
 
     let id = panel.api("POST", "trash", &paths).json()["deleted"][0]["id"].clone();
     fs::write(panel.root().join("content/notes/a.typ"), "New").unwrap();
