@@ -1,71 +1,68 @@
 **English** · [Türkçe](tr/islands.md)
 
-# Interactive Islands
+# Interactive parts
 
-A Typeset page is plain HTML: it loads fast and reads cleanly without JavaScript. When a specific part of a page needs interactivity—a counter, a quiz, a calculator, a shopping cart—`island()` mounts a TypeScript module or a Preact, React, Solid, Vue, or Svelte component into that slot and downloads its code only when needed. The rest of the page stays static HTML.
+A quiz in the middle of a lesson. A calculator under a recipe. The page around it stays plain, fast HTML; only that one part comes alive, and its code is loaded only when it is needed.
 
-Live example: [`examples/showcase/`](../examples/showcase/) (`content/rehber/etkilesimli-parcalar.typ`, `assets/islands/`).
+**On this page:** [The first one](#the-first-one) · [Is this what I need?](#is-this-what-i-need) · [`island()`](#island) · [When it loads](#when-it-loads) · [Values](#giving-it-values) · [Writing one](#writing-one) · [Preact, React, Solid, Vue, Svelte](#frameworks) · [Talking to each other](#talking-to-each-other) · [Making it pleasant](#making-it-pleasant) · [If it does not work](#if-it-does-not-work)
 
-## When to Use What
+Working examples are in [`examples/showcase/`](../examples/showcase/), in `assets/islands/`.
 
-| Need | Approach |
+## The first one
+
+```ts
+// assets/islands/counter.ts
+import type { Island } from "typeset";
+
+const init: Island<{ start: number }> = (el, props, { signal }) => {
+  let count = props.start;
+  const button = document.createElement("button");
+  button.textContent = String(count);
+  button.addEventListener("click", () => (button.textContent = String(++count)), { signal });
+  el.replaceChildren(button);
+};
+
+export default init;
+```
+
+```typst
+#import "@typeset/web:0.1.0": island
+
+#island("islands/counter.ts", props: (start: 3), load: "visible")[
+  Loading the counter…
+]
+```
+
+Scroll to it, and it wakes up. Until then you see the text in the brackets. That text is also what people get without scripts, in the PDF and in feeds, so make it worth reading.
+
+## Is this what I need?
+
+| You want | Use |
 |---|---|
-| Small site-wide behavior (menu toggle, copy button) | [`script()` in templates](scripts.md#in-templates-script) |
-| One-off script for a single page | [`script` and `data` in a page](scripts.md#in-pages-script-and-data) |
-| Reusable interactive widget placed inline with typed props | `island()` |
-| Heavy widget that should not download until needed | `island()` with `load: "visible"` or `"interaction"` |
+| something small on every page | [a script in the template](scripts.md#the-first-one) |
+| one script for one page | [a script on the page](scripts.md#on-one-page-only) |
+| a part people use, placed in the text, perhaps several times | `island()` |
+| something heavy that should wait | `island()` with `load: "visible"` or `"interaction"` |
 
-Islands execute only in the browser—there is no server-side rendering (SSR) at build time. You write the fallback content shown before hydration directly in Typst.
-
-## First Island
-
-1. Write `assets/islands/counter.ts`:
-
-   ```ts
-   import type { Island } from "typeset";
-
-   const init: Island<{ start: number }> = (el, props, { signal }) => {
-     let count = props.start;
-     const button = document.createElement("button");
-     button.textContent = String(count);
-     button.addEventListener("click", () => (button.textContent = String(++count)), { signal });
-     el.replaceChildren(button);
-   };
-
-   export default init;
-   ```
-
-2. Place it in a page:
-
-   ```typst
-   #import "@typeset/web:0.1.0": island
-
-   #island("islands/counter.ts", props: (start: 3), load: "visible")[
-     Loading counter…
-   ]
-   ```
-
-3. `typeset dev` reloads the page; the counter hydrates as soon as it scrolls into view.
-
-The body (`[Loading counter…]`) displays until the script runs—and remains permanently in no-JS browsers, PDFs, and feeds (RSS, Atom, JSON Feed).
+Parts run only in the browser. Nothing of them is drawn while the site is built; that is what the text in the brackets is for.
 
 ## `island()`
 
 ```typst
 #island(
-  "islands/quiz.tsx",     // asset path: .ts, .tsx, .vue, .svelte
-  props: (level: 2),      // props passed to the island
-  load: "visible",        // hydration trigger
-  margin: "200px",        // for "visible": prefetch distance before viewport
-  timeout: 2000,          // for "idle": maximum wait in milliseconds
-  id: "quiz",             // element id and class
+  "islands/quiz.tsx",     // the file: .ts, .tsx, .vue, .svelte
+  props: (level: 2),      // values for it
+  load: "visible",        // when it wakes up
+  margin: "200px",        // with "visible": this much before it comes into view
+  timeout: 2000,          // with "idle": wait at most so many milliseconds
+  id: "quiz",
   class: "box",
-  tag: "section",         // defaults to <div>
-  inline: false,          // true renders <span>
-)[Fallback content shown before hydration]
+  tag: "section",         // the element, normally <div>
+  inline: false,          // true: within a line, a <span>
+)[What is shown until then]
 ```
 
-In templates, use the same arguments (`tag="span"` instead of `inline`):
+In a template it is the same, with `tag="span"` instead of `inline`:
 
 ```jinja
 {{ island("islands/search.tsx", props={"lang": page.lang}, load="idle") }}
@@ -74,52 +71,46 @@ In templates, use the same arguments (`tag="span"` instead of `inline`):
 {{ island("islands/news.ts", load="visible", body=body) }}
 ```
 
-Plain string `body` values are HTML-escaped automatically.
+Use one as often as you like; it is loaded once. One can sit inside another: the inner one waits for the outer. Pages without any load nothing extra, pages with some an extra 1.5 KB.
 
-- The same island script can appear many times on a page; it is downloaded once, and identical `props` payloads are deduplicated.
-- Islands can nest: inner islands wait until their outer island finishes mounting.
-- Pages without islands ship zero runtime bytes; pages with islands include a tiny (< 1.5 KB) loader.
+## When it loads
 
-### Loading Strategies: `load`
-
-| `load` | When the script downloads and runs | Best for |
+| `load` | | Good for |
 |---|---|---|
-| `"load"` (default) | Immediately once the page is ready | Above-the-fold widgets needed right away |
-| `"idle"` | When the browser is idle (at most `timeout` ms) | Important but non-urgent widgets |
-| `"visible"` | When scrolled within `margin` of the viewport | Below-the-fold charts, comments |
-| `"interaction"` | On pointer hover, focus, or click (the first click is replayed) | Buttons, disclosures |
-| `"media((min-width: 800px))"` | When the CSS media query matches | Desktop-only widgets |
-| `"manual"` | When your code calls `hydrate(el)` (`import { hydrate } from "typeset"`) | Custom triggers |
+| `"load"` | at once; this is the default | what people see first |
+| `"idle"` | when the browser has a moment | what matters, but not this second |
+| `"visible"` | when it comes into view | charts and anything further down |
+| `"interaction"` | when somebody points at it, tabs to it or clicks. That click is not lost | buttons, things that unfold |
+| `"media((min-width: 800px))"` | when the screen fits | large screens only |
+| `"manual"` | when your code says `hydrate(el)`, from `"typeset"` | everything else |
 
-Override the default strategy for all islands on a page via frontmatter: `#metadata((title: "…", islands_load: "visible"))<frontmatter>`.
+For all parts of a page at once: `islands_load: "visible"` in its frontmatter.
 
-### Passing Values: `props`
+## Giving it values
 
-Any JSON-compatible Typst value works: numbers, strings, booleans, `none` (becomes `null`), arrays, and dicts. Dates serialize as ISO strings (`"2026-12-12"`), and content (`[…]`) becomes plain text. Non-serializable values like functions fail at the exact line.
+`props` takes numbers, texts, true and false, `none` (which becomes `null`), lists and dictionaries. Dates become `"2026-12-12"`, formatted text becomes plain. Functions are not possible.
 
-`typeset check` and `typeset build` typecheck `props` against the island's declared TypeScript type, pointing right to the `island()` call in the `.typ` file (in `typeset dev`, mismatches warn instead):
+Typeset checks them against what the part expects and points to the line in your `.typ` file. For that, say what you expect:
 
-- `.ts`, `.tsx`: `Island<{ start: number }>` or the component passed to `mount()`.
-- `.vue`: `defineProps<{ start: number }>()` with `lang="ts"`.
-- `.svelte`: `let { start }: { start: number } = $props()` with `lang="ts"`.
+- `.ts`, `.tsx`: `Island<{ start: number }>`, or the component you give to `mount()`
+- `.vue`: `defineProps<{ start: number }>()` with `lang="ts"`
+- `.svelte`: `let { start }: { start: number } = $props()` with `lang="ts"`
 
-Untyped islands skip prop checking. For islands invoked from templates, errors report the page URL.
+In `typeset dev` a mismatch is a warning, in `build` and `check` an error.
 
-## Island Contract
+## Writing one
 
-An island module exports a default function `init(el, props, ctx)`:
+The file exports one function, `init(el, props, ctx)`:
 
-| Parameter | Description |
+| | |
 |---|---|
-| `el` | The island's host DOM element containing the fallback HTML |
-| `props` | Props passed to `island()` (defaults to `{}`) |
-| `ctx.signal` | `AbortSignal` aborted on unmount—pass to `addEventListener`, `fetch`, and `channel().listen` |
-| `ctx.lang` | Active language (`"en"`) |
-| `ctx.baseUrl` | Site base path (`/` or `/blog/`) |
-| `ctx.id` | Element `id`, or `""` |
-| `ctx.initialHtml` | Original fallback HTML prior to hydration |
+| `el` | your place on the page, with the waiting text still in it |
+| `props` | the values, `{}` if there are none |
+| `ctx.signal` | ends when the part is removed. Give it to `addEventListener`, `fetch` and `listen` |
+| `ctx.lang`, `ctx.baseUrl`, `ctx.id` | the page's language, the site's folder, the `id` |
+| `ctx.initialHtml` | the waiting text, as HTML |
 
-`init` may be `async` and may return a **cleanup function** invoked on unmount (such as hot replacement in `typeset dev`). Clean up timers or third-party instances there:
+It may be `async`. If it starts something that has to be stopped, return a function that stops it:
 
 ```ts
 const init: Island = (el) => {
@@ -128,27 +119,24 @@ const init: Island = (el) => {
 };
 ```
 
-If an island throws, only that island fails; the page and all other islands keep working.
+If a part breaks, only that part breaks.
 
-## Component Frameworks
+## Frameworks
 
-Each framework provides a `mount()` adapter under `typeset/islands/<framework>`. Install the framework itself as a normal npm dependency ([npm packages](scripts.md#npm-packages)):
-
-| Framework | Install | Needs Node.js, Bun, or Deno at build time |
+| | Install | Needs Node.js, Bun or Deno to build |
 |---|---|---|
 | Preact | `typeset add preact` | no |
-| React | `typeset add react react-dom` and `typeset add -D @types/react @types/react-dom` | no |
-| Web Components | none | no |
-| Solid 2 | `typeset add solid-js @solidjs/web` and `typeset add -D @solidjs/compiler` | yes |
-| Solid 1 | `typeset add solid-js@1` and `typeset add -D @babel/core@7 babel-preset-solid@1` | yes |
+| React | `typeset add react react-dom`<br>`typeset add -D @types/react @types/react-dom` | no |
+| Web Components | nothing | no |
+| Solid 2 | `typeset add solid-js @solidjs/web`<br>`typeset add -D @solidjs/compiler` | yes |
+| Solid 1 | `typeset add solid-js@1`<br>`typeset add -D @babel/core@7 babel-preset-solid@1` | yes |
 | Vue | `typeset add vue` | yes |
 | Svelte | `typeset add svelte` | yes |
 
-The last four invoke their official compilers in a child process using the runtime selected by [`[hooks] runtime`](configuration.md#hooks) (Node.js is preinstalled in Typeset's Docker image).
+Not sure? Plain TypeScript and Preact give the smallest files. The Docker image has Node.js.
 
-If you are undecided, plain TypeScript or Preact produce the smallest bundles.
-
-### Preact, React, Solid
+<details>
+<summary><b>Preact, React, Solid</b></summary>
 
 ```tsx
 // assets/islands/counter.tsx
@@ -163,13 +151,16 @@ function Counter({ start }: { start: number }) {
 export default mount(Counter);
 ```
 
-For React import `"react"` and `"typeset/islands/react"`; for Solid import `"solid-js"` and `"typeset/islands/solid"`.
+React: `"react"` and `"typeset/islands/react"`. Solid: `"solid-js"` and `"typeset/islands/solid"`.
 
-When only one of these frameworks is in `package.json`, JSX resolves to it automatically. If multiple are installed, add a pragma at the top of the file (`/** @jsxImportSource preact */`, `react`, `solid-js`, or `@solidjs/web` for Solid 2) or configure `jsxImportSource` in `tsconfig.json`.
+With one of them installed, JSX is understood by itself. With several, begin the file with `/** @jsxImportSource preact */` (or `react`, `solid-js`, and `@solidjs/web` for Solid 2), or set `jsxImportSource` in `tsconfig.json`.
 
-### Vue and Svelte
+</details>
 
-Single-file components are islands directly—no `mount()` wrapper needed:
+<details>
+<summary><b>Vue and Svelte</b></summary>
+
+The component is the part; there is nothing to wrap.
 
 ```vue
 <!-- assets/islands/Counter.vue -->
@@ -192,17 +183,16 @@ const count = ref(props.start);
 <style>button { font-weight: bold; }</style>
 ```
 
-```typst
-#island("islands/Counter.svelte", props: (start: 3))[3]
-```
+- Components used only by others begin with `_`: `_Label.vue`.
+- Their styles go into a stylesheet of their own. For `lang="scss"`: `typeset add -D sass`.
+- `url(…)` in a style finds files in `assets/`.
+- `<script src>`, `<template src>` and `lang="tsx"` do not work in Vue files.
+- The code inside `.vue` and `.svelte` files is not type-checked; the values you pass and the `.ts` files they import are. Vue's `defineProps({ … })` and Svelte's old `export let` are not checked either.
 
-- Helper components imported only by other components start with `_` (`_Label.vue`) and are not emitted standalone.
-- Component styles are emitted in a CSP-compatible stylesheet ([Deployment](deploy.md)). For `lang="scss"`, install `typeset add -D sass`.
-- `url(…)` references inside styles resolve against `assets/` and are fingerprinted.
+</details>
 
-### Web Components
-
-Native custom elements need zero packages:
+<details>
+<summary><b>Web Components</b></summary>
 
 ```ts
 // assets/islands/counter.ts
@@ -222,11 +212,11 @@ customElements.define("my-counter", Counter);
 export default mount<{ start: number }>("my-counter");
 ```
 
-`mount()` creates the element and assigns props as properties. `define("my-note", init)` wraps an `init` function into a custom element reading `data-*` attributes.
+`mount` makes the element and sets the values as its properties. `define("my-note", init)` goes the other way: it turns an `init` function into an element that reads `data-*` attributes.
 
-### Mapping Props
+</details>
 
-Pass a mapper as the second argument to `mount()` to transform serialized `props` and `ctx`:
+If a component wants something other than what Typst can send, translate in between:
 
 ```tsx
 export default mount(Chart, (props: { day: string }, ctx) => ({
@@ -235,71 +225,58 @@ export default mount(Chart, (props: { day: string }, ctx) => ({
 }));
 ```
 
-## Communicating Between Islands: `channel`
+## Talking to each other
 
 ```ts
-// assets/islands/_cart.ts: shared by both islands
+// assets/islands/_cart.ts, used by both
 import { channel } from "typeset";
 export const cart = channel<number>("cart");
 ```
 
 ```ts
-// sender
+// one says
 cart.send((cart.last ?? 0) + 1);
 
-// listener
+// the other hears
 const show = (count: number) => (el.textContent = `${count} items`);
 if (cart.last !== undefined) show(cart.last);
 cart.listen(show, { signal });
 ```
 
-- All islands and scripts on the page using the same channel name share messages.
-- `last` stores the most recent message so lazily hydrated islands (`"visible"`, `"interaction"`) can catch up immediately.
-- `listen` returns an unsubscribe function and supports `{ once: true }` and `{ signal }`.
-- Channels live in memory for the current page load only.
+`last` is the latest message, for a part that woke up late. `listen` gives you a function that stops it, and takes `{ once: true }`. All of it is forgotten when the page is closed.
 
-## Accessibility and Styling
+## Making it pleasant
 
-- **Write meaningful fallbacks.** Whenever possible, render real static content (a table behind a chart, plain questions behind a quiz) instead of just "Loading…".
-- **Indicate loading states:** mark loading placeholders with `aria-busy="true"` until replaced:
+- **Say something while waiting.** The table behind the chart, the questions of the quiz. "Loading…" is the least you can do; then mark it:
 
   ```typst
   #island("islands/chart.ts", load: "visible")[
-    #html.elem("p", attrs: ("aria-busy": "true"))[Loading chart…]
+    #html.elem("p", attrs: ("aria-busy": "true"))[Loading the chart…]
   ]
   ```
 
-- **Announce live updates** with `role="status"` so screen readers speak dynamic changes.
-- **Use native controls** (`<button>`, `<input>`) for built-in keyboard accessibility.
-- **Prevent layout shift** by giving the container a `min-height` in CSS.
-
-Style island states with stable attributes:
+- **Keep its place.** A `min-height` in your CSS stops the page from jumping.
+- **Use real buttons and fields.** `<button>` and `<input>` work with a keyboard by themselves.
+- **Tell screen readers** about changes with `role="status"`.
 
 ```css
-[data-island]:not([data-island-ready], [data-island-error]) { opacity: 0.6; } /* pending */
-[data-island-error] { outline: 1px solid red; } /* failed */
+[data-island]:not([data-island-ready], [data-island-error]) { opacity: 0.6; } /* asleep */
+[data-island-error] { outline: 1px solid red; }                              /* broken */
 ```
 
-## In `typeset dev`
+In `typeset dev`, a saved change replaces just that part; the rest of the page keeps its place and what you typed. This works if the part can clean up after itself: with `ctx.signal`, a returned function, or `mount()`. Otherwise the page reloads.
 
-Editing an island script hot-replaces only that island—scroll position, form inputs, and sibling islands stay intact while the modified island re-initializes cleanly.
+## If it does not work
 
-Hot replacement requires the island to clean up after itself via a returned cleanup function or `ctx.signal` (`mount()` handles this automatically). Islands without cleanup—or those calling `customElements.define`—fall back to a full page reload.
-
-## Troubleshooting
-
-| Symptom | Where to check |
+| You see | Look here |
 |---|---|
-| Only fallback HTML appears | Inspect the host element: missing `data-island-ready` means the trigger (`load`) hasn't fired; `data-island-error` means an exception occurred |
-| `data-island-error` | Check the browser console (and error overlay in `typeset dev`) for the module path and stack trace |
-| `"manual"` island never mounts | Ensure a script on the page calls `hydrate(el)` |
-| "needs the npm package" | Run the `typeset add` command shown in the error message |
-| Node.js, Bun, or Deno not found | Required only for Vue, Svelte, and Solid compilers |
-| Page bundle feels heavy | Run `typeset build --report` ([Script report](commands.md#script-report)) and set [`[scripts] budget_kb`](configuration.md#scripts) |
+| only the waiting text | Inspect the element. No `data-island-ready` means it is still asleep: check `load`. `data-island-error` means it broke |
+| `data-island-error` | The browser's console names the file and the line |
+| a `"manual"` part that sleeps on | Something on the page has to call `hydrate(el)` |
+| "needs the npm package" | Run the command in the message |
+| Node.js, Bun or Deno not found | Vue, Svelte and Solid need one |
+| a page that became heavy | `typeset build --report`, and set a limit with [`budget_kb`](configuration.md#scripts) |
 
-## Limits
+---
 
-- Components execute only in the browser (no build-time SSR).
-- Code **inside** `.vue` and `.svelte` files is not typechecked by `tsc`; `island()` props and imported `.ts` modules are typechecked.
-- Vue's runtime `defineProps({ … })` syntax and legacy Svelte `export let` are not prop-checked.
-- `<script src>`, `<template src>`, and `lang="tsx"` inside Vue SFCs are not supported.
+[← Scripts](scripts.md) · [The guide](README.md) · next: [Extending Typeset →](extending.md)

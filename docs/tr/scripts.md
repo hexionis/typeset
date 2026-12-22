@@ -1,91 +1,77 @@
 [English](../scripts.md) · **Türkçe**
 
-# TypeScript betikleri
+# Betikler
 
-Sitenin tarayıcıda çalışan kodu (bir düğme, bir grafik, bir harita) TypeScript ile yazılır. Typeset betikleri TypeScript'in kendi derleyicisiyle (`tsc` 7) denetler, JavaScript'e çevirir, içe aktardıklarını (`import`) birleştirir, kullanılmayan kodu atar ve `minify` açıksa küçültür. Node.js gerekmez.
+Kopyalama düğmesi, grafik, harita: okurun tarayıcısında kod isteyen şeyler. `assets/` içinde TypeScript yazarsın; Typeset denetler, birleştirir, küçültür. Node.js gerekmez.
 
-Örnek: [`examples/showcase/`](../../examples/showcase/) sitesinin teması her kod bloğuna "Kopyala" düğmesi ekler (`themes/default/assets/js/main.ts`), "TypeScript betikleri" bölümü de Typst'ten aldığı veriden bir grafik çizer (`content/rehber/betikler.typ`, `assets/js/grafik.ts`).
+**Bu sayfada:** [İlk betik](#i̇lk-betik) · [Yalnızca bir sayfada](#yalnızca-bir-sayfada) · [Veri dosyaları](#veri-dosyaları) · [Dosyalar ve içe aktarma](#dosyalar-ve-içe-aktarma) · [Tür hataları](#tür-hataları) · [`tsconfig.json`](#tsconfigjson) · [`import.meta.env`](#importmetaenv) · [npm paketleri](#npm-paketleri) · [Bilmende yarar var](#bilmende-yarar-var)
+
+> İnsanların *kullandığı* bir parça için, örneğin sınav ya da hesap makinesi, önce [etkileşimli parçalara](islands.md) bak.
 
 ## İlk betik
 
-1. Betiği `assets/` altına yazın, örneğin `assets/js/main.ts`:
-
-   ```ts
-   const yil = new Date().getFullYear();
-   document.querySelector("footer")?.append(` · ${yil}`);
-   ```
-
-2. Şablonda bağlayın (`templates/base.html` ya da temanın şablonu, `<head>` içinde):
-
-   ```jinja
-   {{ script('js/main.ts') }}
-   ```
-
-3. `typeset dev` sayfayı yeniler; betik çalışır.
-
-`typeset create` ile kurulan sitelerde kökte bir `tsconfig.json` hazırdır; düzenleyiciler (VS Code gibi) betikleri Typeset gibi görür, hataları yazarken gösterir. Eski bir sitede yoksa aşağıdaki [`tsconfig.json`](#tsconfigjson) örneğini kopyalayın.
-
-## Şablonda: `script()`
+```ts
+// assets/js/main.ts
+const year = new Date().getFullYear();
+document.querySelector("footer")?.append(` · ${year}`);
+```
 
 ```jinja
+{# templates/base.html, <head> içinde #}
 {{ script('js/main.ts') }}
 ```
 
-şunu yazar:
+`typeset dev` sayfayı yeniler, yıl oradadır.
 
-```html
-<link rel="modulepreload" href="/assets/chunks/_ortak.8e21c0f4a1.js">
-<script type="module" src="/assets/js/main.4f1c2a9b7d.js"></script>
-```
+Her zaman `.ts` dosyasının adını yazarsın. Yayımlanan `/assets/js/main.4f1c2a9b7d.js`'dir; kaç kez istersen iste, bir kez yüklenir. Yalnızca adresi mi lazım? `{{ asset('js/main.ts') }}`. Aynı dosya sitede ve temada varsa siteninki kullanılır.
 
-- Şablonda `.ts` adıyla bağlanır, adres `.js` olur ve içerik özetini taşır: `js/main.ts` → `/assets/js/main.4f1c2a9b7d.js`. Dosya değişince adı da değişir; tarayıcılar dosyayı gönül rahatlığıyla uzun süre saklayabilir. Yalnızca adresi gerekirse `{{ asset('js/main.ts') }}`.
-- Sitenin `assets/` klasörü ile temanın `themes/<ad>/assets/` klasörü birlikte okunur; sitenin dosyası temanın aynı yoldaki dosyasının yerine geçer.
-- Bir sayfa aynı betiği ya da parçayı iki kez isterse (şablon ve sayfa) bir kez yüklenir.
+Daha büyük bir örnek: [`examples/showcase/`](../../examples/showcase/)'de her kod kutusunda bir kopyalama düğmesi ve Typst'ten beslenen bir grafik var.
 
-## Sayfada: `script` ve `data`
+## Yalnızca bir sayfada
 
-Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablona değil sayfaya eklenir. Typst'teki veri de betiğe böyle verilir:
+Grafik kendi sayfasına aittir, sayıları da öyle. Doğrudan Typst'ten ver:
 
 ```typst
 #import "@typeset/web:0.1.0": script, data
 
 #data("grafik", (baslik: "Satışlar", degerler: (3, 1, 4)))
 #script("js/grafik.ts")
+
+#html.elem("div", attrs: (id: "grafik"))[#table(columns: 2, [Ocak], [3])]
 ```
 
-- `script("js/grafik.ts")`: `assets/js/grafik.ts`'i bu sayfaya ekler, çağrıldığı yere; şablondaki `script()` gibi yazılır. Aynı betik sayfaya bir kez eklenir. Frontmatter'daki `scripts: "js/grafik.ts"` (ya da bir liste) de aynısını yapar, sayfanın sonuna.
-- `data("grafik", değer)`: değeri sayfaya JSON olarak yazar (`<script type="application/json" id="typeset-data-grafik">`). Değer metin, sayı, `true`/`false`, `none`, dizi ve sözlük olabilir; içerik düz metne, `datetime` `2026-12-01` gibi metne dönüşür (frontmatter'daki gibi). Ad harf, rakam, `-` ve `_`'dir; bir sayfada her ad bir kez kullanılır.
-- Betik veriyi Typeset'in verdiği `typeset` modülüyle, türüyle okur:
+```ts
+// assets/js/grafik.ts
+import { data } from "typeset";
 
-  ```ts
-  import { data } from "typeset";
+const grafik = data<{ baslik: string; degerler: number[] }>("grafik");
+```
 
-  const grafik = data<{ baslik: string; degerler: number[] }>("grafik");
-  ```
+Tablo, tarayıcısı betik çalıştırmayan herkes için ve PDF'te kalır.
 
-  Sayfada o adla veri yoksa `data()` hata fırlatır. Worker'larda sayfa olmadığı için kullanılamaz.
-- Sayfaya koleksiyondan veri verirseniz türü hazırdır: `#data("yazilar", collection("yazilar"))` için
+- **`script`** sayfanın herhangi bir yerinde olabilir. Frontmatter'daki `scripts: "js/grafik.ts"` da aynı işi görür.
+- **`data`** metin, sayı, doğru ve yanlış, `none`, liste ve sözlük alır. Biçimli metin düzleşir, tarihler `"2026-12-01"` olur. Bir ad (harf, rakam, `-`, `_`) sayfada bir kez kullanılır.
+- Olmayan bir betik ya da iki kez kullanılan bir ad derlemeyi durdurur. Sayfada olmayan bir ad için `data("…")` tarayıcıda hatadır. Worker içinde çalışmaz.
+- Beslemelerde betik yoktur.
 
-  ```ts
-  import { data, type CollectionPage } from "typeset";
+**Bütün sayfalar, türleriyle.** Betiğe bir koleksiyon ver; TypeScript alanlarını [şemadan](data.md#koleksiyon-şeması) bilir:
 
-  const yazilar = data<CollectionPage<"yazilar">[]>("yazilar");
-  console.log(yazilar[0]?.title, yazilar[0]?.frontmatter.seviye);
-  ```
+```typst
+#data("yazilar", collection("yazilar"))
+```
 
-  `frontmatter`'ın alanları koleksiyonun [şemasından](content.md#şemalar-alanları-denetlemek) gelir; şeması yoksa türleri `unknown`'dır. Koleksiyonda olmayan sayfalar (`page()`, `pages()`) için `PageData`.
-- Aynı modül temanın ayarlarını da verir, temanın şemasından gelen türleriyle: `import { theme } from "typeset"`; `theme.options.sidebar`. Site tema kullanmıyorsa `theme` `null`'dır ([Temalar](themes.md#ayarları-kullanmak)).
-- Betik sayfanın bir öğesini doldurabilir; Typst'in `html` modülüyle ona bir `id` verin. Betik çalışmazsa içindeki kalır:
+```ts
+import { data, type CollectionPage } from "typeset";
 
-  ```typst
-  #html.elem("div", attrs: (id: "grafik"))[#table(...)]
-  ```
-- Beslemelerde (RSS, Atom, JSON Feed) betikler yer almaz; PDF'te `script` ve `data`'nın etkisi yoktur.
-- Olmayan bir betik dosyası ya da bir sayfada aynı adla iki `data` derlemeyi durdurur.
+const yazilar = data<CollectionPage<"yazilar">[]>("yazilar");
+console.log(yazilar[0]?.title, yazilar[0]?.frontmatter.duzey);
+```
 
-## Veri dosyaları: `typeset/data/…`
+Şema yoksa alanlar `unknown` olur. Koleksiyon dışındaki sayfalar için `PageData` var.
 
-`data/` klasöründeki [veri dosyaları](content.md#veri-dosyaları-data-file) betiklere adlarıyla içe aktarılır:
+**Temanın ayarları** da orada: `import { theme } from "typeset"`, sonra `theme.options.sidebar`. Tema yoksa `theme` `null`'dur.
+
+## Veri dosyaları
 
 ```ts
 import ekip from "typeset/data/ekip"; // data/ekip.toml
@@ -93,35 +79,35 @@ import ekip from "typeset/data/ekip"; // data/ekip.toml
 const adlar = ekip.uyeler.map((uye) => uye.ad);
 ```
 
-- Veri derlemede betiğin içine yazılır; tarayıcı ayrıca bir dosya indirmez. Büyük bir dosyanın tamamı sayfaya iner: yalnızca birkaç değer gerekiyorsa onları sayfadan [`data()`](#sayfada-script-ve-data) ile verin. İçe aktarılan her şey ziyaretçilere açıktır.
-- Türü dosyanın [şemasından](content.md#veri-dosyası-şeması), şeması yoksa verinin kendisinden çıkarılır: `uye.adi` gibi yanlış bir alan, satırıyla tür hatasıdır. Bazı öğelerde olmayan bir alan isteğe bağlıdır (`gorev?: string`).
-- Alt klasör adın parçasıdır: `typeset/data/kurum/birimler`. Tarihler `2024-03-01` gibi metindir; CSV'de şemasız her değer metindir.
-- Olmayan bir dosya hatadır ve var olan adları listeler.
+TypeScript dosyada ne olduğunu bilir; `uye.da` daha derlerken yakalanır. Alt klasörler: `typeset/data/org/birimler`. Tarihler metindir, `"2024-03-01"`.
+
+Dosyanın tamamı okura gider. Sayfaya büyük bir dosyanın üç satırı yetiyorsa onları Typst'te seç ve [`data`](#yalnızca-bir-sayfada) ile ver.
 
 ## Dosyalar ve içe aktarma
 
-- **Yalnızca içe aktarılan dosyalar:** adı `_` ile başlayan (`_yardimci.ts`) ve `.d.ts` dosyaları ayrıca yayınlanmaz, onları içe aktaran betiklere girer.
-- **Ortak parçalar:** birden çok betiğin kullandığı kod bir kez, ayrı bir parça olarak yayınlanır (`/assets/chunks/`); `script()` bu parçaları `modulepreload` ile önceden yükletir, tarayıcı hepsini aynı anda indirir.
-- **Sonradan yüklenen kod:** `await import("./_agir.ts")` ile yazılan kod ayrı bir parçadır ve yalnızca o satır çalışınca indirilir.
-- **Worker'lar:** `new Worker(new URL("./_is.ts", import.meta.url), { type: "module" })`. `_is.ts` kendi başına bir betik olarak derlenir, adres yayınlanan adı olur.
-- **JSON:** `import ayarlar from "./_ayarlar.json"` veriyi betiğin içine koyar (türleriyle).
-- **WebAssembly:** `new URL("../wasm/_topla.wasm", import.meta.url)` dosyayı yayınlar ve adresini verir: `WebAssembly.instantiateStreaming(fetch(url))`. Adı `_` ile başlamazsa dosya bir de olduğu gibi yayınlanır.
-- İçe aktarmada uzantı yazılabilir de yazılmayabilir de: `import { x } from "./_y"` ya da `"./_y.ts"`.
-- **TSX:** `.tsx` dosyaları da derlenir (`{{ script('js/uygulama.tsx') }}`). JSX'in hangi kütüphaneyle çalışacağını `tsconfig.json`'daki `jsx` ve `jsxImportSource` söyler; `"jsx": "react-jsx"` kullanılır (`"preserve"` olmaz, çünkü JSX'i Typeset'in kendisi derler). Örneğin Preact için `typeset add preact` ve `"jsxImportSource": "preact"`; React ve Solid de böyle. Bileşeni sayfaya yerleştirmenin hazır yolu, Vue ve Svelte dahil: [Etkileşimli parçalar](islands.md). Kütüphane olmadan `paths` ile sitedeki bir dosya da gösterilebilir.
-- **Bilinçli olarak yalnızca TypeScript:** `.js` dosyaları derlenmez, diğer dosyalar gibi olduğu gibi yayınlanır.
+| Yaz | Ne olur |
+|---|---|
+| `_yardimci.ts` | bir parça; tek başına yayımlanmaz |
+| `import { x } from "./_yardimci"` | `.ts` ile ya da onsuz |
+| `await import("./_agir.ts")` | yalnızca çalışınca yüklenir |
+| `import ayarlar from "./_ayarlar.json"` | içine konur, türleriyle |
+| `new Worker(new URL("./_worker.ts", import.meta.url), { type: "module" })` | ayrı derlenen bir worker |
+| `new URL("../wasm/_add.wasm", import.meta.url)` | adres; `WebAssembly.instantiateStreaming(fetch(url))` için |
+| `app.tsx` | JSX; nasıl olacağını `tsconfig.json`'daki `jsx` ve `jsxImportSource` belirler |
+
+Birkaç betiğin ortak kısmı ayrılır ve bir kez yüklenir. Düz `.js` dosyaları öteki dosyalar gibi kopyalanır; denetlenmez, birleştirilmez.
 
 ## Tür hataları
 
-- **Tür hataları `typeset check` ve `typeset build`'i durdurur**, dosya ve satırla: `assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)`.
-- `typeset dev`'de aynı hata uyarı olarak görünür, betik yine çalışır; yazarken sayfa bozulmaz.
-- Bu, `site.toml`'daki [`[scripts] typecheck`](configuration.md#scripts) ile değişir: `"always"` `typeset dev`'de de durdurur, `"off"` türleri hiç denetlemez.
-- Sözdizimi hatası ya da bulunamayan bir dosya her zaman durdurur.
+```text
+assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)
+```
+
+`typeset build` ve `typeset check`'i durdururlar. `typeset dev`'de uyarıdırlar, denemeye devam edebilesin diye. Bunu [`[scripts] typecheck`](configuration.md#scripts) değiştirir. Bozuk sözdizimi ve eksik içe aktarmalar derlemeyi her zaman durdurur.
 
 ## `tsconfig.json`
 
-Sitenin kökünde bir `tsconfig.json` varsa Typeset onu TypeScript'in okuduğu gibi okur (yorumlar, `extends`, sondaki virgüller dahil). Yazılmayan ayarlarda Typeset'in varsayılanları geçerlidir: `"strict": true`, `"target": "es2022"`, `"lib": ["es2023", "dom", "dom.iterable"]`. Ayarlardaki bir yanlış dosya ve satırla derlemeyi durdurur.
-
-`typeset create`'in yazdığı başlangıç dosyası: Typeset'in ayarları ve düzenleyicinin betikleri Typeset gibi görmesi için gerekenler.
+`typeset create` ile kurulan sitelerde vardır; düzenleyicin Typeset'in gördüğünü görür. Sende yoksa:
 
 ```jsonc
 {
@@ -142,22 +128,33 @@ Sitenin kökünde bir `tsconfig.json` varsa Typeset onu TypeScript'in okuduğu g
 }
 ```
 
-- **`paths` kısayolları** çalışır: `"paths": { "@/*": ["./assets/js/*"] }` ile `import { x } from "@/_yardimci"`. Yollar `assets/`'e ya da temanın `assets/`'ine gösterebilir; sitenin dosyası temanınkinin yerine geçtiği için ikisi de aynı yerdir.
-- Dosyaların nerede bulunduğunu ve nereye yazıldığını Typeset belirler; şu ayarlar yok sayılır: `module`, `moduleResolution`, `rootDir`, `outDir`, `outFile`, `noEmit`, `baseUrl`, `rootDirs`, `declaration…`, `sourceMap…`, `composite`, `incremental`, `allowImportingTsExtensions`. Bu sayede editör için yazılan `"noEmit": true` gibi ayarlar sorun çıkarmaz.
-- `include`'daki `.typeset/scripts/env.d.ts`: Typeset her derlemede `import.meta.env`'in ve `typeset` modülünün türlerini bu dosyaya yazar; düzenleyici de onları böylece tanır.
+- Dosya yoksa Typeset `strict`, `es2022` ve tarayıcı kitaplıklarını kullanır.
+- Kısa adlar çalışır: `"paths": { "@/*": ["./assets/js/*"] }`.
+- Çıktının yeriyle ilgili ayarlar (`noEmit`, `outDir`, `module` ve benzerleri) düzenleyicin içindir, Typeset onlara bakmaz. `"jsx": "preserve"` olmaz.
+- `.typeset/scripts/env.d.ts` her derlemede yazılır. Düzenleyicine veri dosyalarını, tema ayarlarını ve `import.meta.env`'i öğretir.
 
 ## `import.meta.env`
 
-`site.toml`'daki `[scripts] env` değerleri ve Typeset'in verdikleri (`TYPESET_ENV`, `DEV`, `BASE_URL`), türleriyle:
-
 ```ts
 if (import.meta.env.DEV) {
-  console.log("typeset dev'de çalışıyor");
+  console.log("typeset dev çalışıyor");
 }
-const adres = import.meta.env.API_URL;
+const apiUrl = import.meta.env.API_URL;
 ```
 
-Değerler derlemede betiğe yazılır; yayında kullanılmayan dallar hiç yer almaz. Ayrıntılar ve profil başına değerler: [yapılandırma](configuration.md#scripts).
+| Ad | |
+|---|---|
+| `TYPESET_ENV` | [profil](configuration.md#profiller-envad) |
+| `DEV` | `development` profilinde `true` |
+| `BASE_URL` | `/` ya da sitenin bulunduğu klasör |
+| kendininkiler | [`[scripts] env`](configuration.md#scripts)'den |
+
+Değerler derlenirken yerine konur, hiç çalışmayacak kod çıkarılır. Geliştirirken başka bir değer için:
+
+```toml
+[env.development.scripts.env]
+API_URL = "http://localhost:8080"
+```
 
 ## npm paketleri
 
@@ -170,32 +167,16 @@ typeset add -D @types/canvas-confetti
 import confetti from "canvas-confetti";
 ```
 
-- Node.js gerekmez: `typeset add`, `typeset remove` ve `typeset install` ([komutlar](commands.md#typeset-install)) paketleri npm deposundan indirir, `package.json`'a ve npm'in kilit dosyasına (`package-lock.json`) yazar.
-- Paketin tarayıcı için olan sürümü seçilir (`package.json`'daki `exports` ve `browser` alanları), CommonJS paketler de çalışır, kullanılmayan kodu atılır. Paketlerin geliştirme kodu (`process.env.NODE_ENV`) yayında yer almaz.
-- Türler paketin kendisinden ya da `@types/…`'tan gelir.
-- npm, pnpm, yarn ya da bun ile kurulmuş bir `node_modules/` da olduğu gibi kullanılır.
-- **Lisanslar:** betiklere giren paketlerin adı, sürümü, lisansı ve lisans metni `/assets/scripts-licenses.txt`'de toplanır; sitenin altbilgisinden bağlantı verilebilir.
+Typeset onları kendi indirir, `package.json` ile `package-lock.json`'u düzende tutar. npm, pnpm, yarn ya da bun'ın kurduğu `node_modules/` da çalışır. Yayımladığın her şeyin lisansı `/assets/scripts-licenses.txt`'te toplanır. [Komutlar](commands.md#paketler)
 
-## `typeset dev`'de
+## Bilmende yarar var
 
-- Betikler yalnızca kendileri, ayarları ya da paketleri değişince yeniden derlenir; yalnızca bir sayfa değiştiyse TypeScript hiç çalışmaz.
-- Betik değişince sayfa kendiliğinden yenilenir ([etkileşimli parçalarda](islands.md#typeset-devde) yalnızca parça); derleme hatası tarayıcıdaki hata ekranında dosya ve satırıyla görünür.
-- **Kaynak haritası (source map):** tarayıcının geliştirici araçları hatayı ve adım adım çalıştırmayı `.js`'te değil `.ts` dosyasında, kendi satırında gösterir (`/assets/js/main.ts` gibi). `typeset build`'de kaynak haritası yazılmaz.
+- **TypeScript derleyicisi** Microsoft'un kendisininkidir. Bir sitede ilk betik olduğunda bir kez indirilir, yaklaşık 28 MB. `--offline` ile önceden orada olmalıdır; Docker imajında vardır.
+- **Hata aramak:** `typeset dev`'de tarayıcının araçları `.ts` satırlarını gösterir. Yayımlanan sitelerde bu haritalar yoktur.
+- **Sıkı sunucular:** betiklerin sıkı bir Content-Security-Policy ile çalışır. `raw-html` ya da `html.elem` ile sayfaya kendin yazdığın `<script>`'i [hazır sunucu](deploy.md) engeller. `[scripts] integrity = true` özet ekler.
+- **Hız:** betikler yalnızca değişince yeniden derlenir. Aynı girdi her bilgisayarda tıpatıp aynı dosyaları verir.
+- **Boyut:** `typeset build --report` [her sayfanın ne yüklediğini](commands.md#betik-raporu) gösterir.
 
-## Güvenlik
+---
 
-- Betikler hazır yayın ayarlarındaki `Content-Security-Policy` ile çalışır ([yayına almak](deploy.md)): hepsi sitenin kendi dosyasıdır, sayfada çalıştırılan satır içi betik yoktur, `data()` yalnızca okunan JSON'dur.
-- **`integrity`:** `[scripts] integrity = true` ile her betik ve önceden yüklenen parçası `integrity="sha384-…"` taşır; tarayıcı yolda değiştirilmiş bir dosyayı çalıştırmaz ([yapılandırma](configuration.md#scripts)).
-- Sayfaya `raw-html` ya da `html.elem` ile yazılan `<script>` bu ayarlarla çalışmaz; betiği `assets/`'e koyup `script()` ile ekleyin.
-
-## Hız ve tekrarlanabilirlik
-
-- Aynı kaynaklar, nerede ve kaç kez derlenirse derlensin bayt bayt aynı dosyaları verir (aynı adlar, aynı içerik).
-- Derlenen betikler `.typeset/cache/scripts/`'te saklanır; kaynaklar, ayarlar ve paketler değişmedikçe bir sonraki `typeset build` TypeScript'i hiç çalıştırmaz. `--no-cache` bunu kapatır, `typeset clean` siler.
-
-## TypeScript'in kendisi
-
-- TypeScript ilk gerektiğinde Microsoft'un npm'deki resmi paketinden bir kez indirilir (yaklaşık 28 MB, özeti denetlenir) ve `~/.cache/typeset/typescript/`'e konur.
-- `--offline` derlemede indirilmez; önceden bir kez ağla derleyin.
-- `.ts` dosyası olmayan sitede hiçbir şey indirilmez.
-- Typeset'in Docker imajında TypeScript hazırdır, hiç indirilmez ([yayına almak](deploy.md)).
+[← Tema yazmak](theme-authoring.md) · [Kılavuz](README.md) · sonraki: [Etkileşimli parçalar →](islands.md)

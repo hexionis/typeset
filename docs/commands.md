@@ -164,11 +164,11 @@ Copies one file of the theme, such as `templates/page.html`, to the same place i
 
 ### `typeset theme new <name>`
 
-The start of a theme: `theme.toml`, two templates that extend Typeset's, a CSS file, English and Turkish words, a README. In a site it goes to `themes/<name>/`, elsewhere to `<name>/`. `--root <folder>` chooses the place. [Writing a theme](themes.md#writing-a-theme)
+The start of a theme: `theme.toml`, two templates that extend Typeset's, a CSS file, English and Turkish words, a README. In a site it goes to `themes/<name>/`, elsewhere to `<name>/`. `--root <folder>` chooses the place. [Writing a theme](theme-authoring.md)
 
 ### `typeset theme check [theme]`
 
-Tests a theme before you share it: a folder, or a name in `themes/`; without one, the folder you are in. Leaves with code `1` if there is an error or a warning. `--offline` downloads neither packages nor the TypeScript compiler. [What it tests](themes.md#checking-before-publishing)
+Tests a theme before you share it: a folder, or a name in `themes/`; without one, the folder you are in. Leaves with code `1` if there is an error or a warning. `--offline` downloads neither packages nor the TypeScript compiler. [What it tests](theme-authoring.md#checking-before-publishing)
 
 ### `typeset theme info [theme]`
 
@@ -260,4 +260,4 @@ Prints the CSS for [code colours](templates.md#code-colours).
 
 ---
 
-[The guide](README.md) · related: [Configuration](configuration.md)
+[← The panel on a server](admin-server.md) · [The guide](README.md) · next: [Public surface →](reference/surface.md)

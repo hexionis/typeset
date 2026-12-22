@@ -164,11 +164,11 @@ Temanın bir dosyasını, örneğin `templates/page.html`'i, sitende aynı yere 
 
 ### `typeset theme new <ad>`
 
-Bir temanın başlangıcı: `theme.toml`, Typeset'inkileri genişleten iki şablon, bir CSS dosyası, İngilizce ve Türkçe sözcükler, bir README. Sitedeyken `themes/<ad>/`'ye, başka yerde `<ad>/`'ye yazar. Yeri `--root <klasör>` ile seçebilirsin. [Tema yazmak](themes.md#tema-yazmak)
+Bir temanın başlangıcı: `theme.toml`, Typeset'inkileri genişleten iki şablon, bir CSS dosyası, İngilizce ve Türkçe sözcükler, bir README. Sitedeyken `themes/<ad>/`'ye, başka yerde `<ad>/`'ye yazar. Yeri `--root <klasör>` ile seçebilirsin. [Tema yazmak](theme-authoring.md)
 
 ### `typeset theme check [tema]`
 
-Paylaşmadan önce bir temayı sınar: bir klasör ya da `themes/`'teki bir ad; yazmazsan bulunduğun klasör. Hata ya da uyarı varsa `1` koduyla çıkar. `--offline` ne paket indirir ne TypeScript derleyicisi. [Neyi sınar?](themes.md#yayımlamadan-önce-denetlemek)
+Paylaşmadan önce bir temayı sınar: bir klasör ya da `themes/`'teki bir ad; yazmazsan bulunduğun klasör. Hata ya da uyarı varsa `1` koduyla çıkar. `--offline` ne paket indirir ne TypeScript derleyicisi. [Neyi sınar?](theme-authoring.md#yayımlamadan-önce-denetlemek)
 
 ### `typeset theme info [tema]`
 
@@ -260,4 +260,4 @@ Bir Typst dosyasının dönüştüğü HTML'i yazar. "Bu neye dönüşüyor?" so
 
 ---
 
-[Kılavuz](README.md) · ilgili: [Yapılandırma](configuration.md)
+[← Sunucuda panel](admin-server.md) · [Kılavuz](README.md) · sonraki: [Açık yüzey →](reference/surface.md)

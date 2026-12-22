@@ -1,60 +1,55 @@
 **English** · [Türkçe](tr/templates.md)
 
-# Templates and Themes
+# Templates and styling
 
-Typst produces the page **content**; templates wrap it in an HTML shell (header, navigation, footer); CSS defines the visual style. A site works even without custom templates because `typeset` ships with clean, accessible built-in templates.
+Typst gives you the text. A **template** puts it in a page: the header, the menu, the footer. **CSS** makes it look good. You need neither to begin, since Typeset brings plain, readable ones. This page is for when you want your own.
 
-## Built-in Themes
+**On this page:** [Which file is used](#which-file-is-used) · [Changing a part](#changing-a-part) · [Writing one](#writing-a-template) · [What a template knows](#what-a-template-knows) · [Lists](#lists-of-pages) · [Menus](#menus) · [Data](#data-files-data) · [Words](#interface-words-i18n) · [Search](#search) · [Sharing pictures](#sharing-pictures-ogtyp) · [PDF](#pdf-versions-pdftyp) · [CSS and files](#css-and-other-files) · [Code colours](#code-colours) · [Class names](#class-names)
 
-Typeset includes two ready-to-use themes—`default` (blogs and guides) and `docs` (documentation sites)—requiring no network access to install:
+## Which file is used
 
-```sh
-typeset create mysite --theme docs    # when creating a new site
-typeset theme add default             # into an existing site
-```
+Typeset looks in three places and takes the first it finds:
 
-Both support light and dark color schemes, meet WCAG AA contrast requirements, and include English and Turkish UI strings. See [Themes](themes.md#built-in-themes) for options.
+1. `templates/` in your site,
+2. `templates/` in the [theme](themes.md),
+3. its own.
 
-## Template Lookup Order
-
-Templates are searched in the following order; the first match wins:
-
-1. Site `templates/` directory,
-2. Active theme `themes/<name>/templates/` directory,
-3. `typeset`'s built-in templates.
-
-To override a single template from a theme, place a file with the same path inside `templates/`. For example, `templates/partials/footer.html` replaces only the footer.
-
-| Template | Used for |
+| Template | Makes |
 |---|---|
-| `page.html` | Regular pages (unless frontmatter specifies a different `template`) |
-| `collection.html` | Collection listing pages |
-| `taxonomy.html` | All terms of a taxonomy (`/tags/`) |
-| `term.html` | Pages belonging to one term (`/tags/typst/`) |
-| `404.html` | Generated 404 pages |
-| `og.typ` | Share images (Typst; [below](#share-images-ogtyp)) |
-| `base.html` | Base layout extended by the other templates |
+| `page.html` | an ordinary page, unless it names another in `template` |
+| `collection.html` | the list of a collection |
+| `taxonomy.html` | all tags (`/tags/`) |
+| `term.html` | one tag (`/tags/typst/`) |
+| `404.html` | "page not found" |
+| `base.html` | the frame around all of these |
+| `og.typ`, `pdf.typ` | [sharing pictures](#sharing-pictures-ogtyp) and [PDFs](#pdf-versions-pdftyp), in Typst |
 
-## Extending Templates
+So a file `templates/partials/footer.html` in your site replaces the theme's footer and nothing else.
 
-These supported extension points are part of the frozen [public surface](reference/surface.md#templates):
+## Changing a part
 
-**Full override.** Place a file with the same name in `templates/`. The theme's or built-in template is completely bypassed.
-
-**Extend the theme's template.** Rather than copying a theme file, extend it via `@theme/` and override only the blocks you need, keeping the original content with `{{ super() }}`:
+Copying a whole template means looking after it forever. Better: take the theme's and change one block.
 
 ```jinja
 {# templates/page.html #}
 {% extends "@theme/page.html" %}
 {% block main %}
-<p class="announcement">New release out now!</p>
+<p class="announcement">The new version is out!</p>
 {{ super() }}
 {% endblock %}
 ```
 
-Your site keeps receiving theme updates automatically. `@theme/<name>` refers to the active theme's template (nearest layer when a theme extends another); `@theme:<theme>/<name>` targets a specific ancestor theme ([Themes](themes.md#extending-another-theme)); `@typeset/<name>` refers to `typeset`'s built-in template (`@typeset/page.html`).
+`{{ super() }}` is what was there before. When the theme improves, so does your page.
 
-**Wrap built-in partials.** `typeset/head.html` (SEO metadata) and `typeset/search.html` (search widget) can be overridden by the same path. Include the original via `@typeset/` so you keep receiving future additions:
+| Name | Whose file |
+|---|---|
+| `@theme/page.html` | your theme's |
+| `@theme:base/page.html` | that of one particular theme below it |
+| `@typeset/page.html` | Typeset's |
+
+Typeset's `base.html` promises two blocks: `head`, at the end of `<head>`, and `main`, inside `<main>`. Themes may add more; `typeset theme eject … --extend` lists them for you.
+
+To add something to a built-in part, wrap it:
 
 ```jinja
 {# templates/typeset/head.html #}
@@ -62,34 +57,9 @@ Your site keeps receiving theme updates automatically. `@theme/<name>` refers to
 <meta name="theme-color" content="#1a1a2e">
 ```
 
-The internal markup of built-in partials may evolve across releases (for example, new SEO tags). Wrapping instead of copying ensures your site stays up to date.
+## Writing a template
 
-**Blocks.** The built-in `base.html` guarantees two stable blocks:
-
-| Block | Location |
-|---|---|
-| `head` | End of `<head>`, after `typeset/head.html` |
-| `main` | Inside `<main>`, filled by `page.html`, `collection.html`, `taxonomy.html`, `term.html`, and `404.html` |
-
-**Macros and partials.** Put reusable HTML in a macro file and load it with `import`. Macro and partial files follow the same lookup order as templates:
-
-```jinja
-{# themes/mytheme/templates/macros.html #}
-{% macro card(p) %}<a class="card" href="{{ p.url }}">{{ p.title }}</a>{% endmacro %}
-
-{# themes/mytheme/templates/collection.html #}
-{% extends "base.html" %}
-{% import "macros.html" as m %}
-{% block main %}{% for p in collection.pages %}{{ m.card(p) }}{% endfor %}{% endblock %}
-```
-
-Overriding a macro requires providing the whole `templates/macros.html` file; small `{% include "partials/footer.html" %}` files are easier for sites to override piecemeal.
-
-**Internal variables.** Names starting with `__` (such as `__typeset_assets`) are internal plumbing for built-in partials and may change without notice. Referencing them in a site or theme template emits a warning; use `asset()`, `script()`, and documented variables instead. Directories and files starting with `@` are reserved by `typeset`.
-
-## Template Syntax
-
-Templates use [Jinja](https://jinja.palletsprojects.com/en/stable/templates/) syntax (powered by `minijinja`).
+Templates are [Jinja](https://jinja.palletsprojects.com/en/stable/templates/): HTML with holes.
 
 ```jinja
 {% extends "base.html" %}
@@ -104,13 +74,11 @@ Templates use [Jinja](https://jinja.palletsprojects.com/en/stable/templates/) sy
 {% endblock %}
 ```
 
-- Values are auto-escaped for HTML (`<` → `&lt;`). `page.content` is marked safe HTML.
-- Accessing an undefined variable is an error so typos fail loudly. Guard optional fields with `{% if page.summary %}`, `x is defined`, or `x | default("...")`.
-- Template syntax errors are reported up front with file and line numbers.
+- What you insert is made safe: `<` becomes `&lt;`. `page.content` is HTML already and stays as it is.
+- A name that does not exist stops the build, so typos do not hide. For things that may be missing: `{% if page.summary %}`, `x is defined`, `x | default("…")`.
+- Mistakes are reported with file and line.
 
-### Writing Your Own `base.html`
-
-Include `typeset/head.html` inside `<head>` so `typeset` emits SEO metadata (description, canonical URL, Open Graph, Twitter cards, JSON-LD, feed links, `hreflang`) and math fonts when needed:
+**Your own `base.html`** needs one line in its `<head>`, `typeset/head.html`. It brings the description, the address, sharing cards, feeds, languages and the math font:
 
 ```jinja
 <head>
@@ -121,79 +89,119 @@ Include `typeset/head.html` inside `<head>` so `typeset` emits SEO metadata (des
 </head>
 ```
 
-## Available Variables
+**Pieces you use again** go into a macro file or a partial, which are found the same way as templates:
 
-| Name | Contents |
+```jinja
+{# templates/macros.html #}
+{% macro card(p) %}<a class="card" href="{{ p.url }}">{{ p.title }}</a>{% endmacro %}
+```
+
+```jinja
+{% import "macros.html" as m %}
+{% for p in collection.pages %}{{ m.card(p) }}{% endfor %}
+```
+
+In a theme, prefer small partials such as `partials/footer.html`. A site can replace one of those without taking on a whole macro file.
+
+Names that begin with `__` belong to Typeset and may change any day; using one gives a warning. File names that begin with `@` are reserved.
+
+## What a template knows
+
+| Name | |
 |---|---|
-| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`, `theme`; `title` and `menus` are localized for the page's language (see [Menus](#menus)) |
-| `theme` | Active theme's `name`, `version`, `options` (`theme.options.accent`), and `css` (generated option stylesheet URL, loaded automatically by `typeset/head.html`); empty if no theme ([Themes](themes.md#using-options)) |
-| `page` | `title`, `url`, `path` (`/content/posts/first.typ`), `permalink` (full URL), `date`, `updated`, `summary`, `authors`, `lang`, `terms`, `term_links` (`page.term_links.tags` → `name`, `slug`, `url`), `reading_time`, `word_count`, `related`, `series`, `previous`, `next`, `backlinks` ([relationships](content.md#related-pages-and-relationships)), `translation_key`, `translations` (`lang`, `url`, `title`), `alternates` (`hreflang` entries), `frontmatter`, `content` (HTML), `toc`, `canonical`, `seo`, `json_ld`, `pdf` (PDF URL if enabled), `math` (`font`, `css` when the page contains MathML) |
-| `pages` | All pages (own fields and `frontmatter`; `content`, `word_count`, and relationships exist only on `page`). Callable for [queries](#queries-pages-and-group_by) |
-| `lang` | Current page's language code |
-| `home` | Home URL for the current language (`/tr/`); `/` if that language has no home page |
-| `collections` | Sorted pages of collections in the current language: `{% for p in collections.posts %}` |
-| `sections` | Tree of collections in the current language for navigation sidebars: `name`, `title`, `url`, `pages`, `sections`. Sorted by listing page `weight`, then title |
-| `taxonomies` | Taxonomies: `taxonomies.tags.title` (localized) and `taxonomies.tags.terms` (`name`, `slug`, `url`, `count`) |
-| `feeds` | Feeds relevant to this page: `title`, `type`, `format`, `url` |
-| `data` | Data files from `data/`: `data.team` ([below](#data-files-data)) |
-| `collection` | On collection listing pages: `name`, `title`, `url`, `pages` |
-| `paginator` | On paginated listings: `number`, `total`, `pages`, `previous`, `next`, `urls` |
-| `taxonomy`, `term` | On taxonomy and term pages |
+| `page` | this page, [below](#the-page) |
+| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`, `theme`; title and menus in the page's language |
+| `theme` | `name`, `version`, `options`, `css`; empty without a theme |
+| `pages` | all pages, and [a way to ask for some](#lists-of-pages) |
+| `collections` | collections in this language, in order: `collections.posts` |
+| `sections` | the same as a tree, for a sidebar: `name`, `title`, `url`, `pages`, `sections` |
+| `taxonomies` | `taxonomies.tags.title` and `.terms`, each with `name`, `slug`, `url`, `count` |
+| `data` | [your data files](#data-files-data) |
+| `feeds` | feeds that suit this page: `title`, `type`, `format`, `url` |
+| `search` | where the search files are; empty if search is off |
+| `lang`, `home` | the page's language and that language's home page |
+| `collection` | on a list: `name`, `title`, `url`, `pages` |
+| `paginator` | on a list in parts: `number`, `total`, `pages`, `previous`, `next`, `urls` |
+| `taxonomy`, `term` | on tag pages |
 
-`page.toc` is a nested heading tree where each node has `level`, `id`, `title`, `number`, and `children`.
+### The page
 
-### Functions and Filters
-
-| Expression | Behavior |
+| `page.…` | |
 |---|---|
-| `url("/about/")` | Prepends the site's subpath if deployed under one (`/blog/about/`) |
-| `url("/about/", absolute=true)` | Full URL with `base_url` |
-| `asset("css/main.css")` | Fingerprinted asset URL (`/assets/css/main.d784ff6b8f.css`). Missing files fail the build |
-| `x \| date("[day].[month].[year]")` | Formats dates using Typst's `display` pattern. Without a format: `2026-12-01` |
-| `x \| date("[day padding:none] [month repr:long] [year]")` | `3 December 2026`: `padding:none` strips leading zeros; `[month repr:long]` and `[month repr:short]` localize month names |
-| `t("next")` | Looks up a localized UI string (below) |
-| `pages(collection="posts", limit=3)` | Filters, sorts, and slices pages (below) |
-| `x \| group_by("year")` | Groups pages (below) |
+| `title`, `summary`, `date`, `updated`, `authors`, `lang` | as you wrote them |
+| `content` | the text, as HTML |
+| `toc` | its headings, nested: `level`, `id`, `title`, `number`, `children` |
+| `url`, `permalink`, `path` | `/posts/first/`, the full address, and the file |
+| `terms`, `term_links` | its tags; the second with `name`, `slug`, `url`: `page.term_links.tags` |
+| `related`, `series`, `previous`, `next`, `backlinks` | [its neighbours](collections.md#what-pages-know-about-each-other) |
+| `reading_time`, `word_count` | |
+| `translations` | `lang`, `url`, `title` |
+| `pdf` | address of its PDF, if there is one |
+| `frontmatter` | every field, your own included |
+| `translation_key`, `alternates`, `canonical`, `seo`, `json_ld`, `math` | what `typeset/head.html` uses |
 
-### Menus
+Pages in lists have the same fields, except `content`, `word_count` and the neighbours.
 
-`site.menus.main` merges [`site.toml` entries](configuration.md#menu) with [pages that added themselves](content.md#adding-a-page-to-a-menu) in order.
+### Functions
 
-| Field | Contents |
+| Write | Get |
 |---|---|
-| `title`, `url` | Label and URL; pass through `url(item.url)` |
-| `children` | Submenu items (empty list if none) |
-| `current` | `true` when this item points to the current page |
-| `active` | `true` when this item is the current page or an ancestor of it (`/posts/` is `active` on `/posts/first/`). Home (`/`, `/tr/`) is `active` only on itself |
+| `url("/about/")` | the address, right also if the site lives in a folder: `/blog/about/` |
+| `url("/about/", absolute=true)` | with `https://…` in front |
+| `asset("css/main.css")` | the published file: `/assets/css/main.d784ff6b8f.css`. If it does not exist, the build stops |
+| `script("js/main.ts")` | [a script](scripts.md) |
+| `island("islands/quiz.tsx")` | [an interactive part](islands.md) |
+| `t("next")` | [a word in the page's language](#interface-words-i18n) |
+| `d \| date("[day].[month].[year]")` | `03.12.2026`; without a pattern `2026-12-03` |
+| `d \| date("[day padding:none] [month repr:long] [year]")` | `3 December 2026`, months in the page's language |
 
-```html
-{% for item in site.menus.main | default([]) %}
-<li><a href="{{ url(item.url) }}"{% if item.current %} aria-current="page"{% elif item.active %} aria-current="true"{% endif %}>{{ item.title }}</a>
-  {% if item.children %}<ul>{% for child in item.children %}<li><a href="{{ url(child.url) }}">{{ child.title }}</a></li>{% endfor %}</ul>{% endif %}
-</li>
+Date patterns are [Typst's](https://typst.app/docs/reference/foundations/datetime/#format).
+
+## Lists of pages
+
+```jinja
+{% for p in pages(collection="posts", limit=3) %}
+  <a href="{{ p.url }}">{{ p.title }}</a>
 {% endfor %}
 ```
 
-### Queries: `pages(…)` and `group_by`
-
-`pages` is both a list (`pages[:3]`, `{% for p in pages %}`) and a function taking the same options as Typst's [`pages`](content.md#queries-pages-and-group-by): `collection`, `lang`, `taxonomy`, `term`, `where`, `sort`, `limit`, `offset`.
+The same questions as [in Typst](web-package.md#asking-for-pages): `collection`, `taxonomy`, `term`, `where`, `sort`, `limit`, `offset`, `lang`. One differs: here `where` is a list of values, not a function.
 
 ```jinja
-{% for p in pages(collection="posts", sort=["-date", "title"], limit=3) %}…{% endfor %}
-{% for p in pages(where={"level": "intro", "tags": "typst"}) %}…{% endfor %}
+{% for p in pages(where={"level": "intro", "tags": "typst"}, sort=["-date", "title"]) %}…{% endfor %}
+```
 
+If the page has several values, one match is enough. `none` finds pages without the field. For anything finer, Jinja has `selectattr` and `rejectattr`.
+
+**In groups:**
+
+```jinja
 {% for year in pages(collection="posts") | group_by("year") %}
 <h2>{{ year.name }}</h2>
 <ul>{% for p in year.pages %}<li><a href="{{ p.url }}">{{ p.title }}</a></li>{% endfor %}</ul>
 {% endfor %}
 ```
 
-- The only difference is `where`: in templates, pass a dictionary of expected field values instead of a closure. When a page field is a list, matching any element suffices; `none` matches missing fields. For more complex filters, use Jinja's `selectattr` and `rejectattr`.
-- `group_by` gives each group `name`, `date`, `url`, and `pages`: `{{ month.date | date("[month repr:long] [year]") }}`. Pages without a value appear in a trailing group with `name = none`.
+A group has `name`, `date`, `url` and `pages`. A month's heading: `{{ month.date | date("[month repr:long] [year]") }}`. Pages without a value come last, in a group whose `name` is `none`.
 
-### Data Files: `data`
+## Menus
 
-[Data files](content.md#data-files-data-file) in `data/` are exposed by name:
+`site.menus.main` holds the entries of [`site.toml`](configuration.md#menu) and the [pages that joined by themselves](content.md#putting-a-page-in-a-menu).
+
+```jinja
+{% for item in site.menus.main | default([]) %}
+<li><a href="{{ url(item.url) }}"{% if item.current %} aria-current="page"{% elif item.active %} aria-current="true"{% endif %}>{{ item.title }}</a></li>
+{% endfor %}
+```
+
+| Field | |
+|---|---|
+| `title`, `url` | send the address through `url(…)` |
+| `children` | entries below, or an empty list |
+| `current` | this very page |
+| `active` | this page or one below it. The home page is only active on itself |
+
+## Data files: `data`
 
 ```jinja
 {% for member in data.team.members %}
@@ -201,15 +209,11 @@ Include `typeset/head.html` inside `<head>` so `typeset` emits SEO metadata (des
 {% endfor %}
 ```
 
-- Subdirectories become nested objects: `data/org/units.yaml` → `data.org.units`. Use bracket syntax for hyphenated names: `data["side-menu"]`.
-- Iterating a folder (`{% for name in data.org %}`) yields the file names inside it.
-- Reading a missing file is an error; guard optional files with `{% if data.banner is defined %}`.
-- Dates are ISO strings (`"2024-03-01"`) ready for the `date` filter. Without a [schema](content.md#data-file-schemas), CSV values remain strings.
-- In `typeset dev`, editing a data file rebuilds only the pages whose templates read it.
+`data/team.toml` is `data.team`, `data/org/units.yaml` is `data.org.units`. With a hyphen: `data["side-menu"]`. Looping over a folder gives the names in it. For a file that may not exist: `{% if data.banner is defined %}`. Dates are texts like `"2024-03-01"`, ready for `date`. More in [Data](data.md).
 
-### Interface Strings: `i18n/`
+## Interface words: `i18n/`
 
-Static UI labels ("Next", "Table of contents") live in per-language TOML files under `i18n/`:
+"Next", "Contents", "3 posts": words that belong to the design, not to a page.
 
 ```toml
 # i18n/en.toml
@@ -225,133 +229,127 @@ home = "Home"
 {{ t("next") }}  {{ t("nav.home") }}  {{ t("count", n=3) }}  {{ page.date | date(t("date")) }}
 ```
 
-- Lookups check the site's `i18n/<lang>.toml` first, then `themes/<theme>/i18n/<lang>.toml`. Override a single theme string by writing just that key in the site file.
-- Regional codes like `en-GB` fall back to `en.toml`.
-- A missing key fails the build and tells you which file to add it to.
-- Month names (`months.long`, `months.short`) and default 404 strings (`not_found.title`, `not_found.text`, `not_found.home`) are built in for English and Turkish. For other languages, define all twelve month names: `months.long = ["Januar", "Februar", …]`.
+- Your site's file is asked first, then the theme's. To change one word of a theme, write just that one.
+- `en-GB` falls back to `en`.
+- A missing word stops the build and says which file it belongs in.
+- English and Turkish month names and 404 texts are built in. For another language, add `months.long` and `months.short` with twelve names each, and `not_found.title`, `not_found.text`, `not_found.home`.
 
-## Site Search
+## Search
 
-`typeset build` builds a client-side [Pagefind](https://pagefind.app) search index automatically (disable with `[build] search = false`). Search runs entirely in the browser with no server required.
+Every build makes a search index that works in the reader's browser, with no server and no outside service ([Pagefind](https://pagefind.app)). Put the box where you want it:
 
-- **Search widget:** `{% include "typeset/search.html" %}` inserts the search box (included in the `default` and `docs` headers). Labels localize automatically. When search is disabled, the partial outputs nothing and `search` is empty.
-- **What gets indexed:** Regular `.typ` pages. Listing, taxonomy, 404, `noindex: true`, and externally canonicalized pages are skipped.
-- **Per-language indexes:** Each language searches only its own pages, with stemming support.
-- **Indexing scope:** The element marked `data-pagefind-body` (`<main>` in built-in and official themes), or the full `<body>` if absent. Add `data-pagefind-ignore` to elements like tables of contents.
-- **Styling:** Customize via `--pf-*` CSS custom properties (`--pf-text`, `--pf-background`, `--pf-border`, …).
+```jinja
+{% include "typeset/search.html" %}
+```
 
-## Share Images: `og.typ`
+The included themes have it already. Each language searches its own pages.
 
-Generate a custom Open Graph preview image for every page using Typst. Enable in `site.toml`:
+- **What is found:** ordinary pages. Lists, tags, the 404 page and pages with `noindex: true` are not.
+- **Which part of them:** the element with `data-pagefind-body`, or all of `<body>`. Leave something out with `data-pagefind-ignore`.
+- **Its looks:** CSS variables that begin with `--pf-`, such as `--pf-text`, `--pf-background`, `--pf-border`.
+- **None at all:** `[build] search = false`. The line above then produces nothing.
+
+## Sharing pictures: `og.typ`
+
+The picture people see when they share a link, drawn for each page.
 
 ```toml
 [build]
 og_images = true
 ```
 
-- **Which pages:** Every page without an explicit frontmatter `image`. Listing, taxonomy, and 404 pages use `[seo] image`.
-- **Template lookup:** Site `templates/og.typ`, then theme `templates/og.typ`, then `typeset`'s built-in card template.
-- **Authoring:** A standard Typst file that reads page data via `@typeset/web`. Default canvas is 600 × 315 pt rendered at 2× into a 1200 × 630 PNG. Only the first page is used.
+Pages with their own `image` keep it. Lists, tags and 404 pages use [`[seo] image`](configuration.md#seo). There is a design built in; for your own, write `templates/og.typ`:
 
-  ```typst
-  // Import with an alias so `page` does not shadow Typst's `#set page(...)`.
-  #import "@typeset/web:0.1.0" as typeset
+```typst
+#import "@typeset/web:0.1.0" as typeset
 
-  #set page(fill: rgb("#16181d"))
-  #set text(fill: white, size: 14pt)
+#set page(fill: rgb("#16181d"))
+#set text(fill: white, size: 14pt)
 
-  #text(weight: "bold", typeset.site.title)
-  #v(1fr)
-  #text(size: 34pt, weight: "bold", typeset.page().title)
-  ```
+#text(weight: "bold", typeset.site.title)
+#v(1fr)
+#text(size: 34pt, weight: "bold", typeset.page().title)
+```
 
-  `og.typ` can also read files such as `image("../assets/images/logo.svg")`.
-- **Output:** Written under `/og/` with a content hash (`/og/posts/math.03088be430.png`) for long-term caching.
-- **Caching:** Cached in `.typeset/cache/og/` and regenerated only when page metadata, site config, or referenced files change.
+The sheet is 600 × 315 pt and becomes 1200 × 630 pixels. Only its first page counts. `as typeset` is there because `page` is also Typst's own word. Pictures work too: `image("../assets/images/logo.svg")`. A picture is only drawn again if something in it changed.
 
-## PDF Versions: `pdf.typ`
+## PDF versions: `pdf.typ`
 
-Generate a PDF version of every page using Typst's native PDF backend. While web pages follow theme CSS, PDFs honor Typst typography (`#set text(...)`, `#set page(...)`). Enable in `site.toml`:
+Typst was made for paper, and your pages still know how.
 
 ```toml
 [build]
 pdf = true
 ```
 
-- **Which pages:** Every page except 404 pages. Opt individual pages out with `pdf: false`, or opt in with `pdf: true` while `[build] pdf = false`. Listing and taxonomy pages do not generate PDFs.
-- **Output:** Placed beside the page (`/posts/first/` → `/posts/first/first.pdf`, home → `/index.pdf`). Access the URL via `page.pdf`:
+Every page gets a PDF beside it: `/posts/first/first.pdf`. One page can say no with `pdf: false`, or yes with `pdf: true` while the setting is off. Lists you did not write yourself, tags and 404 pages have none.
 
-  ```jinja
-  {% if page.pdf %}<a href="{{ page.pdf }}" type="application/pdf">{{ t("pdf.link") }}</a>{% endif %}
-  ```
-
-- **Layout:** Site `templates/pdf.typ`, then theme `templates/pdf.typ`, then `typeset`'s built-in layout (A4, title, date, summary, page numbers). `pdf.typ` exports a `template(body)` function:
-
-  ```typst
-  #import "@typeset/web:0.1.0" as typeset
-
-  #let template(body) = {
-    set page(paper: "a5", numbering: "1")
-    set text(font: "New Computer Modern", size: 10pt)
-    text(size: 18pt, weight: "bold", typeset.page().title)
-    body
-  }
-  ```
-
-  Call `typeset.pdf-template(body)` to build on top of the built-in layout.
-- **Links:** `page-link` and internal `/` links become full URLs (`https://example.com/about/`). Links to unpublished pages render as plain text.
-- **Metadata & accessibility:** PDF title, authors, keywords, and date come from page metadata; PDFs are tagged and deterministic.
-- **Web markers:** `@typeset/web` markers (`class`, `raw-html`, `as-svg`) render only their inner content (`raw-html` HTML is omitted).
-- **Caching:** Cached in `.typeset/cache/pdf/`.
-
-## CSS and Assets: `assets/`
-
-Files in `themes/<name>/assets/` and site `assets/` are processed and published:
-
-- Filenames are content-hashed (`css/main.css` → `/assets/css/main.d784ff6b8f.css`) for immutable caching.
-- `@import "_layout.css";` in CSS is bundled into a single file, autoprefixed, and minified.
-- Files starting with `_` are partials only and are not emitted standalone.
-- Relative `url(../images/logo.svg)` references in CSS are rewritten to fingerprinted URLs; missing assets fail the build.
-- **Site wins:** a site file at `assets/css/_variables.css` overrides the theme's file at the same path. The `default` theme includes an empty `_site.css` hook for custom rules.
-
-### TypeScript
-
-`.ts` and `.tsx` files under `assets/` are compiled and bundled; include them in templates by their `.ts` path:
+Offer it in your template:
 
 ```jinja
-{{ script('js/main.ts') }}
+{% if page.pdf %}<a href="{{ page.pdf }}" type="application/pdf">{{ t("pdf.link") }}</a>{% endif %}
 ```
 
-This emits the `<script type="module" src="/assets/js/main.4f1c2a9b7d.js">` tag along with `<link rel="modulepreload">` for shared chunks. See [TypeScript scripts](scripts.md) for page-specific scripts, npm packages, and typechecking.
+The built-in layout is A4 with title, date, summary and page numbers. For your own, write `templates/pdf.typ` with a function called `template`:
 
-Embed an interactive component in a template with `{{ island("islands/search.tsx", load="idle") }}`: see [Interactive islands](islands.md).
+```typst
+#import "@typeset/web:0.1.0" as typeset
 
-Files in `static/` are copied verbatim without hashing: `static/favicon.ico` → `/favicon.ico`.
+#let template(body) = {
+  set page(paper: "a5", numbering: "1")
+  set text(font: "New Computer Modern", size: 10pt)
+  text(size: 18pt, weight: "bold", typeset.page().title)
+  body
+}
+```
 
-## Syntax Highlighting Colors
+`typeset.pdf-template(body)` is the built-in layout, if you want to build on it.
 
-Code blocks emit semantic classes styled by CSS. Generate another light/dark theme pair with:
+- The PDF follows Typst's settings, `#set text`, `#set page` and so on, not the site's CSS.
+- Links within the site become full addresses. A link to an unpublished page becomes plain text.
+- Title, authors, keywords and date are filled in, and the PDF is tagged for screen readers.
+
+## CSS and other files
+
+`assets/` holds what needs work, in your site and in the theme. If both have a file, yours is used.
+
+- Each file gets a fingerprint in its name, `/assets/css/main.d784ff6b8f.css`, so browsers can keep it forever and still notice a change. Use `asset(…)` for the address.
+- `@import "_layout.css";` becomes part of the same file. Names that begin with `_` are only parts and are not published alone.
+- `url(../images/logo.svg)` in CSS finds the right file; if it is missing, the build stops.
+- Older browsers are looked after, and the result is made small.
+- The `default` theme has an empty `_site.css`. Put your own rules in `assets/css/_site.css`.
+
+TypeScript lives here too: [Scripts](scripts.md).
+
+`static/` is for what must keep its name: `static/favicon.ico` is `/favicon.ico`.
+
+## Code colours
+
+Code is coloured by CSS. For another pair of colour schemes:
 
 ```sh
 typeset util highlight-css --list
 typeset util highlight-css --light InspiredGitHub --dark OneHalfDark > assets/css/_code.css
 ```
 
-The dark palette applies automatically via `prefers-color-scheme: dark`.
+The dark one is used when the reader's device is set to dark.
 
-## HTML Class Names
+## Class names
 
-Elements your theme CSS can style:
+What your CSS can count on:
 
-| HTML | Source |
+| HTML | Comes from |
 |---|---|
-| `<div class="math">`, `<span class="math">` | Math |
-| `<div class="frame">` | Drawings and SVG-fallback elements |
-| `<div class="grid" data-columns="2">` | `grid` |
-| `<div class="columns" data-count="2">` | `columns` |
-| `<section class="footnotes">` | Footnotes |
-| `<section class="bibliography">` | Bibliography |
-| `<nav class="toc">` | `outline()` |
-| `<pre class="hl-code">`, `hl-keyword`, … | Code blocks |
-| `<span class="smallcaps">`, `underline`, `overline` | Text decorations |
-| `#class("name")` | `@typeset/web` |
+| `.math` | formulas |
+| `.frame` | drawings, and whatever became one |
+| `.grid[data-columns="2"]` | `grid` |
+| `.columns[data-count="2"]` | `columns` |
+| `section.footnotes`, `section.bibliography` | footnotes, bibliography |
+| `nav.toc` | `outline()` |
+| `pre.hl-code`, `.hl-keyword`, … | code |
+| `.smallcaps`, `.underline`, `.overline` | text decorations |
+| your own | [`#class("name")`](web-package.md#marks-for-html) |
+
+---
+
+[← Themes](themes.md) · [The guide](README.md) · next: [Writing a theme →](theme-authoring.md)

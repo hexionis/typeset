@@ -72,7 +72,9 @@ Two habits worth having:
 | `template` | text | another template than `page.html`, such as `"wide.html"` |
 | `pdf` | `true` / `false` | whether the page has a [PDF](templates.md#pdf-versions-pdftyp); otherwise `[build] pdf` decides |
 | `noindex` | `true` / `false` | keeps the page out of search engines, the site map and the site's own search |
+| `canonical` | text | the original's address, if this page first appeared elsewhere |
 | `lang`, `translation_key` | text | [languages](#several-languages) |
+| `islands_load` | text | when the page's [interactive parts](islands.md#when-it-loads) load |
 | `scripts` | text or list | [scripts](scripts.md) for this page only: `"js/chart.ts"` |
 
 - **Dates** are Typst's own: `datetime(year: 2026, month: 12, day: 1)`, with `hour: 9, minute: 30, second: 0` if you like. Times are UTC.

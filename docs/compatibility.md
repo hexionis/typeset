@@ -1,30 +1,41 @@
 **English** · [Türkçe](tr/compatibility.md)
 
-# Compatibility Policy
+# What will not break
 
-Starting with **1.0.0**, Typeset follows [Semantic Versioning 2.0.0](https://semver.org/).
+Your site should still build in a few years. This page says what you can count on when a new version of Typeset comes out.
 
-## Public surface and version guarantees
+Since 1.0.0 the version number is a promise ([SemVer](https://semver.org)):
 
-Everything marked `kararlı` / `stable` in [Public Surface](reference/surface.md) is part of the frozen 1.0 contract: CLI commands and flags, exit codes, environment variables, folder layout, `site.toml` / `theme.toml` / `_collection.toml` / `_from_data.toml` / `typeset.lock` keys, frontmatter fields, `@typeset/web` exports, template variables and filters, hook environment contract, and TypeScript virtual modules. Snapshot tests guard this surface on every CI run.
-
-| Release | Example | Guarantee |
+| | For example | What it means for you |
 |---|---|---|
-| **Patch** | `1.0.0 → 1.0.1` | Bug fixes and security fixes only. No changes to the stable surface. |
-| **Minor** | `1.0.0 → 1.1.0` | Backward-compatible features, options, and optional fields. No breaking changes to the stable surface. |
-| **Major** | `1.x → 2.0.0` | May include breaking changes. Every breaking change keeps the old path working with a deprecation warning for at least one major cycle and ships with a migration guide in [CHANGELOG.md](../CHANGELOG.md). |
+| **last number** | 1.0.0 → 1.0.1 | Something was fixed. Just upgrade |
+| **middle number** | 1.0.0 → 1.1.0 | Something was added. Your site keeps working |
+| **first number** | 1.x → 2.0.0 | Something you use may have changed. The [changelog](../CHANGELOG.md) shows you how to move, step by step, and the old way goes on working, with a warning, for at least one such version |
 
-Items marked `internal` (exact prose of human-facing diagnostics, `.typeset/` cache internals, hashed asset paths under `/assets/`, internal HTML of built-in templates) are outside this guarantee.
+## What the promise covers
 
-## Typst and toolchain upgrades
+Everything marked `stable` in the [public surface](reference/surface.md): commands and their options, exit codes, environment variables, folder names, every setting in `site.toml`, `theme.toml`, `_collection.toml`, `_from_data.toml` and `typeset.lock`, frontmatter, `@typeset/web`, what templates know, hooks, and the TypeScript modules. Tests watch over that list.
 
-- **Typst upgrades** ship in **minor** releases. Any change in Typst's own layout, math output, or standard library behavior is documented in `CHANGELOG.md`.
-- **TypeScript (`tsc`)** and **`rolldown`** upgrades ship in minor releases when backward-compatible.
-- Adding a new accessibility or lint warning is not considered a breaking change (sites using `--strict` may see new warnings when upgrading).
+Not covered, and free to change any day: the wording of messages, what is inside `.typeset/`, the fingerprints in file names under `/assets/`, and the HTML inside Typeset's own templates.
 
-## Supported platforms
+## What may look different anyway
 
-- **Linux `x86_64` (`x86_64-unknown-linux-gnu`)**
-- **Linux `ARM64` (`aarch64-unknown-linux-gnu`)**
+- **A new Typst** comes with a middle number. If Typst itself sets something differently, the changelog says so.
+- **New TypeScript and bundler versions** too, as long as they are compatible.
+- **New warnings** are not a break. If you build with `--strict`, an upgrade can show you one you have not seen before.
 
-Prebuilt binaries and `ghcr.io/hexionis/typeset` Docker images are built and tested for these two Linux targets. macOS and Windows are out of scope.
+## Themes
+
+A theme names the versions it works with: `typeset = ">=1.0, <2.0"`. No 1.x version breaks such a theme.
+
+## Where it runs
+
+Linux, on `x86_64` and `ARM64`. The programs and the Docker image `ghcr.io/hexionis/typeset` are built and tested for both. macOS and Windows are not supported.
+
+## Reading the changelog
+
+[CHANGELOG.md](../CHANGELOG.md) is in Turkish. Each version has the sections it needs: **Eklenen** (added), **Değişen** (changed), **Kullanımdan kalkan** (still works, will go), **Kaldırılan** (gone), **Düzeltilen** (fixed), and **Geçiş** (what you have to do).
+
+---
+
+[← Public surface](reference/surface.md) · [The guide](README.md)

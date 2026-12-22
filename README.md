@@ -66,20 +66,21 @@ Typeset suits blogs, documentation, project pages and course notes. It does not 
 | I want to… | Read |
 |---|---|
 | make my first site | [Getting started](docs/getting-started.md) |
-| write pages, blogs, tags, several languages | [Writing content](docs/content.md) |
+| write pages, blogs, tags, several languages | [Writing content](docs/content.md), [Collections](docs/collections.md) |
+| keep lists and tables, and make pages from them | [Data](docs/data.md) |
 | change a setting | [Configuration](docs/configuration.md) |
 | manage the site from the browser | [The panel](docs/admin.md), also [on a server](docs/admin-server.md) |
-| change how it looks | [Themes](docs/themes.md), [Templates](docs/templates.md) |
-| add scripts or interactive parts | [Scripts](docs/scripts.md), [Islands](docs/islands.md) |
+| change how it looks | [Themes](docs/themes.md), [Templates](docs/templates.md), [writing a theme](docs/theme-authoring.md) |
+| add scripts or interactive parts | [Scripts](docs/scripts.md), [Interactive parts](docs/islands.md) |
 | run my own program during a build | [Extending Typeset](docs/extending.md) |
-| put it online | [Deployment](docs/deploy.md) |
+| put it online | [Publishing](docs/deploy.md) |
 | look up a command | [Commands](docs/commands.md) |
-| know what will not change under me | [Public surface](docs/reference/surface.md), [Compatibility](docs/compatibility.md) |
+| know what will not change under me | [Public surface](docs/reference/surface.md), [What will not break](docs/compatibility.md) |
 
 Two sites to take apart: [`examples/showcase/`](examples/showcase/) uses every feature, and [`examples/docs/`](examples/docs/) is a documentation site in two languages.
 
 ## The project
 
-[Changes](CHANGELOG.md) · [Roadmap](PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) (these are in Turkish for now)
+[Changes](CHANGELOG.md) · [How it works](docs/how-it-works.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](PLAN.md) (in Turkish)
 
 Typeset is free under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), whichever you prefer. Sites made with it belong entirely to their owners. Licences of the software inside it are in [`licenses/`](licenses/).

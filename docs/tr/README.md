@@ -21,25 +21,26 @@ Eksiksiz bir site için bunlar yeter. Aşağıdakiler ihtiyacın olduğunda.
 - [Paneli sunucuda kullanmak](admin-server.md): aynısı, telefonundan.
 
 **Başka türlü görünsün istiyorsan**
-- [Temalar](themes.md): bir tema kur, ayarla ya da kendininkini yaz.
+- [Temalar](themes.md): bir tema kur ve ayarla.
 - [Şablonlar ve stil](templates.md): sayfanın çevresindeki HTML, CSS, paylaşım görselleri, PDF.
+- [Tema yazmak](theme-authoring.md): başkalarının da kullanabileceği bir tema yap.
 
 **Daha fazlasını yapsın istiyorsan**
 - [Veri](data.md): sayfaların okuduğu tablolar ve tablolardan yapılan sayfalar.
 - [`@typeset/web`](web-package.md): sitenin geri kalanını bilen sayfalar.
 - [Betikler](scripts.md): sayfalarında TypeScript, npm paketleri.
-- [Etkileşimli parçalar](islands.md): sevdiğin kütüphaneyle ya da kütüphanesiz.
+- [Etkileşimli parçalar](islands.md): bir sınav, bir hesap makinesi; sevdiğin kütüphaneyle ya da kütüphanesiz.
 - [Typeset'i genişletmek](extending.md): derlemeden önce ve sonra kendi programların.
 
 **Bir şeye bakacaksan**
 - [Yapılandırma](configuration.md): `site.toml`'un bütün ayarları.
 - [Komutlar](commands.md): bütün komutlar ve seçenekleri.
 - [Açık yüzey](reference/surface.md): güvenebileceğin bütün adlar.
-- [Uyumluluk](compatibility.md): yeni sürümde ne değişebilir, ne değişemez.
+- [Neler bozulmaz?](compatibility.md): yeni bir sürüm neyi değiştirebilir, neyi değiştiremez.
 
 ## Çalışan sitelerden öğren
 
 - [`examples/showcase/`](../../examples/showcase/) her özelliği bir kez kullanır. Neyin nerede olduğu [kendi README'sinde](../../examples/showcase/README.md) yazılı.
 - [`examples/docs/`](../../examples/docs/) `docs` temasıyla yapılmış, iki dilli küçük bir belge sitesidir.
 
-İçinin nasıl çalıştığını merak ediyorsan: [ARCHITECTURE.md](../ARCHITECTURE.md) tasarımı ve nedenlerini anlatır.
+İçinin nasıl çalıştığını merak ediyorsan: [Nasıl çalışır?](how-it-works.md)

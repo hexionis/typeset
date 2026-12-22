@@ -174,7 +174,7 @@ bio = "markup"
 | `list` | several values, each like `items`. `min` / `max` limit how many. A single value counts as a list of one |
 | `object` | fields within a field, described in `fields` |
 
-All of them take `required`, `default`, `deprecated` and `renamed_from`, which work as they do for [theme settings](themes.md#a-themes-settings).
+All of them take `required`, `default`, `deprecated` and `renamed_from`, which work as they do for [theme settings](theme-authoring.md#a-themes-settings).
 
 ### Pointing at something
 

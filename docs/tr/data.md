@@ -174,7 +174,7 @@ tanitim = "markup"
 | `list` | her biri `items` gibi olan değerler. `min` / `max` sayıyı sınırlar. Tek değer, tek maddelik liste sayılır |
 | `object` | alan içinde alanlar; `fields`'te anlatılır |
 
-Hepsi `required`, `default`, `deprecated` ve `renamed_from` alır; [tema ayarlarındaki](themes.md#temanın-ayarları) gibi çalışırlar.
+Hepsi `required`, `default`, `deprecated` ve `renamed_from` alır; [tema ayarlarındaki](theme-authoring.md#temanın-ayarları) gibi çalışırlar.
 
 ### Bir şeyi göstermek
 

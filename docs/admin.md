@@ -2,115 +2,124 @@
 
 # The admin panel
 
-The panel manages your site from the browser: write pages with a live preview, add pictures, change menus and settings, publish. It does what you would do in a terminal: it changes the site's own files (`.typ`, `site.toml`, `data/`) and has no database. You can use the panel today and your own editor tomorrow.
+Buttons instead of files. The panel runs your site from the browser: write with a live preview, drop in pictures, change menus and settings, publish.
+
+It has no database. Everything you do there ends up in the site's own files, so you can use the panel today and your favourite editor tomorrow.
 
 ![The panel's editor: the text on the left, the live preview on the right](images/admin-editor.png)
 
-## Opening it
+**On this page:** [Open it](#open-it) · [The screens](#the-screens) · [Write a page](#write-a-page) · [Publish](#publish) · [Undo](#undo) · [Shortcuts](#shortcuts) · [How it is protected](#how-it-is-protected) · [If something is wrong](#if-something-is-wrong)
+
+## Open it
 
 ```sh
-cd mysite
+cd my-site
 typeset admin
 ```
 
-The panel opens in the browser. If it does not, open the link in the terminal (`http://127.0.0.1:1112/?key=…`). It runs as long as the terminal does; stop it with `Ctrl+C`.
+The browser opens. If not, use the link in the terminal; it looks like `http://127.0.0.1:1112/?key=…`. Leave the terminal open while you work, and press `Ctrl+C` when you are done.
 
-- The key in the link unlocks the panel and is new each time it starts. If the panel says it is locked, open the new link.
-- The site runs at <http://127.0.0.1:1111> at the same time; `typeset dev` is not needed.
-- Drafts and future-dated pages are shown here, not on the published site.
-- The language (Turkish, English) and light or dark are chosen at the foot of the window.
+- The key in the link is new each time. "The panel is locked" means: use the newest link.
+- Your site is at <http://127.0.0.1:1111> meanwhile. You do not need `typeset dev`.
+- You see drafts and future pages here. Your readers do not.
+- Language and light or dark are at the bottom of the window.
 
-Flags: [Commands](commands.md#typeset-admin).
+Options: [`typeset admin`](commands.md#typeset-admin). From your phone: [the panel on a server](admin-server.md).
 
-## Screens
+## The screens
 
-| Screen | What it is for |
+| | What you do there |
 |---|---|
-| **Overview** | The state of the site: what waits to be published, every page, what to correct. Most problems have a button that corrects them |
-| **Content** | Find, filter, move, translate and schedule pages; deleted ones are in the trash |
-| **Media** | Upload pictures, describe them, see where they are used |
-| **Data** | The files of `data/` as tables; with a schema, errors show as you type |
-| **Terms** | Rename, merge and delete tags; the pages are updated too |
-| **Menus** | Order the menu of each language by dragging |
-| **Appearance** | Choose a theme; change its colours and fonts with a live preview |
+| **Overview** | See how things stand: what is waiting to be published, and what needs fixing, often with a button that fixes it |
+| **Content** | Find pages, move them, translate them, give them a date. Deleted ones are in the trash |
+| **Media** | Add pictures, describe them, see where they are used |
+| **Data** | Edit the tables in `data/`. With a [schema](data.md#schemas), mistakes show as you type |
+| **Terms** | Rename, merge and delete tags; the pages follow |
+| **Menus** | Drag entries into order, for each language |
+| **Appearance** | Choose a theme, try colours and fonts with your site beside you |
 | **Settings** | `site.toml` as a form or as text; npm packages and hooks |
-| **Publish** | Choose changes and send them; build report and checks |
+| **Publish** | Choose what goes out, and send it. Also the build report and the checks |
 
-## Writing a page
+## Write a page
 
-1. Press **New page** (or `N`), name it and choose where it goes. It opens as a draft.
-2. Write on the left; the right shows the page as on the site. Nothing has to be saved for that.
-3. The title, date, tags and cover are in the **Details** form, which leaves the rest of the text alone.
-4. Buttons add pictures, links, tables, formulas, code and footnotes. Pictures can be dropped or pasted into the text.
-5. Errors are written below their line. If the correction is known, there is a button for it (`Ctrl .`).
+1. Press **New page**, or `N`. Give it a name and a place. It begins as a draft.
+2. Write on the left. The right shows it as your site will, without saving.
+3. Title, date, tags and cover are in **Details**. The form leaves the rest of your text alone.
+4. Pictures, links, tables, formulas, code and footnotes have buttons. You can also drop or paste a picture into the text.
+5. A mistake is explained below its line. If Typeset knows the cure, there is a button, or `Ctrl .`.
 
-Pages are saved automatically, but not while they have errors. If the file was changed elsewhere meanwhile, it is not overwritten: you are asked which version stays.
+It saves by itself, except while there is a mistake. If the file was changed somewhere else in the meantime, you are asked which one to keep.
 
-When it is ready, clear **Draft** and publish.
+Ready? Switch **Draft** off and publish.
 
-## Publishing
+## Publish
 
-The panel publishes with `git`: it sends the changes to the site's repository, and your server (Coolify, Netlify, GitHub Pages…) takes them from there. Setting up a server: [Deployment](deploy.md).
+The panel sends your changes to the site's git repository. Your server takes them from there, as set up in [Publishing](deploy.md).
 
-On the **Publish** screen, choose what goes and press the button. Four steps follow:
+Choose what goes and press the button:
 
-1. **Check:** the site is built with only what you chose. An error stops it here, and nothing has changed.
-2. **Note:** what you chose becomes a commit; the history shows this note. The panel suggests one.
-3. **Sending:** the commit is pushed.
-4. **Server** (optional): the server is told to take the new version.
+1. **Check.** The site is built with only what you chose. If something is wrong, it stops here and nothing has happened.
+2. **Note.** One line about what changed, for the history. The panel suggests one.
+3. **Send.** Off to the repository.
+4. **Server,** if you want: it is told that there is something new.
 
 Good to know:
 
-- Drafts, pages with errors and files whose names say they hold secrets (`.env`, `*.key`, `*.pem`) are not chosen by themselves.
-- If the repository has changes that are not on this computer, they are not overwritten: press **Take what is there** first. Nothing is ever force-pushed.
-- You can go back to an **earlier release**. That is a new release too, and your files on this computer stay as they are. Later changes wait to be published again.
-- For an earlier version of one page, open **its history** at the foot of the editor.
-- Git cannot ask for a password. If `git push` works in a terminal, it works in the panel.
+- Drafts, pages with mistakes and files that look secret (`.env`, `*.key`, `*.pem`) are never chosen for you.
+- If the repository has something you do not, press **Take what is there** first. The panel never overwrites it.
+- You can return to an **earlier release**. That is a new release itself; your files stay as they are, and the later changes wait.
+- To bring back an older version of one page, open **its history** at the bottom of the editor.
+- Git cannot ask for a password here. If `git push` works in a terminal, it works in the panel.
 
 ### Telling a server
 
-If your server does not follow the repository by itself, press **Tell a server** and paste its deploy webhook. In Coolify: the application → *Webhooks* → *Deploy Webhook*, with an API token. A `POST` request goes there after each release.
+Some servers do not watch the repository. Press **Tell a server** and paste the address it gives you for this, its deploy webhook. In Coolify: your application, **Webhooks**, **Deploy Webhook**, and an API token.
 
-The address is a secret: it is kept in `.typeset/admin/secrets.toml` (readable only by you), never goes to git, and is not shown again. The environment variable `TYPESET_DEPLOY_HOOK` can be used instead.
+That address is a secret. It stays in `.typeset/admin/secrets.toml`, which only you can read, never goes to git and is not shown again. `TYPESET_DEPLOY_HOOK` does the same.
 
-## Undoing
+## Undo
 
-Every saved change (deleting, moving, tagging, settings) can be undone from the notice at the foot or with `Ctrl Z`, until the panel is closed. Deleted pages and pictures stay in the trash (`.typeset/admin/trash/`) until you empty it; `typeset clean` leaves it alone.
+`Ctrl Z`, or the button in the notice at the bottom, takes back what you saved: deleting, moving, tags, settings. This works until you close the panel. Deleted pages and pictures wait in the trash until you empty it.
 
-What cannot be undone is asked first: emptying the trash and removing a theme.
+Two things cannot be undone, and you are asked first: emptying the trash, and removing a theme.
 
 ## Shortcuts
 
-| Key | What it does |
+| Key | |
 |---|---|
-| `Ctrl K` | Find or do: pages, their texts, screens, settings, actions |
-| `N` | New page |
-| `G` and a letter | Goes to a screen: `O` Overview, `C` Content, `M` Media, `D` Data, `T` Terms, `N` Menus, `A` Appearance, `S` Settings, `P` Publish |
-| `Ctrl Z` | Undo the last action (the text, while writing) |
-| `Ctrl S`, `Ctrl .`, `F8` | Save, correct the error on the line, next error |
-| `?` | All shortcuts |
+| `Ctrl K` | find or do anything: pages, words in them, screens, settings, actions |
+| `N` | new page |
+| `G`, then a letter | go to a screen: `O` Overview, `C` Content, `M` Media, `D` Data, `T` Terms, `N` Menus, `A` Appearance, `S` Settings, `P` Publish |
+| `Ctrl Z` | undo the last action; while writing, the text |
+| `Ctrl S`, `Ctrl .`, `F8` | save, fix this line, next mistake |
+| `?` | all of them |
 
-The letters depend on the panel's language and do nothing while you type; the `?` list can turn them off.
+The letters follow the panel's language and rest while you type. You can switch them off in the `?` list.
 
-## Security
+## How it is protected
 
-Whoever can use the panel can change the site's files and, through hooks, run programs on your computer. So:
+Whoever uses the panel can change your site and, through [hooks](extending.md), run programs on your computer. So:
 
-- **It opens only on this computer** (`127.0.0.1`). Other devices on the network cannot reach it, so do not expose it with a tunnel or a reverse proxy as it is: it refuses requests under another name. To use it from a phone or elsewhere, run it [on a server](admin-server.md), where it asks for a password.
-- **It needs a key**, random at each start and shown only in the terminal; the browser is started with a separate key that works once. Do not share the link.
-- **Other websites cannot use it.** Every request that changes something must come from the panel's own page and carry a second key of the session. The panel cannot be shown inside another site.
-- **Your site's scripts cannot see it.** The preview runs at another address and cannot reach the panel's page.
-- **Only the site's files open.** `.git/`, `.typeset/`, `node_modules/`, hidden files, anything outside the folder and links that lead out are closed.
-- Themes and npm packages are other people's code; install only those you trust ([Security policy](../SECURITY.md)).
+- **Only this computer can open it.** Do not put it on the internet with a tunnel or proxy; it refuses requests under another name. For that there is a [version with a password](admin-server.md).
+- **It needs the key** from the terminal. Do not pass the link on.
+- **Other websites cannot use it,** nor show it inside themselves.
+- **Your site's own scripts cannot see it.** The preview lives at another address.
+- **It opens the site's files and nothing else.** `.git/`, `.typeset/`, `node_modules/`, hidden files and links that lead outside are closed.
 
-The requests the panel makes (its API) are internal and change without notice; do not use them from other programs.
+Themes and packages are other people's programs. Install those you trust. More in the [security policy](../SECURITY.md).
 
-## Troubleshooting
+The addresses the panel itself uses (`/api/v1/`) change without notice. Do not build on them.
 
-| What you see | What to do |
+## If something is wrong
+
+| You see | Do this |
 |---|---|
-| "The panel is locked" | Open the link in the terminal; an earlier one stops working when the panel restarts |
-| "The program does not answer" | The terminal was closed; run `typeset admin` again |
-| "This site is in no git repository" | Publishing needs one: `git init` in the site's folder, then a remote |
-| "Git does not know your name" | Run the two commands on the screen once |
-| "The repository was not reached" | Try `git push` in a terminal; if it asks for a password, set up an SSH key or git's credential helper |
+| "The panel is locked" | Open the newest link in the terminal |
+| "The program does not answer" | The terminal was closed. Run `typeset admin` again |
+| "This site is in no git repository" | Run `git init` in the site's folder and add a remote |
+| "Git does not know your name" | Run the two commands on the screen, once |
+| "The repository was not reached" | Try `git push` in a terminal. If it asks for a password, set up an SSH key or git's credential helper |
+
+---
+
+[← Publishing](deploy.md) · [The guide](README.md) · next: [The panel on a server →](admin-server.md)

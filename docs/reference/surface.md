@@ -1,379 +1,348 @@
 **English** · [Türkçe](../tr/reference/surface.md)
 
-# Public Surface: What You Can Rely On
+# Public surface
 
-This page inventories everything Typeset exposes externally: sites, themes, and hooks depend on these contracts. Detailed usage lives in the linked guides; this page is the complete reference.
+Every name you can rely on, in one place. This page is for looking things up; the guides explain them.
 
-Every row has a stability status:
+**Everything listed here is stable.** It keeps its name and its meaning in all 1.x versions, as [promised](../compatibility.md). What is *not* covered stands at the end, under [Not part of the promise](#not-part-of-the-promise). Tests compare these lists with the program, so they are complete.
 
-- **stable:** part of the frozen 1.0 public surface. No breaking changes in minor (`1.x`) or patch (`1.x.y`) releases; breaking changes occur only in a new major release (`2.0`) with a migration guide and at least one major release of deprecation warnings ([Compatibility policy](../compatibility.md)).
-- **internal:** Typeset's implementation detail; may change without notice. Do not rely on it in templates, CSS, or hooks.
-
-Snapshot tests verify that `site.toml`, `theme.toml`, `_collection.toml`, and `_from_data.toml` keys, frontmatter fields, `@typeset/web` exports, stable surface rows, and all subcommand `--help` outputs stay intact (`crates/typeset-site/tests/surface.rs`, `crates/typeset-cli/tests/surface.rs`).
+**On this page:** [Commands](#commands) · [Exit codes](#exit-codes) · [Environment variables](#environment-variables) · [Folders and files](#folders-and-files) · [Hooks](#hooks) · [`site.toml`](#sitetoml) · [`theme.toml`](#themetoml) · [`typeset.lock`](#typesetlock) · [`_collection.toml`](#_collectiontoml) · [`_from_data.toml`](#_from_datatoml) · [Schemas](#schemas) · [Frontmatter](#frontmatter) · [`@typeset/web`](#typesetweb) · [Templates](#templates) · [Scripts](#scripts) · [Output](#output)
 
 ## Commands
 
-Details: [Commands](../commands.md).
+[Guide](../commands.md)
 
-| Command | Purpose | Status |
-|---|---|---|
-| `typeset create <dir> [--lang] [--theme]` | Create a new site | stable |
-| `typeset dev` | Local dev server with live reload | stable |
-| `typeset build` | Build site into `dist/` | stable |
-| `typeset check` | Build and validate without writing output | stable |
-| `typeset admin [--port] [--site-port] [--no-open]` | The [admin panel](../admin.md) | stable |
-| `typeset admin [--address] [--site-address] [--host] [--allow-programs]`, `typeset admin password` | The panel [on a server](../admin-server.md) | stable |
-| Screens and API of the admin panel (`/api/v1/`) | The panel in the browser | internal |
-| `typeset preview` | Serve `dist/` with production-like rules | stable |
-| `typeset new page <path>`, `typeset new collection <path>` | Create a page or collection | stable |
-| `typeset theme add <source>`, `theme list`, `theme remove <name>` | Install, list, and remove themes | stable |
-| `typeset theme upgrade <name>`, `theme eject <name> <file>` | Upgrade a theme, copy/extend a theme file | stable |
-| `typeset theme new <name>`, `theme check [theme]`, `theme info [theme] [--format md\|json]` | Theme authoring tools: scaffold, validate, options table | stable |
-| `typeset add`, `remove`, `install`, `vendor` | Manage npm and Typst packages | stable |
-| `typeset info [--format json]` | Versions, target, caches | stable |
-| `typeset doctor`, `typeset clean` | Diagnostics and cache cleanup | stable |
-| `typeset util render`, `typeset util highlight-css` | Utilities | stable |
-| Fields of `--format json` output | Machine-readable output | stable |
-| Human-readable message phrasing | Error and warning wording | internal |
+| Command | |
+|---|---|
+| `typeset create <folder> [--lang] [--theme]` | makes a site |
+| `typeset new page <path>`, `typeset new collection <path>` | adds to it |
+| `typeset dev` | shows it while you work |
+| `typeset admin [--port] [--site-port] [--no-open]` | opens the [panel](../admin.md) |
+| `typeset admin [--address] [--site-address] [--host] [--allow-programs]`, `typeset admin password` | the panel [on a server](../admin-server.md) |
+| `typeset check`, `typeset build`, `typeset preview` | checks, builds and shows the result |
+| `typeset theme add`, `list`, `remove`, `upgrade`, `eject` | uses themes |
+| `typeset theme new`, `check`, `info [--format md\|json]` | makes them |
+| `typeset add`, `remove`, `install`, `vendor` | npm and Typst packages |
+| `typeset info [--format json]`, `typeset doctor`, `typeset clean` | care |
+| `typeset util render`, `typeset util highlight-css` | tools |
 
-## Exit Codes
+Also stable: the fields of `--format json`.
 
-| Code | Meaning | Status |
-|---|---|---|
-| `0` | Success | stable |
-| `1` | Build error (or warning with `--strict`) | stable |
-| `2` | Configuration or CLI usage error | stable |
+## Exit codes
 
-## Environment Variables
+| Code | |
+|---|---|
+| `0` | all is well |
+| `1` | the build failed, or had warnings with `--strict` |
+| `2` | a mistake in the settings or on the command line |
 
-| Name | Purpose | Status |
-|---|---|---|
-| `TYPESET_ENV` | Active build profile | stable |
-| `TYPESET_<KEY>` | Override a `site.toml` key (`TYPESET_BUILD__MINIFY`) | stable |
-| `SOURCE_DATE_EPOCH` | Fixed build timestamp | stable |
-| `TYPESET_DEPLOY_HOOK` | The address the panel tells of a new release; not a setting | stable |
-| `NO_COLOR` | Disable ANSI colors | stable |
+## Environment variables
 
-## Directory Layout
+| Name | |
+|---|---|
+| `TYPESET_ENV` | the [profile](../configuration.md#profiles-envname) |
+| `TYPESET_<KEY>` | any setting: `TYPESET_BUILD__MINIFY` |
+| `TYPESET_DEPLOY_HOOK` | the address the panel tells about a release. Not a setting |
+| `SOURCE_DATE_EPOCH` | the moment of the build, fixed |
+| `NO_COLOR` | no colours in the terminal |
 
-| Path | Contents | Status |
-|---|---|---|
-| `site.toml` | Site configuration | stable |
-| `content/` | Typst pages (`.typ`) and colocated images | stable |
-| `content/**/_collection.toml` | Collection settings and schemas | stable |
-| `content/**/_from_data.toml`, `_item.typ` | Data-driven generated pages | stable |
-| `templates/` | Site templates (override theme templates) | stable |
-| `assets/` | CSS, TypeScript, fonts; processed and fingerprinted | stable |
-| `static/` | Copied verbatim | stable |
-| `data/` | Data files (`.toml`, `.json`, `.yaml`, `.yml`, `.csv`) | stable |
-| `data/**/<name>.schema.toml` | Validation schema for a matching data file | stable |
-| `i18n/` | Localized interface strings | stable |
-| `themes/<name>/` | Themes (`theme.toml`, `templates/`, `assets/`, `i18n/`, `static/`, `data/`, `typst/lib.typ`) | stable |
-| `typeset.lock` | Installed theme sources, versions, and hashes (managed by `typeset theme`) | stable |
-| `fonts/` | Custom fonts available to Typst | stable |
-| `vendor/packages/` | Vendored Typst packages for offline builds | stable |
-| `package.json`, `package-lock.json`, `node_modules/` | npm dependencies for scripts | stable |
-| `tsconfig.json` | TypeScript configuration | stable |
-| `dist/` | Built site output | stable |
-| `.typeset/` | Caches and scratch files | internal |
+## Folders and files
+
+| Path | |
+|---|---|
+| `site.toml` | settings |
+| `content/` | pages (`.typ`) and their pictures |
+| `content/**/_collection.toml` | a collection |
+| `content/**/_from_data.toml`, `_item.typ` | pages from data |
+| `data/` | data files: `.toml`, `.json`, `.yaml`, `.yml`, `.csv` |
+| `data/**/<name>.schema.toml` | the schema of one |
+| `templates/` | your templates |
+| `assets/` | CSS, TypeScript, pictures, fonts for the site |
+| `static/` | files copied as they are |
+| `i18n/` | interface words |
+| `themes/<name>/` | themes: `theme.toml`, `templates/`, `assets/`, `i18n/`, `static/`, `data/`, `typst/lib.typ` |
+| `typeset.lock` | which themes were installed |
+| `fonts/` | fonts for Typst |
+| `vendor/packages/` | Typst packages taken along |
+| `package.json`, `package-lock.json`, `node_modules/` | npm packages |
+| `tsconfig.json` | TypeScript settings |
+| `dist/` | the finished site |
 
 ## Hooks
 
-Details: [Configuration: `[hooks]`](../configuration.md#hooks). Hooks see only these environment variables and directories.
+[Guide](../extending.md)
 
-| Name | Contents | Status |
-|---|---|---|
-| `TYPESET_ROOT` | Absolute path to site root (hook working directory) | stable |
-| `TYPESET_OUT` | Empty directory whose files are merged into site output | stable |
-| `TYPESET_DIST` | `post_build` only: read-only snapshot of built site | stable |
-| `TYPESET_BASE_URL` | Configured `base_url` | stable |
-| `TYPESET_ENV` | Active profile name | stable |
-| `TYPESET_DEV` | `1` in `typeset dev`, `0` otherwise | stable |
-| `TYPESET_CHANGED` | Changed file paths in `typeset dev` (newline-separated); empty on full builds | stable |
-| `--no-hooks` | Skip all hooks for a command | stable |
-| `typeset/hooks` module: `write`, `distFiles`, `readDist`, `changed`, `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev` | Helper module for TypeScript hooks ([details](../configuration.md#typescript-and-javascript-hooks)) | stable |
-| `.typeset/cache/hooks/` | Compiled hooks and `typeset-hooks.d.ts` | internal (only the path to `typeset-hooks.d.ts` is stable) |
+| Name | |
+|---|---|
+| `TYPESET_ROOT` | the site's folder, where the hook runs |
+| `TYPESET_OUT` | an empty folder; what you put there joins the site |
+| `TYPESET_DIST` | the finished site, to read. Only in `post_build` |
+| `TYPESET_BASE_URL` | the site's address |
+| `TYPESET_ENV` | the profile |
+| `TYPESET_DEV` | `1` in `typeset dev`, otherwise `0` |
+| `TYPESET_CHANGED` | in `typeset dev`, the changed files, one on each line; empty in a full build |
+| `--no-hooks` | leaves hooks out |
+| module `typeset/hooks` | `write`, `distFiles`, `readDist`, `changed`, `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev` |
+| `.typeset/cache/hooks/typeset-hooks.d.ts` | its types, for your editor |
 
 ## `site.toml`
 
-Details: [Configuration](../configuration.md). Every key can also be set via `[env.<name>]` or environment variables.
+[Guide](../configuration.md). Each can also be set in a profile or by an environment variable.
 
-| Key | Type | Purpose | Status |
-|---|---|---|---|
-| `schema_version` | int | Config schema version (`1`) | stable |
-| `title` | string | Site title | stable |
-| `author` | string | Default author | stable |
-| `base_url` | URL | Public base URL | stable |
-| `default_lang` | string | Default language | stable |
-| `languages` | string[] | All site languages | stable |
-| `theme` | string or table | Theme under `themes/`; table form holds `name` and `options` | stable |
-| `theme.name` | string | Theme name (table form) | stable |
-| `theme.options` | table | Theme options validated against `theme.toml` | stable |
-| `menu` | table | Named menus | stable |
-| `menu.<name>[].title` | string | Link label | stable |
-| `menu.<name>[].url` | string | Link URL | stable |
-| `menu.<name>[].weight` | int | Sort order (smaller first) | stable |
-| `menu.<name>[].children` | array | Nested submenu items | stable |
-| `lang` | table | Per-language overrides | stable |
-| `lang.<lang>.title` | string | Site title for that language | stable |
-| `lang.<lang>.menu` | table | Menus for that language | stable |
-| `taxonomies` | table | Taxonomies | stable |
-| `taxonomies.<name>.feed` | bool | Term feeds | stable |
-| `taxonomies.<name>.paginate` | int | Items per term page | stable |
-| `taxonomies.<name>.title` | string or lang → string | Display name | stable |
-| `taxonomies.<name>.renamed` | old term → new term | Old addresses of renamed terms | stable |
-| `build` | table | Build switches | stable |
-| `build.minify` | bool | Minify HTML and CSS | stable |
-| `build.pdf` | bool | Generate page PDFs | stable |
-| `build.search` | bool | Generate search index | stable |
-| `build.og_images` | bool | Generate Open Graph images | stable |
-| `build.drafts` | bool | Include drafts | stable |
-| `build.future` | bool | Include future-dated pages | stable |
-| `build.sitemap` | bool | Generate `sitemap.xml` | stable |
-| `build.robots` | bool | Generate `robots.txt` | stable |
-| `build.not_found` | bool | Generate fallback 404 pages | stable |
-| `build.math` | `"mathml"`/`"svg"` | Math output format | stable |
-| `build.related` | table | Related pages: `by`, `limit` | stable |
-| `build.reading_speed` | int or lang → int | Words per minute for reading time | stable |
-| `images` | table | Responsive image variants | stable |
-| `images.widths` | int[] | Target widths | stable |
-| `images.avif` | bool | Generate AVIF variants | stable |
-| `images.quality` | 1–100 | AVIF quality | stable |
-| `feeds` | table | Syndication feeds | stable |
-| `feeds.formats` | array | `atom`, `rss`, `json` | stable |
-| `feeds.limit` | int | Maximum items per feed | stable |
-| `seo` | table | Share preview defaults | stable |
-| `seo.image` | string | Default preview image | stable |
-| `seo.twitter` | string | X (Twitter) handle | stable |
-| `scripts` | table | TypeScript script settings | stable |
-| `scripts.minify` | bool | Minify scripts | stable |
-| `scripts.env` | table | `import.meta.env` constants | stable |
-| `scripts.typecheck` | `"auto"`/`"always"`/`"off"` | Typecheck mode | stable |
-| `scripts.budget_kb` | int | Per-page gzip script budget warning (KB) | stable |
-| `scripts.integrity` | bool | Emit SRI attributes | stable |
-| `hooks` | table | Build hooks | stable |
-| `hooks.pre_build` | command[] | Hooks before compilation | stable |
-| `hooks.post_build` | command[] | Hooks after compilation | stable |
-| `hooks.timeout` | int (seconds) | Per-hook timeout | stable |
-| `hooks.runtime` | `"auto"`/`"node"`/`"bun"`/`"deno"` | JS/TS hook runtime | stable |
-| `extra` | table | Custom key-value data | stable |
-| `env` | table | Profiles: `[env.<name>]` | stable |
+| Key | Kind | |
+|---|---|---|
+| `schema_version` | whole number | `1` |
+| `title` | text | the site's name |
+| `author` | text | the usual author |
+| `base_url` | address | where the site is |
+| `default_lang` | text | main language |
+| `languages` | texts | all languages |
+| `theme` | text or table | the theme |
+| `theme.name` | text | its name, in the table form |
+| `theme.options` | table | its options |
+| `menu` | table | menus, by name |
+| `menu.<name>[].title` | text | what an entry says |
+| `menu.<name>[].url` | text | where it goes |
+| `menu.<name>[].weight` | whole number | its place |
+| `menu.<name>[].children` | list | entries below it |
+| `lang` | table | settings for one language |
+| `lang.<lang>.title` | text | the site's name in it |
+| `lang.<lang>.menu` | table | its menus |
+| `taxonomies` | table | groupings |
+| `taxonomies.<name>.feed` | yes/no | feeds for each term |
+| `taxonomies.<name>.paginate` | whole number | posts on a page |
+| `taxonomies.<name>.title` | text, or one for each language | the name people see |
+| `taxonomies.<name>.renamed` | table | old term → new term |
+| `build` | table | what is built |
+| `build.minify` | yes/no | smaller HTML and CSS |
+| `build.pdf` | yes/no | PDFs |
+| `build.search` | yes/no | search |
+| `build.og_images` | yes/no | sharing pictures |
+| `build.drafts` | yes/no | publish drafts |
+| `build.future` | yes/no | publish future pages |
+| `build.sitemap` | yes/no | `sitemap.xml` |
+| `build.robots` | yes/no | `robots.txt` |
+| `build.not_found` | yes/no | 404 pages |
+| `build.math` | `"mathml"`, `"svg"` | how formulas are written |
+| `build.related` | table | `by`, `limit` |
+| `build.reading_speed` | whole number, or one for each language | words a minute |
+| `images` | table | pictures |
+| `images.widths` | whole numbers | widths of the copies |
+| `images.avif` | yes/no | AVIF copies |
+| `images.quality` | 1 to 100 | their quality |
+| `feeds` | table | feeds |
+| `feeds.formats` | list | `atom`, `rss`, `json` |
+| `feeds.limit` | whole number | how many posts |
+| `seo` | table | sharing |
+| `seo.image` | text | the usual picture |
+| `seo.twitter` | text | the site's X handle |
+| `scripts` | table | scripts |
+| `scripts.minify` | yes/no | smaller scripts |
+| `scripts.env` | table | values for `import.meta.env` |
+| `scripts.typecheck` | `"auto"`, `"always"`, `"off"` | when type mistakes stop the build |
+| `scripts.budget_kb` | whole number | warn above this size |
+| `scripts.integrity` | yes/no | checksums |
+| `hooks` | table | hooks |
+| `hooks.pre_build` | commands | before the build |
+| `hooks.post_build` | commands | after it |
+| `hooks.timeout` | seconds | for each |
+| `hooks.runtime` | `"auto"`, `"node"`, `"bun"`, `"deno"` | what runs `.ts` and `.js` |
+| `extra` | table | your own values |
+| `env` | table | profiles: `[env.<name>]` |
 
 ## `theme.toml`
 
-Details: [Themes](../themes.md#themetoml).
+[Guide](../theme-authoring.md#themetoml)
 
-| Key | Type | Purpose | Status |
-|---|---|---|---|
-| `schema_version` | int | Schema version (`1`) | stable |
-| `name` | string | Theme name matching directory name | stable |
-| `version` | SemVer | Theme version (`1.2.0`) | stable |
-| `typeset` | SemVer req | Supported Typeset version range | stable |
-| `description`, `license`, `authors`, `homepage` | string | Metadata | stable |
-| `extends` | string | Parent theme name | stable |
-| `languages` | string[] | Supported `i18n/` languages | stable |
-| `npm` | table | Required npm packages and ranges | stable |
-| `options` | table | Option definitions: `[options.<name>]` | stable |
-
-Option definition keys (`[options.<name>]`; details: [Theme options](../themes.md#theme-options)):
-
-| Key | Purpose | Status |
+| Key | Kind | |
 |---|---|---|
-| `type` | `string`, `int`, `float`, `bool`, `color`, `url`, `date`, `datetime`, `enum`, `image`, `list`, `object` | stable |
-| `default`, `required` | Default value; whether required | stable |
-| `min`, `max`, `pattern` | Bounds and regex | stable |
-| `values`, `items`, `fields` | `enum` choices, `list` element schema, `object` fields | stable |
-| `label`, `description` | Human-readable label and description | stable |
-| `deprecated`, `renamed_from` | Deprecation warning and previous option name | stable |
-| `css` | Generated CSS custom property name | stable |
+| `schema_version` | whole number | `1` |
+| `name` | text | the same as the folder |
+| `version` | version | `1.2.0` |
+| `typeset` | versions | what it works with |
+| `description`, `license`, `authors`, `homepage` | text; `authors` is a list | about it |
+| `extends` | text | the theme it builds on |
+| `languages` | texts | languages of `i18n/` |
+| `npm` | table | packages it needs |
+| `options` | table | its options, `[options.<name>]`, see [Schemas](#schemas) |
 
 ## `typeset.lock`
 
-Written by `typeset theme` commands; safe to read, do not edit by hand. Details: [Themes](../themes.md#typesetlock).
+[Guide](../themes.md#typesetlock). Written by `typeset theme`; read it, do not edit it.
 
-| Key | Contents | Status |
-|---|---|---|
-| `version` | Format version (`1`) | stable |
-| `[[theme]]` | One entry per installed theme, sorted by name | stable |
-| `name`, `version` | Theme name and installed version | stable |
-| `source` | Source locator; `typeset:<name>` for built-in themes | stable |
-| `ref`, `commit` | Requested git ref and resolved commit hash | stable |
-| `hash` | File digest (`blake3:…`); hash algorithm details are internal | stable |
+| Key | |
+|---|---|
+| `version` | `1` |
+| `[[theme]]` | one for each installed theme, by name |
+| `name`, `version` | which one |
+| `source` | from where; `typeset:<name>` for an included one |
+| `ref`, `commit` | the tag or branch you asked for, and the commit |
+| `hash` | checksum, `blake3:…` |
 
 ## `_collection.toml`
 
-Details: [Writing Content](../content.md#collections-blogs-news-notes).
+[Guide](../configuration.md#collection-settings-_collectiontoml)
 
-| Key | Type | Purpose | Status |
-|---|---|---|---|
-| `title` | string | Generated listing page title | stable |
-| `sort_by` | `"date"`/`"weight"`/`"title"` | Sort field | stable |
-| `order` | `"asc"`/`"desc"` | Sort direction | stable |
-| `paginate` | int | Pages per listing page | stable |
-| `template` | string | Listing page template | stable |
-| `feed` | bool | Generate collection feeds | stable |
-| `schema` | table | Frontmatter validation schema (below) | stable |
+| Key | Kind | |
+|---|---|---|
+| `title` | text | the list page's title |
+| `sort_by` | `"date"`, `"weight"`, `"title"` | order by |
+| `order` | `"asc"`, `"desc"` | which way |
+| `paginate` | whole number | posts on a page |
+| `template` | text | the list page's template |
+| `feed` | yes/no | feeds |
+| `schema` | table | rules for the fields |
 
 ## `_from_data.toml`
 
-Details: [Writing Content](../content.md#pages-from-data-_from_datatoml).
+[Guide](../data.md#pages-from-data)
 
-| Key | Type | Purpose | Status |
-|---|---|---|---|
-| `data` | string | Data file name (`{lang}` selects per-language files) | stable |
-| `items` | string | Path to list inside the data file | stable |
-| `slug` | string | Field or `{field}` template for URL slug | stable |
-| `lang` | string | Field providing page language | stable |
-| `template` | string | Typst item template (defaults to `_item.typ`) | stable |
-| `draft` | string | Field marking a record as draft | stable |
-| `filter` | table | Required record field values | stable |
-| `fields` | table | Mapping from frontmatter fields to record fields or `{field}` templates | stable |
+| Key | Kind | |
+|---|---|---|
+| `data` | text | the data file; `{lang}` stands for the language |
+| `items` | text | where the list is in it |
+| `slug` | text | the field for the address, or `{field}` in a text |
+| `lang` | text | the field with the language |
+| `template` | text | the page's Typst file; normally `_item.typ` |
+| `draft` | text | the field that marks a draft |
+| `filter` | table | only records with these values |
+| `fields` | table | page field = record field, or `{field}` in a text |
 
 ## Schemas
 
-Used by `[schema]` in `_collection.toml`, `data/<name>.schema.toml`, and `[options]` in `theme.toml`. Details: [Writing Content](../content.md#schemas-validating-fields), [Themes](../themes.md#theme-options).
+[Guide](../data.md#schemas). Used in `_collection.toml`, `data/<name>.schema.toml` and a theme's `[options]`.
 
-| Item | Status |
+| | |
 |---|---|
-| Types: `string`, `int`, `float`, `bool`, `date`, `datetime`, `enum`, `color`, `url`, `image`, `markup`, `list`, `object` | stable |
-| Content-schema-only types: `page`, `ref` | stable |
-| Field keys: `type`, `required`, `default`, `min`, `max`, `pattern`, `values`, `items`, `fields`, `to`, `key`, `label`, `description`, `deprecated`, `renamed_from` | stable |
-| Content-schema-only `strict`; theme-option-only `css` | stable |
-| Exact wording of validation error messages | internal |
+| Kinds | `string`, `int`, `float`, `bool`, `date`, `datetime`, `enum`, `color`, `url`, `image`, `markup`, `list`, `object` |
+| Kinds, not in theme options | `page`, `ref` |
+| Keys | `type`, `required`, `default`, `min`, `max`, `pattern`, `values`, `items`, `fields`, `to`, `key`, `label`, `description`, `deprecated`, `renamed_from` |
+| Only for pages and data | `strict` |
+| Only for theme options | `css` |
 
 ## Frontmatter
 
-Details: [Writing Content](../content.md#frontmatter-fields). Extra fields are allowed and accessible via `page.frontmatter`.
+[Guide](../content.md#about-the-page-frontmatter). Fields of your own are welcome; they are in `page.frontmatter`.
 
-| Field | Type | Purpose | Status |
-|---|---|---|---|
-| `title` | string | Page title | stable |
-| `summary` | string | Short description | stable |
-| `date` | `datetime` | Publication date | stable |
-| `updated` | `datetime` | Update date | stable |
-| `draft` | bool | Draft flag | stable |
-| `noindex` | bool | Exclude from search engines, sitemap, and site search | stable |
-| `weight` | int | Sort weight | stable |
-| `series_order` | int | Order within series | stable |
-| `menu` | string, dict, or list | Menu registrations (`name`, `weight`, `title`, `parent`) | stable |
-| `tags` | string(s) | Tags | stable |
-| `categories` | string(s) | Categories | stable |
-| `aliases` | string(s) | Old URLs redirecting here | stable |
-| `author` | string(s) | Author(s) | stable |
-| `template` | string | Custom template | stable |
-| `slug` | string | Custom URL slug | stable |
-| `lang` | string | Page language | stable |
-| `translation_key` | string | Translation linking key | stable |
-| `image` | string | Share card image | stable |
-| `canonical` | string | Canonical URL | stable |
-| `pdf` | bool | Generate page PDF | stable |
-| `scripts` | string(s) | Page-only TypeScript scripts | stable |
-| `islands_load` | string | Default `load` strategy for `island()` calls on this page | stable |
-| Configured taxonomy names (`series`, …) | string(s) | Taxonomy terms | stable |
+| Field | Kind | |
+|---|---|---|
+| `title` | text | |
+| `summary` | text | one sentence about it |
+| `date` | `datetime` | published on |
+| `updated` | `datetime` | last changed |
+| `draft` | yes/no | not published |
+| `noindex` | yes/no | not found by search |
+| `weight` | whole number | place in a collection |
+| `series_order` | whole number | place in a series |
+| `menu` | text, table or list | menus it joins: `name`, `weight`, `title`, `parent` |
+| `tags` | text or list | |
+| `categories` | text or list | |
+| `aliases` | text or list | old addresses |
+| `author` | text or list | |
+| `template` | text | another template |
+| `slug` | text | last part of the address |
+| `lang` | text | language |
+| `translation_key` | text | ties translations together |
+| `image` | text | sharing picture |
+| `canonical` | text | the original's address, if this is a copy |
+| `pdf` | yes/no | has a PDF |
+| `scripts` | text or list | scripts of this page |
+| `islands_load` | text | when its [interactive parts](../islands.md#when-it-loads) load |
+
+Every grouping in `[taxonomies]` is a field too: `series`, for example.
 
 ## `@typeset/web`
 
-`#import "@typeset/web:0.1.0": …`. Details: [Writing Content](../content.md#typesetweb-accessing-site-data-from-pages).
+[Guide](../web-package.md). `#import "@typeset/web:0.1.0": …`
 
-| Export | Kind | Purpose | Status |
-|---|---|---|---|
-| `site` | dict | Site metadata from `site.toml`; `site.theme` holds name, version, and options | stable |
-| `page` | function | Current page metadata: `page()` | stable |
-| `pages` | function | Query pages: `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` | stable |
-| `group-by` | function | Group pages by year, month, taxonomy, field, or closure: `name`, `date`, `url`, `pages` | stable |
-| `menu` | function | Menu items: `menu("main")`, `lang`; each item has `title`, `url`, `children`, `current`, `active` | stable |
-| `collection` | function | Sorted pages of a collection | stable |
-| `terms` | function | Terms of a taxonomy | stable |
-| `page-link` | function | Cross-page link by source path | stable |
-| `class` | function | Classed wrapper (`<div>` or `<span>`) | stable |
-| `raw-html` | function | Unsanitized raw HTML | stable |
-| `as-svg` | function | Render content as SVG | stable |
-| `script` | function | Attach TypeScript script to page | stable |
-| `data` | function | Pass JSON payload to page scripts | stable |
-| `data-file` | function | Read a data file from `data/` | stable |
-| `item` | function | Current record inside `_item.typ` | stable |
-| `island` | function | Interactive island (`props`, `load`, `margin`, `timeout`, `inline`, `id`, `class`, `tag`) | stable |
-| `pdf-template` | function | Built-in PDF layout (for `pdf.typ`) | stable |
-| Names starting with `_` | | Internal helpers | internal |
+| Name | |
+|---|---|
+| `site` | settings of the site, and `site.theme` |
+| `page` | `page()`: this page |
+| `pages` | `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` |
+| `group-by` | groups with `name`, `date`, `url`, `pages` |
+| `menu` | `menu("main", lang)`: `title`, `url`, `children`, `current`, `active` |
+| `collection` | one collection, in order |
+| `terms` | the terms of a grouping |
+| `page-link` | a link by file |
+| `class` | a `<div>` or `<span>` with a class |
+| `raw-html` | HTML, unchecked |
+| `as-svg` | content as a drawing |
+| `script` | loads a script |
+| `data` | gives it values |
+| `data-file` | reads a data file |
+| `item` | the record, in `_item.typ` |
+| `island` | an interactive part: `props`, `load`, `margin`, `timeout`, `inline`, `id`, `class`, `tag` |
+| `pdf-template` | the built-in PDF layout |
 
-### Theme Typst Helpers
-
-| Package | Provides | Status |
-|---|---|---|
-| `@typeset/theme:0.1.0` | Active theme's `typst/lib.typ` (or nearest ancestor theme providing one) | stable |
-| `@typeset/theme-<theme>:0.1.0` | Specific theme's `typst/lib.typ` within the active theme chain | stable |
+A theme's helpers: `@typeset/theme:0.1.0` for the one in use, `@typeset/theme-<name>:0.1.0` for one of those it builds on.
 
 ## Templates
 
-Details: [Templates and Themes](../templates.md), extension rules: [Extending Templates](../templates.md#extending-templates).
+[Guide](../templates.md)
 
-### Variables
+**Names a template knows:** `site`, `theme`, `page`, `pages`, `lang`, `home`, `collections`, `sections`, `taxonomies`, `feeds`, `collection`, `paginator`, `taxonomy`, `term`, `data`, `search` (empty if search is off). [What is in them](../templates.md#what-a-template-knows) is stable as well, `page.related`, `page.series`, `page.previous`, `page.next` and `page.backlinks` included.
 
-| Name | Contents | Status |
-|---|---|---|
-| `site` | Site metadata localized for the page's language | stable |
-| `theme` | Theme `name`, `version`, `options`, and generated `css` URL | stable |
-| `page` | Page metadata, HTML, TOC, SEO, and relationships (`related`, `series`, `previous`, `next`, `backlinks`) | stable |
-| `pages` | All pages; callable for queries: `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` | stable |
-| `lang` | Current language | stable |
-| `home` | Current language's home URL | stable |
-| `collections` | Collections in the current language | stable |
-| `sections` | Collection tree in the current language: `name`, `title`, `url`, `pages`, `sections` | stable |
-| `taxonomies` | Taxonomies and terms | stable |
-| `feeds` | Feeds relevant to this page | stable |
-| `collection` | Collection object on listing pages | stable |
-| `paginator` | Pagination info on paginated listings | stable |
-| `taxonomy`, `term` | Taxonomy and term objects on taxonomy pages | stable |
-| `data` | Data files from `data/` by name (`data.team`, `data.org.units`) | stable |
-| `search` | Search asset prefix; empty when search is disabled | stable |
-| Variables starting with `__` | Internal plumbing for built-in partials; referencing them emits a warning | internal |
-
-### Functions and Filters
-
-| Name | Purpose | Status |
-|---|---|---|
-| `url(path, absolute=false)` | Site-relative or absolute URL | stable |
-| `asset(path)` | Fingerprinted URL for an asset in `assets/` | stable |
-| `script(path)` | Script and modulepreload tags | stable |
-| `island(path, props={}, load="load", margin, timeout, id, class, tag, body)` | Interactive island (mirrors `@typeset/web` `island`) | stable |
-| `t(key)` | Localized interface string | stable |
-| `date(format)` filter | Date formatter | stable |
-| `group_by(key)` filter | Group pages (mirrors `@typeset/web` `group-by`) | stable |
-| minijinja built-in filters and functions | `length`, `items`, `default`, … | stable (per minijinja) |
-
-### Built-in Templates and Partials
-
-| Name | Purpose | Status |
-|---|---|---|
-| `base.html`, `page.html`, `collection.html`, `taxonomy.html`, `term.html`, `404.html` | Built-in templates overridable by site or theme | stable (names & blocks); markup internal |
-| `typeset/head.html` | SEO metadata for `<head>` | stable (name); markup internal |
-| `typeset/search.html` | Search widget | stable (name); markup internal |
-| `@theme/<name>` | Active theme chain's template | stable |
-| `@theme:<theme>/<name>` | Named ancestor theme's own template | stable |
-| `@typeset/<name>` | Built-in template or partial (`@typeset/typeset/head.html`) | stable |
-| Blocks of `base.html`: `head`, `main` | Extension points | stable |
-| Template names starting with `@` | Reserved by `typeset` | stable |
-
-### Built-in Interface String Keys
-
-| Key | Status |
+| Function | |
 |---|---|
-| `not_found.title`, `not_found.text`, `not_found.home` | stable |
-| `pdf.link` | stable |
-| `months.long`, `months.short` | stable |
+| `url(path, absolute=false)` | an address |
+| `asset(path)` | the address of a file in `assets/` |
+| `script(path)` | a script |
+| `island(path, props={}, load="load", margin, timeout, id, class, tag, body)` | an interactive part |
+| `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` | some pages |
+| `t(key)` | an interface word |
+| `… \| date(format)` | a date, written out |
+| `… \| group_by(key)` | pages in groups |
+
+Everything minijinja brings (`length`, `items`, `default`, …) works too.
+
+| File | |
+|---|---|
+| `base.html`, `page.html`, `collection.html`, `taxonomy.html`, `term.html`, `404.html` | Typeset's templates. `base.html` has the blocks `head` and `main` |
+| `typeset/head.html` | what belongs in `<head>` |
+| `typeset/search.html` | the search box |
+| `@theme/<name>` | the theme's file |
+| `@theme:<theme>/<name>` | that of one theme below it |
+| `@typeset/<name>` | Typeset's file |
+
+Names that begin with `@` are reserved.
+
+**Built-in words:** `not_found.title`, `not_found.text`, `not_found.home`, `pdf.link`, `months.long`, `months.short`.
+
+## Scripts
+
+[Scripts](../scripts.md), [interactive parts](../islands.md)
+
+| Module | |
+|---|---|
+| `"typeset"` | `data`, `theme`, `hydrate`, `channel`; types `Island`, `IslandContext`, `Channel`, `PageData`, `Collections`, `CollectionPage` |
+| `"typeset/data/<name>"` | a data file, with types |
+| `"typeset/islands/preact"`, `react`, `solid`, `vue`, `svelte` | `mount(component, mapProps?)` |
+| `"typeset/islands/element"` | `mount(tag, mapProps?)`, `define(tag, init)` |
+
+`.vue` and `.svelte` files in `assets/` are interactive parts, unless their name begins with `_`. For your CSS: `data-island`, `data-island-ready`, `data-island-error`.
 
 ## Output
 
-| Item | Status |
+- The addresses of pages, feeds, the site map and PDFs.
+- [Class names](../templates.md#class-names): `math`, `frame`, `footnotes`, `hl-*`, …
+- The format of `_redirects.caddy`.
+
+## Not part of the promise
+
+These may change any day. Do not build on them.
+
+| | |
 |---|---|
-| Page URLs (`/posts/first/`), feed, sitemap, and PDF output paths | stable |
-| [HTML class names](../templates.md#html-class-names) (`math`, `frame`, `footnotes`, `hl-*`, …) | stable |
-| `_redirects.caddy` format | stable |
-| Content-hashed filenames under `/assets/` | internal (always use `asset()`) |
-| `/assets/typeset/` (math font), `data-typeset-script`, `typeset-data-<name>` | internal |
-| `"typeset"` JS module: `data`, `theme`, `hydrate`, `channel`; types `Island`, `IslandContext`, `Channel`, `PageData`, `Collections`, `CollectionPage` | stable |
-| `"typeset/data/<name>"` JS modules: default export typed from schema or data | stable |
-| `"typeset/islands/preact"`, `react`, `solid`, `vue`, `svelte`: `mount(component, mapProps?)`; `"typeset/islands/element"`: `mount(tag, mapProps?)`, `define(tag, init)` | stable |
-| `.vue` and `.svelte` files under `assets/` (not starting with `_`): island modules | stable |
-| Island attributes `data-island`, `data-island-ready`, `data-island-error` (for CSS selectors) | stable (names); value of `data-island` is internal |
-| `data-load`, `data-margin`, `data-timeout`, `data-props`, `typeset-props-…` | internal |
+| Wording of messages | read the exit code or `--format json` instead |
+| `.typeset/` | except the one file named under [Hooks](#hooks) |
+| File names under `/assets/` | use `asset()` |
+| `/assets/typeset/`, `data-typeset-script`, `typeset-data-<name>` | |
+| The value of `data-island`; `data-load`, `data-margin`, `data-timeout`, `data-props`, `typeset-props-…` | |
+| HTML inside Typeset's own templates | build on their blocks, or wrap them |
+| Template variables that begin with `__`, names in `@typeset/web` that begin with `_` | |
+| The panel's screens and its `/api/v1/` | |
+
+---
+
+[← Commands](../commands.md) · [The guide](../README.md) · next: [What will not break →](../compatibility.md)

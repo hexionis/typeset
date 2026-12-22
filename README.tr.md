@@ -66,20 +66,21 @@ Typeset blog, belge sitesi, proje tanıtımı ve ders notları için uygundur. �
 | Ne yapmak istiyorsun? | Oku |
 |---|---|
 | ilk sitemi kurmak | [Başlarken](docs/tr/getting-started.md) |
-| sayfa, blog, etiket, birden çok dil | [İçerik yazmak](docs/tr/content.md) |
+| sayfa, blog, etiket, birden çok dil | [İçerik yazmak](docs/tr/content.md), [Koleksiyonlar](docs/tr/collections.md) |
+| liste ve tablo tutmak, onlardan sayfa yapmak | [Veri](docs/tr/data.md) |
 | bir ayarı değiştirmek | [Yapılandırma](docs/tr/configuration.md) |
 | siteyi tarayıcıdan yönetmek | [Yönetim paneli](docs/tr/admin.md), [sunucuda](docs/tr/admin-server.md) |
-| görünümü değiştirmek | [Temalar](docs/tr/themes.md), [Şablonlar](docs/tr/templates.md) |
-| betik ya da etkileşimli parça eklemek | [TypeScript betikleri](docs/tr/scripts.md), [Etkileşimli parçalar](docs/tr/islands.md) |
+| görünümü değiştirmek | [Temalar](docs/tr/themes.md), [Şablonlar](docs/tr/templates.md), [tema yazmak](docs/tr/theme-authoring.md) |
+| betik ya da etkileşimli parça eklemek | [Betikler](docs/tr/scripts.md), [Etkileşimli parçalar](docs/tr/islands.md) |
 | derlemede kendi programımı çalıştırmak | [Typeset'i genişletmek](docs/tr/extending.md) |
 | siteyi internete açmak | [Yayına almak](docs/tr/deploy.md) |
 | bir komuta bakmak | [Komutlar](docs/tr/commands.md) |
-| neyin değişmeyeceğini bilmek | [Açık yüzey](docs/tr/reference/surface.md), [Uyumluluk](docs/tr/compatibility.md) |
+| neyin değişmeyeceğini bilmek | [Açık yüzey](docs/tr/reference/surface.md), [Neler bozulmaz?](docs/tr/compatibility.md) |
 
 İnceleyebileceğin iki site: [`examples/showcase/`](examples/showcase/) her özelliği kullanır, [`examples/docs/`](examples/docs/) iki dilli bir belge sitesidir.
 
 ## Proje
 
-[Değişiklikler](CHANGELOG.md) · [Yol haritası](PLAN.md) · [Mimari](docs/ARCHITECTURE.md) · [Katkı](CONTRIBUTING.md) · [Güvenlik](SECURITY.md)
+[Değişiklikler](CHANGELOG.tr.md) · [Nasıl çalışır?](docs/tr/how-it-works.md) · [Katkı](CONTRIBUTING.tr.md) · [Güvenlik](SECURITY.tr.md) · [Yol haritası](PLAN.md)
 
 Typeset ücretsizdir; [MIT](LICENSE-MIT) ya da [Apache-2.0](LICENSE-APACHE) lisansından dilediğini seç. Onunla yapılan siteler tamamen sahiplerinindir. İçindeki yazılımların lisansları [`licenses/`](licenses/) klasöründedir.

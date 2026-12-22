@@ -72,7 +72,9 @@ Başlıklar `=` ile başlar. Bu *kalın*, bu _eğik_.
 | `template` | metin | `page.html` yerine başka bir şablon, örneğin `"genis.html"` |
 | `pdf` | `true` / `false` | sayfanın [PDF'i](templates.md#pdf-sürümleri-pdftyp) olsun mu; yazılmazsa `[build] pdf` belirler |
 | `noindex` | `true` / `false` | sayfayı arama motorlarından, site haritasından ve site içi aramadan çıkarır |
+| `canonical` | metin | bu sayfa ilk kez başka yerde yayımlandıysa aslının adresi |
 | `lang`, `translation_key` | metin | [diller](#birden-çok-dil) |
+| `islands_load` | metin | sayfadaki [etkileşimli parçaların](islands.md#ne-zaman-yüklenir) ne zaman yükleneceği |
 | `scripts` | metin ya da liste | yalnızca bu sayfanın [betikleri](scripts.md): `"js/grafik.ts"` |
 
 - **Tarihler** Typst'inkidir: `datetime(year: 2026, month: 12, day: 1)`; istersen `hour: 9, minute: 30, second: 0` ekle. Saatler UTC'dir.

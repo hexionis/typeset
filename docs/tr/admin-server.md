@@ -1,75 +1,80 @@
 [English](../admin-server.md) · **Türkçe**
 
-# Paneli sunucuda kullanmak
+# Sunucuda panel
 
-*[English →](../admin-server.md)*
+Trende telefonundan yaz. Sunucudaki [yönetim panelinin](admin.md) kendi adresi olur ve parolanı sorar.
 
-[Yönetim paneli](admin.md) normalde yalnızca kendi bilgisayarınızda açılır. Bir sunucuya kurarsanız sitenizi telefondan ya da başka bir bilgisayardan da yönetirsiniz: tarayıcıda adresini açar, parolanızla girersiniz.
+Sitenin deposunun bir kopyasını tutar. Sen o kopyayı değiştirirsin; **Yayımla** değişiklikleri depoya gönderir, siten her zamanki yolla yayına girer.
 
-Sunucuda sitenin deposunun bir kopyası durur. Panel onu değiştirir; **Yayımla** değişiklikleri depoya gönderir ve siteniz her zamanki yoldan yayına çıkar.
+**Bu sayfada:** [Gerekenler](#gerekenler) · [Coolify'da kur](#coolifyda-kur) · [Giriş](#giriş) · [Neler kapalı?](#neler-kapalı) · [Güvenlik](#güvenlik) · [Docker olmadan](#docker-olmadan) · [Bir şey ters giderse](#bir-şey-ters-giderse)
 
-## Ne gerekir?
+## Gerekenler
 
-- Docker çalıştıran bir sunucu (aşağıda Coolify ile anlatılır).
-- Sitenin bir git deposu (GitHub gibi).
-- Aynı alan adının iki alt adı: biri panel (`panel.ornek.com`), biri önizleme (`onizleme.ornek.com`) için. İkisi de HTTPS ile açılmalı.
-- Telefonunuzda tek kullanımlık kod gösteren bir uygulama: Aegis, 2FAS, Google Authenticator ya da parola yöneticiniz.
+- Docker'ı olan bir sunucu; aşağıdaki adımlar Coolify için,
+- bir git deposunda siten, örneğin GitHub'da,
+- tek alan adı altında, ikisi de HTTPS'li iki adres: panel için `panel.ornek.com`, önizleme için `onizleme.ornek.com`,
+- telefonunda tek kullanımlık kod gösteren bir uygulama: Aegis, 2FAS, Google Authenticator ya da parola yöneticin.
 
-## Coolify'da kurmak
+## Coolify'da kur
 
-1. **Yeni kaynak açın:** projede **New Resource → Docker Compose Empty**. İçine [deploy/admin/compose.yaml](../../deploy/admin/compose.yaml) dosyasını yapıştırın.
-2. **Değişkenleri doldurun** (**Environment Variables**):
+**1. Ekle.** Projende: **New Resource → Docker Compose Empty**. [`deploy/admin/compose.yaml`](../../deploy/admin/compose.yaml)'ı yapıştır.
 
-   | Değişken | Örnek |
-   |---|---|
-   | `SITE_REPOSITORY` | `git@github.com:adiniz/siteniz.git` |
-   | `PANEL_ADDRESS` | `https://panel.ornek.com` |
-   | `PREVIEW_ADDRESS` | `https://onizleme.ornek.com` |
-   | `GIT_NAME`, `GIT_EMAIL` | Panelden yapılan yayımlarda görünecek ad ve e-posta |
+**2. Doldur:** **Environment Variables**
 
-   Site deponun bir alt klasöründeyse `SITE_FOLDER` değişkenini compose dosyasına ekleyin.
-3. **Alan adlarını verin** (**Domains**, `panel` servisi): `https://panel.ornek.com:1112` ve `https://onizleme.ornek.com:1111`. Sondaki sayı konteynerin portudur, adreste görünmez. Cloudflare Tunnel kullanıyorsanız ikisini de `http://` ile yazın ([nedeni](deploy.md#coolify)); 2. adımdaki adresler yine `https://` kalır.
-4. **Başlatın ve kayda bakın** (**Logs**). İlk açılışta panel kendine bir anahtar üretir ve `ssh-ed25519 …` diye başlayan satırı yazar. Onu GitHub'da deponun **Settings → Deploy keys → Add deploy key** sayfasına ekleyin; **Allow write access** işaretli olsun. Panel yarım dakikada bir yeniden dener ve siteyi kendisi alır.
-5. **Parolanızı belirleyin** (**Terminal**):
+| | Örneğin |
+|---|---|
+| `SITE_REPOSITORY` | `git@github.com:sen/siten.git` |
+| `PANEL_ADDRESS` | `https://panel.ornek.com` |
+| `PREVIEW_ADDRESS` | `https://onizleme.ornek.com` |
+| `GIT_NAME`, `GIT_EMAIL` | değişikliklerin kimden geldiği. Herkese açık bir depoda bunu herkes okuyabilir |
 
-   ```sh
-   typeset-admin password
-   ```
+Site deponun bir klasöründeyse compose dosyasına `SITE_FOLDER` ekle.
 
-   En az 12 karakterlik bir parola yazın, çıkan kareyi telefonunuzdaki uygulamayla okutun ve gösterdiği 6 rakamı girin.
-6. `https://panel.ornek.com` adresini açın ve girin.
+**3. Alan adlarını ver:** `panel` hizmetinin **Domains** alanına `https://panel.ornek.com:1112` ve `https://onizleme.ornek.com:1111`. Sayılar konteynerdeki hangi kapı olduğunu söyler, kimse onları yazmaz. Cloudflare tüneli arkasında burada ikisini de `http://` ile yaz ([neden](deploy.md#coolifyda)), 2. adımdakiler `https://` kalsın.
 
-Yayımladığınız sitenin kendiliğinden güncellenmesi, sitenin kendi Coolify kaynağındaki webhook'a bağlıdır ([Yayına almak](deploy.md#coolify)).
+**4. Başlat ve depoya girmesine izin ver.** Günlükte (**Logs**) `ssh-ed25519 …` ile başlayan bir satır çıkar. GitHub'da, sitenin deposunda: **Settings → Deploy keys → Add deploy key**. Satırı yapıştır ve **Allow write access**'i işaretle. Panel yarım dakika içinde siteyi alır.
 
-## Giriş ve oturumlar
+**5. Parolanı belirle,** **Terminal**'de:
 
-- Parola ve kod birlikte sorulur. Bir kod bir kez kullanılır.
-- Üç yanlış denemeden sonra bekleme her seferinde iki katına çıkar (en çok 15 dakika). Bekleme bütün yabancı tarayıcılar için ortaktır; daha önce girdiğiniz bir tarayıcı bundan etkilenmez.
-- Üç gün kullanılmayan oturum kapanır; her oturum en çok 14 gün sürer.
-- **Ayarlar → Oturumlar**'da açık oturumlar, kapatma düğmeleri ve son olanlar vardır: girişler, yanlış denemeler, yazılan ve silinen dosyalar, yayımlar.
-- Oturum siz yazarken biterse yazdıklarınız sayfada durur: yukarıda çıkan bağlantıdan yeniden girin ve sekmeye dönün.
+```sh
+typeset-admin password
+```
 
-**Parolayı ya da telefonu kaybettiyseniz** 5. adımdaki komutu yeniden çalıştırın. Yeni parola eskisinin yerine geçer, açık oturumların hepsi kapanır.
+En az 12 karakter. Çıkan kareyi telefonundaki uygulamayla okut, gösterdiği altı rakamı yaz.
 
-## Sunucuda kapalı olanlar
+**6.** `https://panel.ornek.com` adresini **aç** ve gir.
 
-Çalınan bir oturum sunucuda program çalıştıramasın diye panel orada şunları yapmaz:
+Yayındaki sitenin kendiliğinden güncellenmesi, sitenin kendi Coolify kaynağının ve webhook'unun işidir: [Yayına almak](deploy.md#coolifyda).
 
-- Kancaları (`[hooks]`) çalıştırmaz ve değiştirmez. Siteniz içeriğini bir kancayla üretiyorsa önizlemede eksik görünür.
-- npm paketi eklemez, tema kurmaz ve güncellemez.
-- `package.json`, `Dockerfile` gibi dosyalara ve betik klasörlerine yazmaz; yalnızca `content/`, `data/`, `assets/`, `static/`, `i18n/`, `templates/`, `themes/` ve `site.toml` değişir.
-- Yayımdan sonra haber verilecek adresi değiştirmez; gerekiyorsa `TYPESET_DEPLOY_HOOK` değişkeniyle verin.
+## Giriş
 
-Bunları kendi bilgisayarınızda yapıp yayımlayın. Riski kabul ediyorsanız compose dosyasına `command: --allow-programs` ekleyerek hepsini açabilirsiniz.
+- Parola ve kod birlikte sorulur. Her kod bir kez geçer.
+- Üç yanlış denemeden sonra beklersin; her seferinde iki katı, en çok 15 dakika. Daha önce girdiğin bir tarayıcı, yabancıların yanlışları yüzünden beklemez.
+- Kullanmadan üç gün, en fazla 14 gün oturumun açık kalır.
+- **Ayarlar → Oturumlar** nerelerde açık olduğunu gösterir, kapatmanı sağlar ve olanları sıralar: girişler, yanlış denemeler, dosyalar, yayımlar.
+- Sen yazarken biterse metnin sayfada kalır. Üstteki bağlantıdan gir ve sekmeye dön.
+
+**Parolayı ya da telefonu mu kaybettin?** 5. adımı yinele. Eski parola ve bütün oturumlar o zaman gider.
+
+## Neler kapalı?
+
+Oturumunu çalan biri sunucunda program çalıştıramamalı. Bu yüzden panel burada
+
+- kancaları çalıştırmaz ve değiştirmez. İçeriğin bir kancadan geliyorsa önizleme eksik görünür,
+- npm paketi eklemez, tema kurmaz ve güncellemez,
+- `content/`, `data/`, `assets/`, `static/`, `i18n/`, `templates/`, `themes/` ve `site.toml` dışında bir şeye, bir de betik klasörlerine dokunmaz,
+- yayımların haber verildiği adresi değiştirmez. Onun yerine `TYPESET_DEPLOY_HOOK` ver.
+
+Bunları bilgisayarında yap ve yayımla. Riski kabul ediyorsan compose dosyasındaki `command: --allow-programs` hepsini açar.
 
 ## Güvenlik
 
-- **Giriş yapmadan hiçbir şey görünmez:** ne site adı ne taslaklar. Önizleme adresi de aynı oturumu ister ve arama motorlarına kapalıdır.
-- **Yalnızca HTTPS:** çerezler başka türlü gönderilmez, `http://` ile gelen istek reddedilir.
-- **Parola saklanmaz:** yalnızca özeti (argon2id) durur. Kodun anahtarı ve oturumlar `/data/state` içinde, yalnızca panelin okuyabildiği dosyalardadır ve sitenin klasöründe değildir; sayfalar ve betikler onlara ulaşamaz.
-- **Sitenin klasörüne gizli bilgi koymayın** (`.env` gibi): panele giren biri klasördeki dosyaları bir sayfada gösterebilir.
-- `/data` klasörünü yedekliyorsanız yedeği de gizli tutun: deponuza yazabilen anahtar oradadır.
-- Giriş, oturum ve erişim bölümleri OWASP ASVS 5.0'a göre gözden geçirildi. Bilinen eksikler: parola, sızmış parolalar listesinde aranmaz; yanlış denemeler size bildirilmez, yalnızca kayda yazılır; geçiş anahtarı (passkey) yoktur.
+- **Giriş yapmadan hiçbir şey görünmez,** sitenin adı bile. Önizleme de sorar, arama motorları içeri alınmaz.
+- **Yalnızca HTTPS.** Gerisi reddedilir.
+- **Parolan saklanmaz,** yalnızca geri çevrilemeyen bir değer saklanır (argon2id). O, kodların anahtarı ve oturumlar `/data/state`'tedir; sayfaların ve betiklerin oraya ulaşamaz.
+- **Gizli şeyleri sitenin klasörüne koyma.** Paneldeki biri oradaki her dosyayı bir sayfada gösterebilir.
+- **`/data` yedekleri de gizlidir.** İçinde deponun anahtarı var.
+- Giriş, OWASP ASVS 5.0'a göre gözden geçirildi. Hâlâ eksik olanlar: parolan çalınmış parola listeleriyle karşılaştırılmaz, yanlış denemeler yazılır ama sana haber verilmez, passkey yoktur.
 
 ## Docker olmadan
 
@@ -78,7 +83,7 @@ typeset admin password --root /srv/site
 typeset admin --root /srv/site --address https://panel.ornek.com --site-address https://onizleme.ornek.com
 ```
 
-Panel `127.0.0.1:1112`'yi, önizleme `127.0.0.1:1111`'i dinler; önlerine HTTPS'i sağlayan bir vekil sunucu koyun. Caddy için yeterli olan:
+Önüne HTTPS'li bir vekil sunucu koy. Caddy için:
 
 ```text
 panel.ornek.com {
@@ -89,14 +94,18 @@ onizleme.ornek.com {
 }
 ```
 
-Parola komutunu paneli çalıştıran kullanıcıyla çalıştırın: giriş bilgileri o kullanıcının `~/.local/state/typeset/admin/` klasöründedir.
+İki komutu da aynı kullanıcıyla çalıştır. Giriş bilgileri o kullanıcının `~/.local/state/typeset/admin/` klasöründedir.
 
-## Sorun giderme
+## Bir şey ters giderse
 
-| Görünen | Ne yapmalı |
+| Gördüğün | Yap |
 |---|---|
-| "Bu panelin parolası henüz yok" | 5. adımdaki komutu çalıştırın. |
-| "Bu adres yalnızca HTTPS ile açılır" | `https://` ile açın. Yine çıkıyorsa vekil sunucu isteği `X-Forwarded-Proto: http` ile iletiyordur. |
-| `this is not the panel's address` | `PANEL_ADDRESS` tarayıcıdaki adresle aynı değil ya da iki alan adının portları karışmış. |
-| Kod hep yanlış | Telefonun ya da sunucunun saati yanlıştır; bir dakikalık fark yeter. |
-| Önizleme boş | İki adres aynı alan adının alt adları değilse tarayıcı önizlemenin çerezini engeller. |
+| "Bu panelin parolası henüz yok" | 5. adım |
+| "Bu adres yalnızca HTTPS ile açılır" | `https://` kullan. Zaten öyleyse vekil sunucu `X-Forwarded-Proto: http` iletiyordur |
+| `this is not the panel's address` | `PANEL_ADDRESS` tarayıcının gösterdiği değil ya da 3. adımdaki portlar karışmış |
+| kod hep yanlış | Telefonun ya da sunucunun saati şaşmış. Bir dakika yeter |
+| önizleme boş | İki adres de tek alan adının altında olmalı, yoksa tarayıcı girişi önizlemeye vermez |
+
+---
+
+[← Yönetim paneli](admin.md) · [Kılavuz](README.md) · sonraki: [Komutlar →](commands.md)

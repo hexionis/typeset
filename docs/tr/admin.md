@@ -2,117 +2,124 @@
 
 # Yönetim paneli
 
-*[English →](../admin.md)*
+Dosyaların yerine düğmeler. Panel siteni tarayıcıdan yönetir: canlı önizlemeyle yaz, görselleri bırak, menüleri ve ayarları değiştir, yayımla.
 
-Panel, sitenizi tarayıcıdan yönetmenizi sağlar: yazıları canlı önizlemeyle yazar, görsel ekler, menüleri ve ayarları değiştirir, siteyi yayımlarsınız. Hepsi terminalde yaptığınız işlerin aynısıdır: panel sitenin dosyalarını (`.typ`, `site.toml`, `data/`) değiştirir, kendi veritabanı yoktur. Bir gün panelden, ertesi gün kendi düzenleyicinizden çalışabilirsiniz.
+Veritabanı yoktur. Orada yaptığın her şey sitenin kendi dosyalarına yazılır; bugün paneli, yarın sevdiğin düzenleyiciyi kullanabilirsin.
 
 ![Panelin düzenleyicisi: solda yazı, sağda canlı önizleme](../images/admin-editor.png)
 
-## Açmak
+**Bu sayfada:** [Aç](#aç) · [Ekranlar](#ekranlar) · [Yazı yaz](#yazı-yaz) · [Yayımla](#yayımla) · [Geri al](#geri-al) · [Kısayollar](#kısayollar) · [Nasıl korunur?](#nasıl-korunur) · [Bir şey ters giderse](#bir-şey-ters-giderse)
+
+## Aç
 
 ```sh
 cd sitem
 typeset admin
 ```
 
-Panel tarayıcıda açılır. Açılmazsa terminalde yazan bağlantıya (`http://127.0.0.1:1112/?key=…`) tıklayın. Terminal açık kaldıkça panel çalışır; durdurmak için `Ctrl+C`.
+Tarayıcı açılır. Açılmazsa terminaldeki bağlantıyı kullan; `http://127.0.0.1:1112/?key=…` gibi görünür. Çalışırken terminali açık bırak, bitince `Ctrl+C`'ye bas.
 
-- Bağlantıdaki anahtar panelin kilididir ve her açılışta değişir. "Panel kilitli" yazısını görürseniz terminaldeki yeni bağlantıyı açın.
-- Site aynı anda <http://127.0.0.1:1111> adresinde çalışır; ayrıca `typeset dev` gerekmez.
-- Taslaklar ve ileri tarihli yazılar burada görünür, yayımlanan sitede görünmez.
-- Dil (Türkçe, İngilizce) ve açık/koyu görünüm alttaki şeritten değişir.
+- Bağlantıdaki anahtar her seferinde yenidir. "Panel kilitli" yazıyorsa en yeni bağlantıyı kullan.
+- Siten bu sırada <http://127.0.0.1:1111> adresindedir. `typeset dev` gerekmez.
+- Taslakları ve ileri tarihli yazıları burada görürsün. Okurların görmez.
+- Dil ve açık/koyu görünüm pencerenin altındadır.
 
-Seçenekler: [Komutlar](commands.md#typeset-admin).
+Seçenekler: [`typeset admin`](commands.md#typeset-admin). Telefonundan kullanmak için: [sunucuda panel](admin-server.md).
 
 ## Ekranlar
 
-| Ekran | Ne yapılır |
+| | Orada ne yaparsın? |
 |---|---|
-| **Pano** | Sitenin durumu: bekleyen değişiklikler, bütün sayfalar, düzeltilecekler. Çoğu sorun yanındaki düğmeyle düzelir |
-| **İçerik** | Yazıları aramak, süzmek, taşımak, çevirmek, takvimde tarihini değiştirmek; silinenler çöp kutusunda |
-| **Medya** | Görsel yüklemek, alt metin yazmak, nerede kullanıldığını görmek |
-| **Veri** | `data/` dosyaları tabloda; şeması varsa hatalar yazarken görünür |
-| **Etiketler** | Ad değiştirmek, birleştirmek, silmek; yazılar birlikte güncellenir |
-| **Menüler** | Her dilin menüsünü sürükleyerek sıralamak |
-| **Görünüm** | Tema seçmek, renk ve yazı tipini canlı önizlemeyle değiştirmek |
-| **Ayarlar** | `site.toml` form ya da metin olarak; npm paketleri ve kancalar |
-| **Yayımla** | Değişiklikleri seçip siteye göndermek; derleme raporu ve denetim |
+| **Pano** | Durumu görürsün: yayımlanmayı bekleyenler ve düzeltilmesi gerekenler; çoğunda düzelten bir düğme vardır |
+| **İçerik** | Yazıları bulur, taşır, çevirir, tarih verirsin. Silinenler çöp kutusundadır |
+| **Medya** | Görsel ekler, anlatır, nerede kullanıldıklarını görürsün |
+| **Veri** | `data/` içindeki tabloları düzenlersin. [Şema](data.md#şemalar) varsa yanlışlar yazarken görünür |
+| **Etiketler** | Etiketlerin adını değiştirir, birleştirir, silersin; yazılar da değişir |
+| **Menüler** | Her dilin menüsünü sürükleyerek sıralarsın |
+| **Görünüm** | Tema seçer, siten yanındayken renkleri ve yazı tiplerini denersin |
+| **Ayarlar** | `site.toml`, form ya da metin olarak; npm paketleri ve kancalar |
+| **Yayımla** | Neyin çıkacağını seçer ve gönderirsin. Derleme raporu ve denetim de burada |
 
-## Bir yazıyı yazmak
+## Yazı yaz
 
-1. **Yeni yazı**ya basın (ya da `N`), adını ve yerini seçin. Yazı taslak olarak açılır.
-2. Solda yazın, sağda sayfanın sitedeki hâlini görün. Kaydetmeniz gerekmez, önizleme yazdıkça değişir.
-3. Başlık, tarih, etiket ve kapak **Bilgiler** formundadır; metnin geri kalanına dokunmaz.
-4. Görsel, bağlantı, tablo, formül, kod ve dipnot düğmelerle eklenir. Görseli yazının içine sürükleyebilir ya da yapıştırabilirsiniz.
-5. Hata satırın altında yazar. Çözümü biliniyorsa düzelten bir düğmesi vardır (`Ctrl .`).
+1. **Yeni yazı**ya ya da `N`'ye bas. Ona bir ad ve yer ver. Taslak olarak başlar.
+2. Solda yaz. Sağ taraf, kaydetmeden, sitendeki hâlini gösterir.
+3. Başlık, tarih, etiketler ve kapak **Bilgiler**'dedir. Form, metninin geri kalanına dokunmaz.
+4. Görsel, bağlantı, tablo, formül, kod ve dipnotun düğmeleri var. Bir görseli metne bırakabilir ya da yapıştırabilirsin.
+5. Yanlış, satırının altında açıklanır. Typeset çaresini biliyorsa bir düğme çıkar; ya da `Ctrl .`.
 
-Yazı otomatik kaydedilir; hata varken bekler. Dosya bu arada başka yerde değiştiyse üstüne yazılmaz, hangisinin kalacağı sorulur.
+Kendiliğinden kaydeder, yanlış varken bekler. Dosya bu arada başka yerde değiştiyse hangisinin kalacağını sana sorar.
 
-Hazır olunca **Taslak** işaretini kaldırın ve yayımlayın.
+Hazır mı? **Taslak**'ı kapat ve yayımla.
 
-## Yayımlamak
+## Yayımla
 
-Panel siteyi `git` ile yayımlar: değişiklikleri sitenin deposuna gönderir, sunucunuz (Coolify, Netlify, GitHub Pages…) oradan alır. Sunucuyu kurmak: [Yayına almak](deploy.md).
+Panel değişikliklerini sitenin git deposuna gönderir. Sunucun onları oradan alır; nasıl kurulduğu [Yayına almak](deploy.md)'ta.
 
-**Yayımla** ekranında gidecekleri seçin ve düğmeye basın. Dört adım sırayla çalışır:
+Gidecekleri seç ve düğmeye bas:
 
-1. **Denetim:** site yalnızca seçtiklerinizle derlenir. Hata varsa burada durur ve hiçbir şey değişmez.
-2. **Not:** seçilenler bir commit olur; geçmişte bu not görünür. Panel bir not önerir.
-3. **Gönderme:** commit depoya gönderilir.
-4. **Sunucu** (isteğe bağlı): sunucuya yeni sürümü alması söylenir.
+1. **Denetim.** Site yalnızca seçtiklerinle derlenir. Bir yanlış varsa burada durur ve hiçbir şey olmamıştır.
+2. **Not.** Geçmiş için, neyin değiştiğini anlatan bir satır. Panel bir tane önerir.
+3. **Gönderme.** Depoya gider.
+4. **Sunucu,** istersen: ona yeni bir şey olduğu söylenir.
 
-Bilmeniz gerekenler:
+Bilmende yarar var:
 
-- Taslaklar, hatalı yazılar ve adı gizli bilgi taşıdığını gösteren dosyalar (`.env`, `*.key`, `*.pem`) kendiliğinden seçilmez.
-- Depoda bu bilgisayarda olmayan değişiklik varsa üstüne yazılmaz; önce **Oradakileri al**. Zorla gönderme hiç yapılmaz.
-- **Önceki yayımlar**dan birine dönülebilir. Dönüş de yeni bir yayımdır, bilgisayardaki yazılara dokunmaz. Sonraki değişiklikler yeniden "bekleyen" olur.
-- Tek bir yazının eski hâli için düzenleyicinin altındaki **geçmişi** bağlantısını açın.
-- Git parola soramaz. Bir kez terminalden `git push` yapabiliyorsanız panel de yapabilir.
+- Taslaklar, yanlışı olan yazılar ve gizli görünen dosyalar (`.env`, `*.key`, `*.pem`) senin yerine seçilmez.
+- Depoda sende olmayan bir şey varsa önce **Oradakileri al**'a bas. Panel onun üstüne asla yazmaz.
+- **Önceki yayımlar**dan birine dönebilirsin. Bu da yeni bir yayımdır; dosyaların olduğu gibi kalır, sonraki değişiklikler bekler.
+- Tek bir yazının eski hâlini geri getirmek için düzenleyicinin altındaki **geçmişi**ni aç.
+- Git burada parola soramaz. Terminalde `git push` çalışıyorsa panelde de çalışır.
 
 ### Sunucuya haber vermek
 
-Sunucunuz depoyu kendisi izlemiyorsa **Sunucuya haber ver**e basıp dağıtım adresini (*deploy webhook*) yapıştırın. Coolify'da: uygulama → *Webhooks* → *Deploy Webhook*; anahtar olarak bir API anahtarı. Adrese her yayımdan sonra bir `POST` isteği gider.
+Bazı sunucular depoyu izlemez. **Sunucuya haber ver**'e bas ve bunun için verdiği adresi (deploy webhook) yapıştır. Coolify'da: uygulaman, **Webhooks**, **Deploy Webhook** ve bir API anahtarı.
 
-Adres gizlidir: `.typeset/admin/secrets.toml` dosyasında (yalnızca siz okuyabilirsiniz) durur, git'e girmez ve panelde bir daha gösterilmez. Dosya yerine `TYPESET_DEPLOY_HOOK` ortam değişkeni de kullanılabilir.
+O adres gizlidir. Yalnızca senin okuyabildiğin `.typeset/admin/secrets.toml`'da kalır, git'e gitmez ve bir daha gösterilmez. `TYPESET_DEPLOY_HOOK` da aynı işi görür.
 
-## Geri almak
+## Geri al
 
-Kaydedilen her değişiklik (silme, taşıma, toplu etiketleme, ayar) alttaki bildirimden ya da `Ctrl Z` ile geri alınır. Panel kapanınca bu liste silinir. Silinen yazı ve görseller çöp kutusunda (`.typeset/admin/trash/`) siz boşaltana kadar durur; `typeset clean` ona dokunmaz.
+`Ctrl Z` ya da alttaki bildirimin düğmesi kaydettiklerini geri alır: silme, taşıma, etiketler, ayarlar. Paneli kapatana kadar çalışır. Silinen yazılar ve görseller, sen boşaltana kadar çöp kutusunda bekler.
 
-Geri alınamayanlar önceden sorulur: çöp kutusunu boşaltmak ve tema silmek.
+İki şey geri alınamaz ve önce sana sorulur: çöp kutusunu boşaltmak ve tema silmek.
 
 ## Kısayollar
 
-| Tuş | Ne yapar |
+| Tuş | |
 |---|---|
-| `Ctrl K` | Bul ya da yap: yazılar, yazıların içi, ekranlar, ayarlar, işlemler |
-| `N` | Yeni yazı |
-| `G` ve bir harf | Ekrana gider: `P` Pano, `I` İçerik, `M` Medya, `V` Veri, `E` Etiketler, `N` Menüler, `G` Görünüm, `A` Ayarlar, `Y` Yayımla |
-| `Ctrl Z` | Son işlemi geri alır (yazarken metni) |
-| `Ctrl S`, `Ctrl .`, `F8` | Kaydet, satırdaki hatayı düzelt, sonraki hata |
-| `?` | Bütün kısayollar |
+| `Ctrl K` | her şeyi bul ya da yap: yazılar, içlerindeki sözcükler, ekranlar, ayarlar, işlemler |
+| `N` | yeni yazı |
+| `G`, sonra bir harf | ekrana gider: `P` Pano, `I` İçerik, `M` Medya, `V` Veri, `E` Etiketler, `N` Menüler, `G` Görünüm, `A` Ayarlar, `Y` Yayımla |
+| `Ctrl Z` | son işlemi geri alır; yazarken metni |
+| `Ctrl S`, `Ctrl .`, `F8` | kaydet, bu satırı düzelt, sonraki yanlış |
+| `?` | hepsi |
 
-Harfler panelin diline göre değişir ve yazı alanında çalışmaz; `?` listesinden kapatılabilir.
+Harfler panelin diline uyar ve sen yazarken çalışmaz. `?` listesinden kapatabilirsin.
 
-## Güvenlik
+## Nasıl korunur?
 
-Paneli kullanabilen kişi sitenin dosyalarını değiştirebilir; kancalar yoluyla bilgisayarınızda program da çalıştırabilir. Bu yüzden:
+Paneli kullanan kişi siteni değiştirebilir ve [kancalar](extending.md) yoluyla bilgisayarında program çalıştırabilir. Bu yüzden:
 
-- **Yalnızca bu bilgisayardan açılır** (`127.0.0.1`). Aynı ağdaki başka bir cihaz ulaşamaz. Bu hâliyle bir tünel ya da vekil sunucuyla dışarı açmayın: başka bir adla gelen istekleri reddeder. Telefondan ya da başka yerden kullanmak için paneli parolayla açılan [sunucu kipinde](admin-server.md) çalıştırın.
-- **Anahtar ister.** Her açılışta rastgele üretilir, yalnızca terminalde yazar; tarayıcıyı açarken bir kez geçerli ayrı bir anahtar kullanılır. Bağlantıyı kimseyle paylaşmayın.
-- **Başka siteler paneli kullanamaz.** Değişiklik yapan her istek panelin kendi sayfasından gelmeli ve oturumun ayrı bir anahtarını taşımalıdır. Panel başka bir sitenin içinde gösterilemez.
-- **Sitenizin betikleri paneli göremez.** Önizleme başka bir adreste çalışır ve panelin sayfasına erişemez.
-- **Yalnızca sitenin dosyaları açılır.** `.git/`, `.typeset/`, `node_modules/`, gizli dosyalar, klasörün dışı ve dışarı çıkan bağlantılar kapalıdır.
-- Temalar ve npm paketleri başkasının kodudur; yalnızca güvendiklerinizi kurun ([Güvenlik politikası](../../SECURITY.md)).
+- **Onu yalnızca bu bilgisayar açabilir.** Tünelle ya da vekil sunucuyla internete koyma; başka adla gelen istekleri reddeder. Bunun için [parolalı hâli](admin-server.md) var.
+- **Terminaldeki anahtarı ister.** Bağlantıyı kimseye verme.
+- **Başka siteler onu kullanamaz,** kendi içlerinde de gösteremez.
+- **Sitenin kendi betikleri onu göremez.** Önizleme başka bir adrestedir.
+- **Yalnızca sitenin dosyalarını açar.** `.git/`, `.typeset/`, `node_modules/`, gizli dosyalar ve dışarı çıkan bağlantılar kapalıdır.
 
-Panelin açtığı bağlantılar (API) iç yapıdır, haber verilmeden değişir; başka programlardan kullanmayın.
+Temalar ve paketler başkalarının programlarıdır. Güvendiklerini kur. Dahası [güvenlik politikasında](../../SECURITY.tr.md).
 
-## Sorun giderme
+Panelin kendi kullandığı adresler (`/api/v1/`) haber verilmeden değişir. Üzerine bir şey kurma.
 
-| Belirti | Çözüm |
+## Bir şey ters giderse
+
+| Gördüğün | Yap |
 |---|---|
-| "Panel kilitli" | Terminaldeki bağlantıyı açın; panel yeniden başlatıldıysa eskisi geçmez |
-| "Program yanıt vermiyor" | Terminal kapanmış; `typeset admin`'i yeniden çalıştırın |
-| "Bu site bir git deposunda değil" | Yayımlamak için bir depo gerekir: sitenin klasöründe `git init`, sonra bir uzak depo |
-| "Git adınızı bilmiyor" | Ekrandaki iki komutu bir kez çalıştırın |
-| "Depoya ulaşılamadı" | Terminalde `git push` deneyin; parola istiyorsa SSH anahtarı ya da git'in parola yöneticisi kurun |
+| "Panel kilitli" | Terminaldeki en yeni bağlantıyı aç |
+| "Program yanıt vermiyor" | Terminal kapanmış. `typeset admin`'i yeniden çalıştır |
+| "Bu site bir git deposunda değil" | Sitenin klasöründe `git init` çalıştır ve bir uzak depo ekle |
+| "Git adınızı bilmiyor" | Ekrandaki iki komutu bir kez çalıştır |
+| "Depoya ulaşılamadı" | Terminalde `git push` dene. Parola isterse bir SSH anahtarı ya da git'in parola yöneticisini kur |
+
+---
+
+[← Yayına almak](deploy.md) · [Kılavuz](README.md) · sonraki: [Sunucuda panel →](admin-server.md)

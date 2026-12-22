@@ -2,125 +2,148 @@
 
 # Typeset'i genişletmek
 
-Typeset tek parça bir programdır: eklenti yüklemez, içine dışarıdan kod almaz. Her özellik içindedir ve `site.toml`'dan açılıp kapanır. Bu, her sürümün aynı testlerden geçmesini ve sitenizin yıllarca aynı şekilde derlenmesini sağlar.
+Typeset'in eklentisi yoktur, bilerek. Yapabildiği her şey içindedir, birlikte denenmiştir ve siteni yıllar sonra da aynı şekilde derler.
 
-Yine de her site bir gün Typeset'in bilmediği bir şey ister. Bunun iki yolu var:
+Yine de bir gün siten Typeset'in hiç duymadığı bir şey isteyecek. Bunun için **kancalar** var: derlemeden önce ya da sonra çalışan kendi programların.
 
-1. **Açık yüzey:** ayarlar, şablonlar, temalar ve Typst tarafındaki `@typeset/web`. Kararlı olan her şey [Açık yüzey](reference/surface.md) sayfasında listelenir; bir sürümde değişirse [CHANGELOG](../../CHANGELOG.md)'da bir geçiş notu olur.
-2. **Derleme kancaları:** derlemeden önce ya da sonra çalışan kendi programlarınız. Typeset'in yapmadığı bir işi (veri çekmek, istatistik üretmek, ek bir denetim) kendiniz eklersiniz.
+**Bu sayfada:** [Bana gerekli mi?](#bana-gerekli-mi) · [İlk kanca](#i̇lk-kanca) · [Kanca neyi görür?](#kanca-neyi-görür) · [TypeScript ile](#typescript-ile) · [Fikirler](#fikirler) · [Görgü kuralları](#görgü-kuralları) · [Kesin kurallar](#kesin-kurallar)
 
-## Hangisini ne zaman?
+## Bana gerekli mi?
 
-| İstediğiniz | Yol |
+Çoğu zaman daha kısa bir yol vardır.
+
+| İstediğin | Kullan |
 |---|---|
-| Sayfanın görünüşünü ya da iskeletini değiştirmek | [Şablonlar](templates.md), CSS |
-| Temanın bir şablonunun yalnızca bir bölümünü değiştirmek | [`@theme/` ile genişletmek](templates.md#şablonları-genişletmek) |
-| `<head>`'e etiket eklemek | [`@typeset/typeset/head.html`'i sarmak](templates.md#şablonları-genişletmek) |
-| Sayfada veriyle bir şey çizmek, hesaplamak | Typst (`json()`, `csv()`, `@typeset/web`) |
-| Tarayıcıda çalışan bir davranış | [TypeScript betikleri](scripts.md) |
-| Sayfanın bir yerinde etkileşimli bir bileşen | [Etkileşimli parçalar](islands.md) |
-| Derlemeden önce dışarıdan veri getirmek ya da dosya üretmek | `pre_build` kancası |
-| Derlenmiş siteden bir şey üretmek ya da onu denetlemek | `post_build` kancası |
+| sayfaların görünüşünü ya da yapısını değiştirmek | [şablonlar ve CSS](templates.md) |
+| temanın bir parçasını değiştirmek | [şablonunun tek bloğu](templates.md#bir-parçasını-değiştirmek) |
+| `<head>`'e bir şey eklemek | [sarılmış bir `head.html`](templates.md#bir-parçasını-değiştirmek) |
+| veriden çizmek ya da hesaplamak | [`data-file`](data.md) ile Typst'in kendisi |
+| okurun tarayıcısında bir şey yapmak | [betikler](scripts.md), [etkileşimli parçalar](islands.md) |
+| **derlemeden önce dosya getirmek ya da üretmek** | `pre_build` kancası |
+| **biten siteyi denetlemek ya da ondan bir şey üretmek** | `post_build` kancası |
 
-## Kancalar
+## İlk kanca
 
-Bir kanca, `site.toml`'daki `[hooks]` bölümüne yazılan bir programdır:
-
-```toml
-[hooks]
-pre_build = ["hooks/fetch-data.sh"]
-post_build = ["hooks/stats.ts"]
-```
-
-- `pre_build` kancaları Typeset siteyi okumadan önce çalışır. Sitenin klasörüne dosya yazabilirler; örneğin `content/` için bir sayfa ya da `data/` için bir [veri dosyası](content.md#veri-dosyaları-data-file).
-- `post_build` kancaları site hatasız derlendikten sonra, dosyalar `dist/`'e yazılmadan önce çalışır. Derlenmiş siteyi `TYPESET_DIST` klasöründe görürler.
-- İki tür de `TYPESET_OUT` klasörüne yazdıklarını siteye ekler.
-
-Her ayar ve kural (sıra, zaman aşımı, profiller, `--no-hooks`) [Yapılandırma: `[hooks]`](configuration.md#hooks) bölümündedir. Kancanın aldığı değişkenlerin listesi [Açık yüzey: Kancalar](reference/surface.md#kancalar)'dadır.
-
-### Kanca neyi görür, neyi göremez?
-
-Kanca ayrı bir süreçtir ve Typeset'le yalnızca dosyalar ve `TYPESET_*` değişkenleri üzerinden konuşur:
-
-- Sitenin klasöründe çalışır (`TYPESET_ROOT`), sizin izinlerinizle. Kanca sizin kodunuzdur; güvenmediğiniz bir kancayı eklemeyin.
-- Typeset'in belleğini, ara verilerini ya da sayfaların derlenmemiş halini göremez. Typeset'in gördüğünü görmek istiyorsa derlenmiş siteyi (`TYPESET_DIST`) okur.
-- Bir kabuk (`sh`) tarafından okunmaz: `"a.sh | b.sh"` çalışmaz. Böyle bir şey için bir betik yazın.
-- Bittiğinde arkada bıraktığı süreçler durdurulur.
-
-### Kabuk betiğiyle kanca
-
-En basit kanca bir kabuk betiğidir. Çalıştırılabilir olmalıdır (`chmod +x hooks/version.sh`):
+Sitenin hangi commit'ten derlendiğini yayımla:
 
 ```sh
 #!/bin/sh
-# hooks/version.sh: sitenin hangi commit'ten derlendiğini yayınlar.
+# hooks/version.sh
 set -e
 git rev-parse HEAD > "$TYPESET_OUT/version.txt"
 ```
 
+```sh
+chmod +x hooks/version.sh
+```
+
 ```toml
+# site.toml
 [hooks]
 post_build = ["hooks/version.sh"]
 ```
 
-Kanca sıfır olmayan bir kodla çıkarsa derleme durur ve hiçbir dosya yazılmaz. Kancanın stderr'e yazdığı son satırlar hata mesajında görünür. Bu yüzden `set -e` ve anlaşılır hata mesajları işe yarar.
+Sonraki `typeset build`'den sonra `dist/version.txt` oradadır. Kancanın `TYPESET_OUT`'a yazdığı her şey sitenin parçası olur.
 
-### TypeScript ile kanca
+Kanca başarısız olursa hiçbir şey yayımlanmaz; hata mesajı stderr'e yazdığı son 20 satırı gösterir. Yani `set -e` ve anlaşılır bir mesaj işe yarar.
 
-Kabuk bilmeyen biri kancasını TypeScript ile yazabilir. Typeset dosyayı derler, türlerini denetler ve sistemde kurulu Node.js, Bun ya da Deno ile çalıştırır.
+## Kanca neyi görür?
 
-1. Node.js, Bun ya da Deno'dan birinin kurulu olduğundan emin olun (`node --version`). Docker imajında Node.js hazırdır.
-2. Kancayı yazın:
+- **`pre_build`** Typeset siteyi okumadan önce çalışır. İçine dosya yazabilir: `content/`'e bir sayfa, `data/`'ya bir tablo.
+- **`post_build`** site hatasız bitince, ama `dist/`'e yazılmadan önce çalışır. Siteyi `TYPESET_DIST`'te bulur.
 
-   ```ts
-   // hooks/stats.ts
-   import { distFiles, readDist, write } from "typeset/hooks";
+Kanca ayrı bir programdır. Sitenin klasöründe, senin yetkilerinle çalışır ve Typeset'le yalnızca dosyalar ve [`TYPESET_*` değişkenleri](reference/surface.md#kancalar) üzerinden konuşur. O Typeset'in içini göremez, Typeset de onunkini.
 
-   const pages = distFiles().filter((file) => file.endsWith(".html"));
-   let words = 0;
-   for (const page of pages) {
-     words += readDist(page).replace(/<[^>]*>/g, " ").split(/\s+/).filter(Boolean).length;
-   }
-   write("stats.json", { pages: pages.length, words });
-   ```
+**Kanca, bilgisayarında çalışan bir programdır.** Güvenmediğini ekleme.
 
-3. `site.toml`'a ekleyin: `post_build = ["hooks/stats.ts"]`.
-4. Düzenleyicinizin `typeset/hooks`'u tanıması için `hooks/tsconfig.json` ekleyin ([örnek](configuration.md#typescript-ve-javascript-kancaları)).
+Arada bir kabuk yoktur; `"a.sh | b.sh"` çalışmaz. Onu bir betiğe yaz.
 
-`typeset build`'den sonra `dist/stats.json` oradadır. Örnek sitede aynı kanca çalışır: [`examples/showcase/hooks/stats.ts`](../../examples/showcase/hooks/stats.ts).
+## TypeScript ile
 
-`typeset/hooks` modülünün bütün işlevleri ve TypeScript kancalarının kuralları [Yapılandırma](configuration.md#typescript-ve-javascript-kancaları)'dadır. Kısaca:
+Kabuğu sevmiyor musun? Typeset `.ts` kancalarını derler, denetler ve Node.js, Bun ya da Deno'dan hangisi varsa onunla çalıştırır. (Docker imajında Node.js var.)
 
-- Kanca başka `.ts` dosyalarını göreli yolla alabilir; npm paketlerini `typeset add` ile kurup kullanabilir.
-- Tür hataları derleme hatasıdır (`typeset dev`'de uyarı); yeri dosya, satır ve sütunla gösterilir.
-- `node:fs` gibi modüllerin türleri için `typeset add -D @types/node`.
+```ts
+// hooks/stats.ts
+import { distFiles, readDist, write } from "typeset/hooks";
 
-### Örnekler
-
-**Dışarıdan veri getirmek (`pre_build`).** Bir API'den veri çekip [`data/`](content.md#veri-dosyaları-data-file) klasörüne yazın:
-
-```sh
-#!/bin/sh
-# hooks/fetch-data.sh
-set -e
-mkdir -p data
-curl -fsS https://api.example.com/projects.json > data/projeler.json
+const pages = distFiles().filter((file) => file.endsWith(".html"));
+let words = 0;
+for (const page of pages) {
+  words += readDist(page).replace(/<[^>]*>/g, " ").split(/\s+/).filter(Boolean).length;
+}
+write("stats.json", { pages: pages.length, words });
 ```
 
-Dosya bundan sonra sıradan bir veri dosyasıdır: sayfada `data-file("projeler")`, şablonda `data.projeler`, TypeScript'te `typeset/data/projeler`. Yanıt bozuksa derleme dosyanın satırıyla durur, eksik bir site yayınlanmaz. `data/` olduğu gibi yayınlanmaz; yalnızca okuyan sayfalar kullanır. Üretilen dosyaları `.gitignore`'a eklemeyi unutmayın.
+```toml
+[hooks]
+post_build = ["hooks/stats.ts"]
+```
 
-**Derlenmiş siteyi denetlemek (`post_build`).** Bir sorun bulunca sıfır olmayan kodla çıkan kanca, yayını durdurur:
+| `typeset/hooks`'tan | |
+|---|---|
+| `write(path, data)` | siteye bir dosya ekler. Metin ve baytlar olduğu gibi, gerisi JSON olarak |
+| `distFiles()` | biten sitenin bütün dosyaları |
+| `readDist(path)` | onlardan biri, metin olarak |
+| `changed()` | `typeset dev`'de değişen dosyalar; tam derlemede `null` |
+| `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev` | kullanıma hazır `TYPESET_*` değişkenleri |
+
+`distFiles` ve `readDist` `post_build` içindir.
+
+- Kendi dosyalarını (`./lib.ts`), `typeset add` ile eklediğin paketleri ve çalıştıran programın getirdiklerini (`node:fs`) içe aktarabilirsin.
+- `node:fs` ve benzerlerinin türleri için: `typeset add -D @types/node` ya da `@types/bun`.
+- Tür hatası derlemeyi durdurur, `dev`'de uyarıdır; [betiklerdeki](configuration.md#scripts) gibi.
+- `.js`, `.mjs` ve `.cjs` kancaları olduğu gibi çalışır.
+
+<details>
+<summary>Düzenleyicin <code>typeset/hooks</code>'u tanısın diye</summary>
+
+```jsonc
+// hooks/tsconfig.json
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "types": ["node"]
+  },
+  "include": [".", "../.typeset/cache/hooks/typeset-hooks.d.ts"]
+}
+```
+
+</details>
+
+Aynı kanca iş başında: [`examples/showcase/hooks/stats.ts`](../../examples/showcase/hooks/stats.ts).
+
+## Fikirler
+
+**Her derlemeden önce veri getir.**
 
 ```sh
 #!/bin/sh
-# hooks/no-lorem.sh: "Lorem ipsum" kalmış sayfa yayınlanmasın.
+# hooks/fetch-data.sh, pre_build'de
+set -e
+mkdir -p data
+curl -fsS --max-time 20 https://api.ornek.com/projeler.json > data/projeler.json
+```
+
+Bundan sonrası sıradan bir [veri dosyasıdır](data.md). Yanıt bozuksa yarım bir site yayımlanmaz, derleme durur. Dosyayı `.gitignore`'a ekle.
+
+**Örnek metin kalmış sayfayı yayımlama.**
+
+```sh
+#!/bin/sh
+# hooks/no-lorem.sh, post_build'de
 if grep -rl "Lorem ipsum" "$TYPESET_DIST" --include='*.html' >&2; then
   echo "bu sayfalarda örnek metin kalmış" >&2
   exit 1
 fi
 ```
 
-**Yalnızca yayında çalışan kanca.** Kancalar profille değiştirilebilir. `typeset dev`'de yavaş bir kancayı kapatmak için:
+**Yazarken yavaş olanı dışarıda bırak.**
 
 ```toml
 [hooks]
@@ -130,10 +153,25 @@ pre_build = ["hooks/fetch-data.sh"]
 pre_build = []
 ```
 
-### İyi bir kanca
+## Görgü kuralları
 
-- **Hep aynı sonucu versin.** Aynı girdiyle aynı dosyaları yazan kanca, Typeset'in tekrarlanabilir derlemesini bozmaz. Saati dosyaya yazmanız gerekiyorsa `SOURCE_DATE_EPOCH` değişkenine bakın: tanımlıysa sabit bir derleme anı verir.
-- **Yalnızca kendi dosyalarını yazsın.** Siteye eklenecekleri `TYPESET_OUT`'a yazın; `dist/`'e doğrudan yazmayın (Typeset onu kancadan sonra yeniden yazar). Typeset'in ürettiği bir dosyanın üzerine yazmak hatadır.
-- **Kısa sürsün.** Varsayılan süre 60 saniyedir (`timeout`). Ağdan veri çeken bir kanca için zaman aşımını kendi aracınızda da ayarlayın (`curl --max-time 20`).
-- **`typeset dev`'i düşünsün.** Kancalar her yeniden derlemede çalışır. `changed()` (ya da `TYPESET_CHANGED`) hangi dosyaların değiştiğini söyler; kanca ilgisiz bir değişiklikte işini atlayabilir. Kancanın çalışırken sitenin klasörüne yazdığı dosyalar yeni bir derleme başlatmaz.
-- **Hata mesajı versin.** Neyin yanlış gittiğini stderr'e yazın; Typeset son 20 satırı gösterir.
+- **Aynı girdi, aynı çıktı.** Derlemelerin böylece tekrarlanabilir kalır. Saat gerekiyorsa ve tanımlıysa `SOURCE_DATE_EPOCH`'u kullan.
+- **`TYPESET_OUT`'a yaz, asla `dist/`'e değil.** Typeset `dist/`'i sonradan yazar.
+- **Çabuk ol.** 60 saniye sonra durdurulursun; bunu [`timeout`](configuration.md#hooks) değiştirir.
+- **`typeset dev`'i düşün.** Kancalar her değişiklikte çalışır. Seni ilgilendirip ilgilendirmediğini `changed()` söyler.
+- **Neyin ters gittiğini söyle,** stderr'e.
+
+## Kesin kurallar
+
+- Kancalar yazdığın sırayla, birer birer çalışır. Başarısız olan ya da çok süren ilki derlemeyi bitirir; ötekiler çalışmaz, hiçbir şey yazılmaz.
+- Eklediğin `.html` dosyaları sayfa sayılır: bağlantıları denetlenir. Küçültülmezler.
+- Typeset'in ya da önceki bir kancanın yaptığı dosyanın yerine geçemezsin. Bu hatadır.
+- Kancanın arkada bıraktığı programlar, o bitince durdurulur.
+- Kancanın çalışırken yazdıkları `dev`'de yeni bir derleme başlatmaz.
+- `--no-hooks` hepsini dışarıda bırakır. `typeset doctor` ve `typeset vendor` onları hiç çalıştırmaz.
+
+Ayarlar: [`[hooks]`](configuration.md#hooks). Değişkenler: [Açık yüzey](reference/surface.md#kancalar).
+
+---
+
+[← Etkileşimli parçalar](islands.md) · [Kılavuz](README.md) · sonraki: [Yayına almak →](deploy.md)

@@ -1,14 +1,27 @@
 **English** · [Türkçe](tr/configuration.md)
 
-# Configuration: `site.toml`
+# Configuration
 
-All site settings live in `site.toml` at the site root, written in [TOML](https://toml.io). Unknown or misspelled keys fail the build immediately rather than being silently ignored.
+Everything about your site is in one file, `site.toml`, in the site's folder. It is written in [TOML](https://toml.io): names, equals signs, values. If you misspell something, Typeset says so instead of guessing.
 
-## Full Example
+Three lines make a working site:
 
 ```toml
 schema_version = 1
-title = "My Site"
+title = "My site"
+base_url = "https://example.com"
+```
+
+Every other setting has a sensible default. Add one when you want something else.
+
+**On this page:** [The site](#the-site) · [`[theme]`](#theme) · [`[menu]`](#menu) · [`[lang]`](#language-specific-settings-langcode) · [`[taxonomies]`](#taxonomies) · [`[build]`](#build) · [`[images]`](#images) · [`[feeds]`](#feeds) · [`[seo]`](#seo) · [`[scripts]`](#scripts) · [`[hooks]`](#hooks) · [`[extra]`](#extra) · [Profiles](#profiles-envname) · [Environment variables](#environment-variables) · [`_collection.toml`](#collection-settings-_collectiontoml)
+
+<details>
+<summary>A full example to copy from</summary>
+
+```toml
+schema_version = 1
+title = "My site"
 author = "Jane Doe"
 base_url = "https://example.com"
 default_lang = "en"
@@ -27,20 +40,15 @@ categories = {}
 series = {}
 
 [build]
-minify = true
-drafts = false
-future = false
-sitemap = true
-robots = true
-not_found = true
+pdf = true
+og_images = true
 
 [images]
 widths = [480, 800, 1200, 1600, 2000]
-avif = true
 quality = 70
 
 [feeds]
-formats = ["atom", "rss", "json"]
+formats = ["atom", "rss"]
 limit = 20
 
 [seo]
@@ -48,8 +56,6 @@ image = "/images/card.png"
 twitter = "@handle"
 
 [scripts]
-minify = true
-typecheck = "auto"
 env = { API_URL = "https://api.example.com" }
 
 [extra]
@@ -59,21 +65,23 @@ github = "https://github.com/handle"
 build = { drafts = true, future = true }
 ```
 
-## Site Metadata
+</details>
 
-| Key | Required | Purpose |
+## The site
+
+| Setting | | |
 |---|---|---|
-| `schema_version` | yes | Config schema version; currently `1` |
-| `title` | yes | Site name used in titles, feeds, and share cards |
-| `base_url` | yes | Full public URL: `https://example.com` or subpath `https://example.com/blog/`. All absolute URLs derive from this |
-| `author` | no | Fallback author for pages without `author`. Falls back to `title` where an author is required |
-| `default_lang` | no | Default site language (`en`, `tr`, `en-US`). Defaults to `en` |
-| `languages` | no | All languages in a multilingual site; must include `default_lang`. See [Writing Content](content.md#multilingual-sites) |
-| `theme` | no | Directory name under `themes/`; can also be a table to pass theme options (below) |
+| `schema_version` | required | `1`. It says which version of this file's format you use |
+| `title` | required | the site's name |
+| `base_url` | required | where the site is on the internet: `https://example.com`, or in a folder, `https://example.com/blog/` |
+| `author` | | for pages that name nobody. Where an author is needed and there is none, `title` stands in |
+| `default_lang` | `"en"` | the main language: `en`, `tr`, `en-US` |
+| `languages` | | all languages, the main one included. [Several languages](content.md#several-languages) |
+| `theme` | | the name of a folder in `themes/`, or a table, see below |
 
-## Theme Options: `[theme.options]`
+## `[theme]`
 
-When a theme declares options (`[options]` in `theme.toml`; see [Themes](themes.md#theme-options)), write `theme` as a table:
+To set a theme's own options, write it as a table:
 
 ```toml
 [theme]
@@ -84,13 +92,9 @@ accent = "#0F766E"
 list = "cards"
 ```
 
-- Omitted options use the theme's defaults.
-- Unknown or mistyped options fail the build with the exact line number and a suggestion for typos.
-- To override options in a profile (`[env.<name>]`), write `theme` as a table and put only the overrides in `[env.development.theme.options]`.
+What you leave out stays as the theme has it. `typeset theme info` lists what a theme offers. For a value that only counts in one [profile](#profiles-envname), use `[env.development.theme.options]`.
 
 ## `[menu]`
-
-Navigation menus rendered by templates. Each menu is a list of links under any name (`main`, `footer`).
 
 ```toml
 [menu]
@@ -103,40 +107,28 @@ main = [
 ]
 ```
 
-| Key | Default | Description |
-|---|---|---|
-| `title` | — | Link label |
-| `url` | — | Site path starting with `/` or full URL |
-| `weight` | `0` | Sort order (smaller first). Equal weights preserve declaration order |
-| `children` | none | Nested submenu items using the same keys |
+| Setting | |
+|---|---|
+| `title` | what it says |
+| `url` | where it goes: a `/` path on the site, or a full address |
+| `weight` | its place, small first; `0` if you leave it out. Equal ones stay in the order you wrote them |
+| `children` | items below it, written the same way |
 
-Pages can also add themselves to a menu via `menu: "main"` in frontmatter ([Writing Content](content.md#adding-a-page-to-a-menu)), without touching `site.toml`.
+Both included themes show the menu named `main`. Choose any names you like for others, such as `footer`, and show them in your templates. A page can also [put itself in a menu](content.md#putting-a-page-in-a-menu).
 
-The built-in `default` and `docs` themes render the `main` menu; items with `children` open as accessible dropdowns. Per-language menus go under `[lang.<lang>]` below.
-
-## Language-Specific Settings: `[lang.<lang>]`
-
-Override site title and menus per language in multilingual sites:
+## Language-specific settings: `[lang.<code>]`
 
 ```toml
-default_lang = "en"
-languages = ["en", "tr"]
-
-[menu]
-main = [{ title = "Posts", url = "/posts/" }]
-
 [lang.tr]
 title = "Sitem"
 menu.main = [{ title = "Yazılar", url = "/tr/yazilar/" }]
 ```
 
-- Pages in that language use its `title` (HTML titles, feeds, share cards) and `menu` entries.
-- A menu defined under `[lang.<lang>]` replaces the menu of the same name from `[menu]`; other menus (like `footer`) inherit from `[menu]`.
-- `<lang>` must be listed in `languages`.
+A menu here replaces the one with the same name in `[menu]` for that language; the others are shared. The language has to be in `languages`.
 
 ## `[taxonomies]`
 
-Classifications that group pages. Omitting this section enables `tags` and `categories`; defining it enables only the listed taxonomies.
+Your groupings. Without this section you have `tags` and `categories`. **With it you have only what you list,** so list those two as well if you want to keep them.
 
 ```toml
 [taxonomies]
@@ -144,197 +136,142 @@ tags = { feed = true, paginate = 20, title = "Tags" }
 series = { title = { en = "Series", tr = "Seriler" } }
 ```
 
-- Each taxonomy name matches the frontmatter key: `series = {}` → `series: "Fundamentals"`.
-- `feed = true`: generates feeds for every term (`/tags/typst/atom.xml`).
-- `paginate = N`: paginates term pages at `N` posts per page.
-- `title`: display name on `/tags/`, breadcrumbs, and language links. A string applies to all languages; a table (`{ en = "…", tr = "…" }`) sets per-language names. Defaults to the taxonomy key.
-- `renamed = { old = "new" }`: terms that were renamed. `/tags/old/` leads to `/tags/new/`; a language gets no redirect if the new term has no pages in it or the old one still does. The admin panel writes this when it renames a term.
-- Generated pages: `/<taxonomy>/` (all terms) and `/<taxonomy>/<term>/`.
+The name is also the field pages use: `series: "Learning Rust"`. You get `/series/` with all of them and `/series/learning-rust/` for each.
+
+| Setting | |
+|---|---|
+| `feed` | `true` gives each term feeds: `/tags/typst/atom.xml` |
+| `paginate` | posts on one page |
+| `title` | the name people see; one for all languages, or one for each |
+| `renamed` | `{ old = "new" }`: `/tags/old/` leads to `/tags/new/`. [The panel](admin.md) writes this when you rename a tag. It stays quiet where the old term still has pages, or the new one has none |
 
 ## `[build]`
 
-| Key | Default | Purpose |
+| Setting | Default | |
 |---|---|---|
-| `minify` | `true` | Minify HTML and CSS |
-| `drafts` | `false` | Include `draft: true` pages |
-| `future` | `false` | Include pages dated in the future |
-| `sitemap` | `true` | Generate `sitemap.xml` |
-| `robots` | `true` | Generate `robots.txt` (unless `static/robots.txt` exists or `base_url` uses a subpath) |
-| `not_found` | `true` | Generate a clean 404 page for any language without `content/404.typ` or `static/404.html` |
-| `search` | `true` | Generate a client-side Pagefind search index under `/pagefind/` ([Templates](templates.md#site-search)) |
-| `math` | `"mathml"` | Math rendering mode: `"mathml"` (native, selectable, accessible; pages with math load the bundled math font) or `"svg"` (every equation as SVG) ([Writing Content](content.md#math)) |
-| `og_images` | `false` | Render Open Graph share images from `og.typ` for pages without an explicit `image` ([Templates](templates.md#share-images-ogtyp)) |
-| `pdf` | `false` | Emit a PDF alongside every page (`/posts/first/first.pdf`). Pages can override individually with `pdf: true`/`false` ([Templates](templates.md#pdf-versions-pdftyp)) |
-| `related` | `{ limit = 3 }` | [Related pages](content.md#related-pages): `by` selects taxonomies (defaults to all except `series`), `limit` caps results (`0` disables) |
-| `reading_speed` | `200` | Words per minute for reading time. Either a single integer or a per-language table (`{ en = 230, tr = 180 }`) |
+| `pdf` | `false` | a [PDF](templates.md#pdf-versions-pdftyp) of every page. A page can decide for itself with `pdf: true` or `false` |
+| `og_images` | `false` | draws a [sharing picture](templates.md#sharing-pictures-ogtyp) for pages without an `image` |
+| `search` | `true` | the site's own [search](templates.md#search) |
+| `math` | `"mathml"` | formulas as text, or `"svg"` as drawings. [Math](content.md#math) |
+| `drafts` | `false` | publish drafts |
+| `future` | `false` | publish pages dated in the future |
+| `related` | `{ limit = 3 }` | how many [related pages](collections.md#what-pages-know-about-each-other), `0` for none; `by` names the groupings that count (all but `series`) |
+| `reading_speed` | `200` | words a minute; also for each language: `{ en = 230, tr = 180 }` |
+| `minify` | `true` | smaller HTML and CSS |
+| `sitemap` | `true` | writes `sitemap.xml` |
+| `robots` | `true` | writes `robots.txt`, unless you have one in `static/` or the site lives in a folder |
+| `not_found` | `true` | makes a 404 page for languages without their own |
 
 ## `[images]`
 
-Responsive image variants generated for JPEG and PNG images used in pages.
-
-| Key | Default | Purpose |
+| Setting | Default | |
 |---|---|---|
-| `widths` | `[480, 800, 1200, 1600, 2000]` | Target widths in pixels (16–8192); widths larger than the source image are skipped |
-| `avif` | `true` | Also generate AVIF variants (significantly smaller) |
-| `quality` | `70` | AVIF quality (1–100) |
+| `widths` | `[480, 800, 1200, 1600, 2000]` | widths of the copies in pixels, 16 to 8192. A picture is never enlarged |
+| `avif` | `true` | also as AVIF, which is much smaller |
+| `quality` | `70` | of the AVIF, 1 to 100 |
 
-Generated images are cached in `.typeset/cache/images/` so subsequent builds stay fast.
+Copies are kept in `.typeset/cache/images/`, so only new pictures take time.
 
 ## `[feeds]`
 
-Syndication feeds for collections (`feed = true` in `_collection.toml`) and taxonomies (`feed = true`).
+For [collections](collections.md) and groupings with `feed = true`.
 
-| Key | Default | Purpose |
+| Setting | Default | |
 |---|---|---|
-| `formats` | `["atom", "rss", "json"]` | Formats to generate: `atom.xml`, `rss.xml`, `feed.json` |
-| `limit` | `20` | Maximum number of recent items per feed |
+| `formats` | `["atom", "rss", "json"]` | gives `atom.xml`, `rss.xml`, `feed.json` |
+| `limit` | `20` | the newest so many |
 
 ## `[seo]`
 
-Defaults for link previews (WhatsApp, X, LinkedIn, Slack).
+How a link to your site looks in a chat or on social media.
 
-| Key | Purpose |
+| Setting | |
 |---|---|
-| `image` | Fallback preview image for pages without `image`: site path (`/images/card.png`, e.g., `static/images/card.png`) or full URL. Recommended size: 1200×630 px. When `[build] og_images` is enabled, used for listing, taxonomy, and 404 pages |
-| `twitter` | Site's X (Twitter) handle, e.g., `@handle` |
+| `image` | the picture for pages without one, 1200×630 pixels works best. A `/` path (`static/images/card.png` is `/images/card.png`) or a full address. With `og_images` on, only lists, tags and 404 pages use it |
+| `twitter` | the site's X handle, `@handle` |
 
-Titles, descriptions (`summary`), authors, dates, tags, and JSON-LD structured data are emitted automatically.
+Titles, summaries, authors, dates and tags are added by themselves.
 
 ## `[scripts]`
 
-Settings for TypeScript scripts under `assets/` (see [TypeScript scripts](scripts.md)).
+For the [scripts](scripts.md) in `assets/`.
 
-| Key | Default | Purpose |
+| Setting | Default | |
 |---|---|---|
-| `minify` | `[build] minify` | Minify bundled JS; defaults to `[build] minify` |
-| `env` | `{}` | Build-time constants exposed as `import.meta.env.<KEY>`. Strings, numbers, and booleans only; keys use letters, digits, and `_` |
-| `integrity` | `false` | When `true`, `script()` and page scripts include `integrity="sha384-…"` (Subresource Integrity) on entry scripts and preloaded chunks |
-| `budget_kb` | none | Warn when any page's gzipped script payload exceeds this KB limit (fails under `--strict`). Ignored in `typeset dev`. See [`--report`](commands.md#script-report) |
-| `typecheck` | `"auto"` | When type errors fail the build. `"auto"`: errors in `typeset check` and `typeset build`, warnings in `typeset dev`. `"always"`: errors in `typeset dev` too. `"off"`: skip typechecking (syntax only) |
+| `minify` | as in `[build]` | smaller scripts |
+| `typecheck` | `"auto"` | when a type mistake stops you: `"auto"` in `build` and `check` but not in `dev`, `"always"` everywhere, `"off"` never |
+| `env` | `{}` | values your scripts read as `import.meta.env.NAME`: text, numbers, true or false |
+| `budget_kb` | none | warns when a page loads more script than this, compressed. With `--strict` it stops the build. [Script report](commands.md#script-report) |
+| `integrity` | `false` | adds a checksum (`integrity="sha384-…"`) that browsers verify |
 
-Typeset automatically provides three built-in env constants: `import.meta.env.TYPESET_ENV` (active profile name), `import.meta.env.DEV` (`true` in `development`), and `import.meta.env.BASE_URL` (subpath such as `/` or `/docs/`). These names are reserved. Values are inlined at build time so dead branches like `if (import.meta.env.DEV) { … }` are stripped in production.
-
-Override per profile:
-
-```toml
-[env.development.scripts.env]
-API_URL = "http://localhost:8080"
-```
-
-TypeScript compiler options live in `tsconfig.json` at the site root so editors read the same settings.
+`TYPESET_ENV`, `DEV` and `BASE_URL` are always there, so you cannot use those names. Everything in `env` ends up in the published scripts: **no secrets here.** Compiler options belong in `tsconfig.json`, where your editor finds them too.
 
 ## `[hooks]`
 
-Build hooks: external programs you run before or after a build (a shell script, compiled tool, or JS/TS/Python script). Each hook runs as a separate process—no shell (`sh`) is invoked and nothing is loaded inside Typeset. Hooks communicate only through files and `TYPESET_*` environment variables ([full list](reference/surface.md#hooks)).
+Your own programs, before and after a build. [Extending Typeset](extending.md) shows what they can do.
 
 ```toml
 [hooks]
-pre_build = ["scripts/fetch-data.sh"]
-post_build = ["hooks/stats.ts", "scripts/check-links"]
-timeout = 60
-runtime = "auto"
+pre_build = ["hooks/fetch-data.sh"]
+post_build = ["hooks/stats.ts"]
 ```
 
-| Key | Default | Purpose |
+| Setting | Default | |
 |---|---|---|
-| `pre_build` | `[]` | Hooks executed in order before pages compile |
-| `post_build` | `[]` | Hooks executed after a clean build, before files are written to output. The built site is available at `TYPESET_DIST` |
-| `timeout` | `60` | Maximum seconds a single hook may run before being killed and failing the build |
-| `runtime` | `"auto"` | Runtime for `.ts`/`.js` hooks: `"auto"` searches Node.js, Bun, then Deno; or pick `"node"`, `"bun"`, or `"deno"` |
+| `pre_build` | `[]` | run in this order before any page is read |
+| `post_build` | `[]` | run after a build without errors, before `dist/` is written |
+| `timeout` | `60` | seconds one may take before it is stopped and the build fails |
+| `runtime` | `"auto"` | what runs `.ts` and `.js`: the first of Node.js, Bun and Deno that is there, or `"node"`, `"bun"`, `"deno"` |
 
-Each hook entry is either a program string (`"scripts/build.sh"`) or a program-and-arguments array (`["node", "scripts/stats.mjs"]`). Paths containing `/` resolve relative to the site root; bare names (`node`) search `PATH`. Direct scripts must be executable (`chmod +x`).
-
-- Anything a hook writes to `TYPESET_OUT` is merged into the site output (`TYPESET_OUT/stats.json` → `dist/stats.json`). `.html` files are treated as pages and link-checked (not minified). Overwriting a file produced by Typeset or an earlier hook—or colliding a file with a directory—fails the build. Files are merged deterministically (hook order, then path).
-- A non-zero exit code or timeout aborts the build without writing output, displaying the tail of the hook's `stderr`. Subsequent hooks do not run.
-- Any background child processes spawned by a hook are terminated when the hook exits. A hook crash fails the build cleanly without crashing Typeset.
-- In `typeset dev`, hooks run on each rebuild and receive `TYPESET_CHANGED` listing changed paths. Files written by a hook during execution do not trigger a rebuild loop.
-- `--no-hooks` skips all hooks. Use `[env.development.hooks]` to customize hooks during `typeset dev`.
-- `typeset doctor` and `typeset vendor` never run hooks.
-
-### TypeScript and JavaScript Hooks
-
-A hook ending in `.ts` or `.mts` is bundled and typechecked by Typeset, then executed with the installed Node.js, Bun, or Deno runtime (`runtime`). `.js`, `.mjs`, and `.cjs` hooks run directly without bundling. The Docker image (`ghcr.io/hexionis/typeset`) ships with Node.js preinstalled.
-
-```ts
-// hooks/stats.ts
-import { distFiles, readDist, write } from "typeset/hooks";
-
-const pages = distFiles().filter((file) => file.endsWith(".html"));
-write("stats.json", { pages: pages.length });
-```
-
-`typeset/hooks` is a small built-in helper module that works identically on Node, Bun, and Deno:
-
-| Export | Behavior |
-|---|---|
-| `write(path, data)` | Adds a file to the site (writes under `TYPESET_OUT`). Strings and bytes are written verbatim; other values are serialized as JSON |
-| `distFiles()` | All files in the built site (`post_build` only) |
-| `readDist(path)` | Reads a built site file as UTF-8 text (`post_build` only) |
-| `changed()` | Changed file paths in `typeset dev`; `null` on full builds |
-| `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev` | Parsed values of the `TYPESET_*` environment variables |
-
-- Hooks can import sibling `.ts` modules via relative paths (`import { count } from "./lib.ts"`), bundled into a single file. npm packages installed with `typeset add` and runtime built-ins like `node:fs` resolve at runtime.
-- Types are checked with `tsc` using Typeset's hook compiler settings (not the browser `tsconfig.json`). Install `typeset add -D @types/node` (or `@types/bun`) for runtime built-in types. Type errors respect `[scripts] typecheck`.
-- For editor support on `typeset/hooks`, place a `tsconfig.json` in `hooks/`:
-
-```jsonc
-// hooks/tsconfig.json
-{
-  "compilerOptions": {
-    "target": "es2022",
-    "lib": ["es2023"],
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "noEmit": true,
-    "strict": true,
-    "types": ["node"]
-  },
-  "include": [".", "../.typeset/cache/hooks/typeset-hooks.d.ts"]
-}
-```
+An entry is a program (`"hooks/build.sh"`) or a program with its arguments (`["node", "hooks/stats.mjs"]`). With a `/` it is looked for in the site, without one on your path. A script has to be executable: `chmod +x`.
 
 ## `[extra]`
 
-Arbitrary key-value settings available in templates (`{{ site.extra.github }}`) and Typst (`site.extra.github`).
+Anything of your own. Templates read it as `{{ site.extra.github }}`, pages as `site.extra.github`.
 
 ## Profiles: `[env.<name>]`
 
-When active, a profile overrides keys from the root config. Overrides merge deeply—`build = { drafts = true }` does not erase other `[build]` keys.
+The same site under different circumstances. A profile changes only what it names:
 
 ```toml
 [env.development]
-base_url = "http://localhost:1111"
 build = { drafts = true, future = true }
 
 [env.staging]
 base_url = "https://staging.example.com"
 ```
 
-- `typeset build` uses `production` by default; `typeset dev` uses `development`. Neither profile needs to be declared in `site.toml`.
-- Select another profile with `typeset build --env staging` or `TYPESET_ENV=staging typeset build`.
-- Selecting a nonexistent profile is an error, and inactive profiles are still validated on every build.
-- In `typeset dev`, `base_url` always points to the local dev server.
+`typeset dev` uses `development`, `typeset build` uses `production`; neither has to be written down. For another: `typeset build --env staging`, or `TYPESET_ENV=staging`. A profile that does not exist is an error, and mistakes in an unused one are found as well. In `dev`, `base_url` is always the local address.
 
-## Environment Variables
+## Environment variables
 
-Any setting can be overridden via a `TYPESET_`-prefixed environment variable, separating nested tables with `__` (double underscore):
+Any setting, with `TYPESET_` in front and `__` between the levels:
 
 ```sh
 TYPESET_BASE_URL=https://staging.example.com typeset build
 TYPESET_BUILD__MINIFY=false typeset build
 ```
 
-Values are parsed as TOML literals (`true`, `3`, `["a", "b"]`) and fall back to plain strings.
+Values are read as TOML (`true`, `3`, `["a", "b"]`), otherwise as text.
 
-## Precedence
+**Who wins?** An option on the command line, then an environment variable, then the profile, then `site.toml`, then the default. An error message names the one it came from.
 
-CLI flags (`--base-url`, `--drafts`) > environment variables > active profile > `site.toml` > defaults.
+## Collection settings: `_collection.toml`
 
-Configuration errors identify their exact source: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TYPESET_BASE_URL`, or `option --base-url`.
+In a folder of pages. [Collections](collections.md) explains them.
 
-## Collection Config: `_collection.toml`
+| Setting | Default | |
+|---|---|---|
+| `title` | the folder's name | the list page's title |
+| `sort_by` | `"date"` | or `"weight"`, `"title"` |
+| `order` | newest first for dates, otherwise `"asc"` | or `"desc"` |
+| `paginate` | one long page | posts on one list page |
+| `feed` | `false` | feeds for the collection |
+| `template` | `collection.html` | the list page's template |
+| `[schema]` | | [rules for the pages' fields](data.md#a-schema-for-a-collection) |
 
-`_collection.toml` inside a collection directory is covered in [Writing Content](content.md#collections-blogs-news-notes). Supported keys: `title`, `sort_by` (`date`, `weight`, `title`), `order` (`asc`, `desc`), `paginate`, `template`, `feed`, and `[schema]` ([Schemas](content.md#schemas-validating-fields)).
+Its sibling `_from_data.toml` [makes pages from data](data.md#pages-from-data).
 
-Placing `_from_data.toml` in a directory generates one page per record in a data file ([Pages from data](content.md#pages-from-data-_from_datatoml)).
+---
+
+[← `@typeset/web`](web-package.md) · [The guide](README.md) · next: [Themes →](themes.md)

@@ -2,124 +2,115 @@
 
 # Etkileşimli parçalar
 
-Bir Typeset sayfası düz HTML'dir: hızlı açılır, betik olmadan da okunur. Bazı yerler ise bir şey yapmalıdır: bir sayaç, bir sınav, bir hesap makinesi, bir sepet. `island()` bir TypeScript betiğini ya da bir Preact, React, Solid, Vue, Svelte bileşenini sayfanın o yerine bağlar ve betiğini ancak gerektiğinde yükletir. Sayfanın geri kalanı düz HTML kalır.
+Dersin ortasında bir sınav. Tarifin altında bir hesap makinesi. Çevresindeki sayfa sade, hızlı HTML olarak kalır; yalnızca o parça canlanır ve kodu ancak gerekince yüklenir.
 
-Canlı örnek: [`examples/showcase/`](../../examples/showcase/) sitesinin "Etkileşimli parçalar" bölümü (`content/rehber/etkilesimli-parcalar.typ`, `assets/islands/`).
+**Bu sayfada:** [İlk parça](#i̇lk-parça) · [Bana gereken bu mu?](#bana-gereken-bu-mu) · [`island()`](#island) · [Ne zaman yüklenir?](#ne-zaman-yüklenir) · [Değer vermek](#değer-vermek) · [Yazmak](#parça-yazmak) · [Preact, React, Solid, Vue, Svelte](#çatılar) · [Birbirleriyle konuşmak](#birbirleriyle-konuşmak) · [Hoş olsun](#hoş-olsun) · [Çalışmıyorsa](#çalışmıyorsa)
 
-## Ne zaman?
-
-| İhtiyaç | Yol |
-|---|---|
-| Her sayfada çalışan küçük bir davranış (menü, kopyalama düğmesi) | [Şablonda `script()`](scripts.md#şablonda-script) |
-| Bir sayfanın tek bir betiği | [Sayfada `script` ve `data`](scripts.md#sayfada-script-ve-data) |
-| Sayfanın belirli bir yerinde duran, değer alan, birden çok kez konabilen parça | `island()` |
-| Kullanıcı oraya gelene kadar indirilmemesi gereken ağır kod | `island()`, `load: "visible"` ya da `"interaction"` |
-
-Bileşen derlemede çalıştırılmaz, yalnızca tarayıcıda çalışır (sunucuda çizim, SSR, yoktur). Betik gelene kadar görünen içeriği siz Typst ile yazarsınız.
+Çalışan örnekler [`examples/showcase/`](../../examples/showcase/)'de, `assets/islands/` içinde.
 
 ## İlk parça
 
-1. Betiği `assets/islands/counter.ts`'e yazın:
+```ts
+// assets/islands/sayac.ts
+import type { Island } from "typeset";
 
-   ```ts
-   import type { Island } from "typeset";
+const init: Island<{ start: number }> = (el, props, { signal }) => {
+  let count = props.start;
+  const button = document.createElement("button");
+  button.textContent = String(count);
+  button.addEventListener("click", () => (button.textContent = String(++count)), { signal });
+  el.replaceChildren(button);
+};
 
-   const init: Island<{ start: number }> = (el, props, { signal }) => {
-     let count = props.start;
-     const button = document.createElement("button");
-     button.textContent = String(count);
-     button.addEventListener("click", () => (button.textContent = String(++count)), { signal });
-     el.replaceChildren(button);
-   };
+export default init;
+```
 
-   export default init;
-   ```
+```typst
+#import "@typeset/web:0.1.0": island
 
-2. Sayfaya koyun:
+#island("islands/sayac.ts", props: (start: 3), load: "visible")[
+  Sayaç yükleniyor…
+]
+```
 
-   ```typst
-   #import "@typeset/web:0.1.0": island
+Ona kadar kaydırınca uyanır. O zamana dek köşeli parantezdeki metin görünür. Betiği kapalı olanlar, PDF ve beslemeler de hep onu gösterir; okumaya değer bir şey yaz.
 
-   #island("islands/counter.ts", props: (start: 3), load: "visible")[
-     Sayaç yükleniyor…
-   ]
-   ```
+## Bana gereken bu mu?
 
-3. `typeset dev` sayfayı yeniler; sayaç ekrana girince çalışır.
+| İstediğin | Kullan |
+|---|---|
+| her sayfada küçük bir şey | [şablonda betik](scripts.md#i̇lk-betik) |
+| tek sayfa için tek betik | [sayfada betik](scripts.md#yalnızca-bir-sayfada) |
+| insanların kullandığı, metnin içinde duran, belki birkaç kez geçen bir parça | `island()` |
+| beklemesi gereken ağır bir şey | `load: "visible"` ya da `"interaction"` ile `island()` |
 
-Gövde (`[Sayaç yükleniyor…]`) betik bağlanana kadar görünür. Betik çalışmazsa, PDF'te ve beslemelerde (RSS, Atom, JSON Feed) yalnızca o vardır.
+Parçalar yalnızca tarayıcıda çalışır. Site derlenirken hiçbir şeyleri çizilmez; köşeli parantezdeki metin bunun için var.
 
 ## `island()`
 
 ```typst
 #island(
-  "islands/quiz.tsx",     // assets/ altındaki betik: .ts, .tsx, .vue, .svelte
-  props: (level: 2),      // betiğe verilen değerler
-  load: "visible",        // ne zaman yükleneceği
-  margin: "200px",        // "visible" için: ekrana bu kadar kala yükle
-  timeout: 2000,          // "idle" için: en çok bu kadar milisaniye bekle
-  id: "quiz",             // öğenin id'si ve sınıfı
-  class: "box",
-  tag: "section",         // yazılmazsa <div>
-  inline: false,          // true: satırın içinde, <span>
-)[Betikten önce görünen içerik]
+  "islands/quiz.tsx",     // dosya: .ts, .tsx, .vue, .svelte
+  props: (level: 2),      // ona verilen değerler
+  load: "visible",        // ne zaman uyanacağı
+  margin: "200px",        // "visible" ile: görünmesine bu kadar kala
+  timeout: 2000,          // "idle" ile: en çok bu kadar milisaniye bekle
+  id: "quiz",
+  class: "kutu",
+  tag: "section",         // öğe; normalde <div>
+  inline: false,          // true: satır içinde, <span>
+)[O zamana kadar görünen]
 ```
 
-Şablonda aynı işlev, aynı adlarla (`inline` yerine `tag="span"`):
+Şablonda da aynıdır, `inline` yerine `tag="span"` yazılır:
 
 ```jinja
 {{ island("islands/search.tsx", props={"lang": page.lang}, load="idle") }}
 
 {% set body %}<p>Yükleniyor…</p>{% endset %}
-{{ island("islands/news.ts", load="visible", body=body) }}
+{{ island("islands/haberler.ts", load="visible", body=body) }}
 ```
 
-`body`'ye düz bir metin verilirse HTML sayılmaz, olduğu gibi yazılır.
+İstediğin kadar kullan, bir kez yüklenir. Biri ötekinin içinde olabilir: içteki dıştakini bekler. Parçası olmayan sayfalar fazladan bir şey yüklemez, olanlar 1,5 KB fazla yükler.
 
-- Aynı betik bir sayfada istediğiniz kadar kullanılabilir; bir kez indirilir. Aynı `props` da sayfada bir kez yazılır.
-- Parça içinde parça olabilir: içteki, dıştaki hazır olunca başlar.
-- Parçası olmayan sayfaya hiçbir şey eklenmez; parçası olana 1,5 KB'tan küçük bir çalıştırıcı girer.
+## Ne zaman yüklenir?
 
-### Ne zaman yüklenir: `load`
-
-| `load` | Betik ne zaman iner ve çalışır | Uygun olduğu yer |
+| `load` | | Neye iyi gelir |
 |---|---|---|
-| `"load"` (varsayılan) | Sayfa hazır olunca, hemen | Sayfanın üstünde, hemen kullanılacak parça |
-| `"idle"` | Tarayıcı boş kalınca, en geç `timeout` milisaniyede | Önemli ama acil olmayan |
-| `"visible"` | Ekrana girince, `margin` kadar önce | Sayfanın aşağısındaki grafik, yorumlar |
-| `"interaction"` | Fare üstüne gelince, odaklanınca ya da tıklanınca; ilk tıklama kaybolmaz | Düğmeler, açılır kutular |
-| `"media((min-width: 800px))"` | Medya sorgusu tutunca | Yalnızca geniş ekranda olan parça |
-| `"manual"` | Bir betik `hydrate(el)` çağırınca (`import { hydrate } from "typeset"`) | Kendi koşulunuz |
+| `"load"` | hemen; varsayılan budur | ilk görünenler |
+| `"idle"` | tarayıcının boş bir anında | önemli ama acil olmayanlar |
+| `"visible"` | görünür olunca | grafikler ve aşağıda kalan her şey |
+| `"interaction"` | biri üstüne gelince, sekmeyle ulaşınca ya da tıklayınca. O tıklama kaybolmaz | düğmeler, açılan şeyler |
+| `"media((min-width: 800px))"` | ekran uyunca | yalnızca geniş ekranlar |
+| `"manual"` | kodun `"typeset"`'ten `hydrate(el)` deyince | geri kalan her şey |
 
-Bir sayfadaki bütün parçaların varsayılanını frontmatter değiştirir: `#metadata((title: "…", islands_load: "visible"))<frontmatter>`.
+Sayfadaki bütün parçalar için birden: frontmatter'da `islands_load: "visible"`.
 
-### Değerler: `props`
+## Değer vermek
 
-Typst'teki her veri verilebilir: sayı, metin, `true`/`false`, `none` (`null` olur), dizi, sözlük. Tarihler ISO metni (`"2026-12-12"`), içerik (`[…]`) düz metin olur. İşlev gibi karşılığı olmayan bir değer, satırıyla birlikte hatadır.
+`props` sayı, metin, doğru ve yanlış, `none` (`null` olur), liste ve sözlük alır. Tarihler `"2026-12-12"` olur, biçimli metin düzleşir. İşlev verilemez.
 
-Betik hangi türü bekliyorsa Typst'ten gelen değer ona karşı denetlenir; `typeset check` ve `typeset build` yanlış bir adı, eksik bir değeri ya da yanlış türü `.typ` dosyasındaki `island()` satırında gösterir. `typeset dev`'de bu bir uyarıdır. Denetim türü şuradan okur:
+Typeset bunları parçanın beklediğiyle karşılaştırır ve `.typ` dosyandaki satırı gösterir. Bunun için ne beklediğini yaz:
 
-- `.ts`, `.tsx`: `Island<{ start: number }>` ya da `mount()`'a verilen bileşenin değerleri.
-- `.vue`: `defineProps<{ start: number }>()`, `lang="ts"` ile.
-- `.svelte`: `let { start }: { start: number } = $props()`, `lang="ts"` ile.
+- `.ts`, `.tsx`: `Island<{ start: number }>` ya da `mount()`'a verdiğin bileşen
+- `.vue`: `lang="ts"` ile `defineProps<{ start: number }>()`
+- `.svelte`: `lang="ts"` ile `let { start }: { start: number } = $props()`
 
-Tür yazılmamışsa denetim yapılmaz. Şablondaki parçalarda hata satırı değil sayfanın adresini gösterir.
+Uyuşmazlık `typeset dev`'de uyarı, `build` ve `check`'te hatadır.
 
-## Betiğin sözleşmesi
+## Parça yazmak
 
-Betiğin `default` dışa aktarımı bir işlevdir: `init(el, props, ctx)`.
+Dosya tek bir işlev dışa aktarır, `init(el, props, ctx)`:
 
-| Ad | Ne |
+| | |
 |---|---|
-| `el` | Parçanın öğesi. İçinde Typst'ten gelen içerik vardır; değiştirmek ya da üstüne eklemek size kalmış |
-| `props` | `island()`'a verilen değerler; verilmediyse `{}` |
-| `ctx.signal` | Parça sökülünce iptal olan `AbortSignal`: `addEventListener`, `fetch` ve `channel().listen`'e verin |
-| `ctx.lang` | Parçanın çevresindeki dil (`"tr"`) |
-| `ctx.baseUrl` | Sitenin yayınlandığı yol (`/` ya da `/blog/`) |
-| `ctx.id` | Öğenin `id`'si, yoksa `""` |
-| `ctx.initialHtml` | Öğenin betikten önceki HTML'i |
+| `el` | sayfadaki yerin; bekleme metni hâlâ içinde |
+| `props` | değerler; yoksa `{}` |
+| `ctx.signal` | parça kaldırılınca biter. `addEventListener`, `fetch` ve `listen`'e ver |
+| `ctx.lang`, `ctx.baseUrl`, `ctx.id` | sayfanın dili, sitenin klasörü, `id` |
+| `ctx.initialHtml` | bekleme metni, HTML olarak |
 
-İşlev `async` olabilir ve bir **temizleme işlevi** döndürebilir: parça sökülürken (`typeset dev` betiği yenilerken) çağrılır. Zamanlayıcı, harita gibi `signal` almayan şeyleri orada durdurun:
+`async` olabilir. Durdurulması gereken bir şey başlatıyorsa onu durduran bir işlev döndür:
 
 ```ts
 const init: Island = (el) => {
@@ -128,30 +119,27 @@ const init: Island = (el) => {
 };
 ```
 
-`init` hata verirse yalnızca o parça durur; sayfa ve öteki parçalar çalışmaya devam eder.
+Bir parça bozulursa yalnızca o parça bozulur.
 
-## Bileşen kütüphaneleri
+## Çatılar
 
-Her kütüphanenin `typeset/islands/<ad>` modülünde bir `mount()` işlevi vardır; bileşeni parçaya çevirir. Kütüphanenin kendisi sitenin npm paketidir ([npm paketleri](scripts.md#npm-paketleri)).
-
-| Kütüphane | Kurulum | Derlemede Node.js, Bun ya da Deno |
+| | Kur | Derlemek için Node.js, Bun ya da Deno ister |
 |---|---|---|
-| Preact | `typeset add preact` | gerekmez |
-| React | `typeset add react react-dom` ve `typeset add -D @types/react @types/react-dom` | gerekmez |
-| Web Components | yok | gerekmez |
-| Solid 2 | `typeset add solid-js @solidjs/web` ve `typeset add -D @solidjs/compiler` | gerekir |
-| Solid 1 | `typeset add solid-js@1` ve `typeset add -D @babel/core@7 babel-preset-solid@1` | gerekir |
-| Vue | `typeset add vue` | gerekir |
-| Svelte | `typeset add svelte` | gerekir |
+| Preact | `typeset add preact` | hayır |
+| React | `typeset add react react-dom`<br>`typeset add -D @types/react @types/react-dom` | hayır |
+| Web Components | hiçbir şey | hayır |
+| Solid 2 | `typeset add solid-js @solidjs/web`<br>`typeset add -D @solidjs/compiler` | evet |
+| Solid 1 | `typeset add solid-js@1`<br>`typeset add -D @babel/core@7 babel-preset-solid@1` | evet |
+| Vue | `typeset add vue` | evet |
+| Svelte | `typeset add svelte` | evet |
 
-Son dördünün kendi derleyicisi vardır; Typeset onu ayrı bir süreçte çalıştırır. Hangi çalıştırıcının kullanılacağı [`[hooks] runtime`](configuration.md#hooks) ile seçilir; Typeset'in Docker imajında Node.js hazırdır.
+Kararsız mısın? En küçük dosyaları düz TypeScript ve Preact verir. Docker imajında Node.js var.
 
-Bir karar veremiyorsanız: küçük parçalar için düz TypeScript ya da Preact en hafif olanlardır.
-
-### Preact, React, Solid
+<details>
+<summary><b>Preact, React, Solid</b></summary>
 
 ```tsx
-// assets/islands/counter.tsx
+// assets/islands/sayac.tsx
 import { useState } from "preact/hooks";
 import { mount } from "typeset/islands/preact";
 
@@ -163,16 +151,19 @@ function Counter({ start }: { start: number }) {
 export default mount(Counter);
 ```
 
-React'te `"react"` ve `"typeset/islands/react"`, Solid'de `"solid-js"` ve `"typeset/islands/solid"` içe aktarılır.
+React için `"react"` ve `"typeset/islands/react"`, Solid için `"solid-js"` ve `"typeset/islands/solid"`.
 
-`package.json`'da bu üçünden yalnızca biri varsa JSX kendiliğinden onundur. Birden çoğu varsa dosyanın başına yazın: `/** @jsxImportSource preact */` (`react`, `solid-js`, Solid 2'de `@solidjs/web`), ya da `tsconfig.json`'daki `jsxImportSource`'u verin.
+Yalnızca biri kuruluysa JSX kendiliğinden anlaşılır. Birkaçı varsa dosyaya `/** @jsxImportSource preact */` ile başla (ya da `react`, `solid-js`, Solid 2 için `@solidjs/web`) ya da `tsconfig.json`'da `jsxImportSource` yaz.
 
-### Vue ve Svelte
+</details>
 
-Dosyanın kendisi parçadır, `mount()` yazmak gerekmez:
+<details>
+<summary><b>Vue ve Svelte</b></summary>
+
+Bileşen parçanın kendisidir, sarılacak bir şey yok.
 
 ```vue
-<!-- assets/islands/Counter.vue -->
+<!-- assets/islands/Sayac.vue -->
 <script setup lang="ts">
 import { ref } from "vue";
 const props = defineProps<{ start: number }>();
@@ -183,7 +174,7 @@ const count = ref(props.start);
 ```
 
 ```svelte
-<!-- assets/islands/Counter.svelte -->
+<!-- assets/islands/Sayac.svelte -->
 <script lang="ts">
   let { start }: { start: number } = $props();
   let added = $state(0);
@@ -192,20 +183,19 @@ const count = ref(props.start);
 <style>button { font-weight: bold; }</style>
 ```
 
-```typst
-#island("islands/Counter.svelte", props: (start: 3))[3]
-```
+- Yalnızca başkalarının kullandığı bileşenler `_` ile başlar: `_Etiket.vue`.
+- Stilleri ayrı bir stil dosyasına gider. `lang="scss"` için: `typeset add -D sass`.
+- Stildeki `url(…)`, `assets/` içindeki dosyaları bulur.
+- Vue dosyalarında `<script src>`, `<template src>` ve `lang="tsx"` çalışmaz.
+- `.vue` ve `.svelte` dosyalarının içindeki kodun türleri denetlenmez; verdiğin değerler ve içe aktardıkları `.ts` dosyaları denetlenir. Vue'nun `defineProps({ … })`'ı ve Svelte'in eski `export let`'i de denetlenmez.
 
-- Yalnızca başka bileşenlerin kullandığı dosyanın adı `_` ile başlar (`_Label.vue`); ayrıca yayınlanmaz.
-- Stiller sayfaya [güvenlik ayarlarına](deploy.md) uyan yoldan girer. `lang="scss"` için: `typeset add -D sass`.
-- `url(…)` ile verilen dosyalar `assets/`'te aranır, yayınlanan adlarına çevrilir.
+</details>
 
-### Web Components
-
-Tarayıcının kendi öğeleri; paket gerekmez:
+<details>
+<summary><b>Web Components</b></summary>
 
 ```ts
-// assets/islands/counter.ts
+// assets/islands/sayac.ts
 import { mount } from "typeset/islands/element";
 
 class Counter extends HTMLElement {
@@ -222,11 +212,11 @@ customElements.define("my-counter", Counter);
 export default mount<{ start: number }>("my-counter");
 ```
 
-`mount()` öğeyi oluşturur ve değerleri özellik olarak verir. `define("my-note", init)` ise bir `init` işlevinden öğe yapar; değerleri öğenin `data-` öznitelikleridir.
+`mount` öğeyi yapar ve değerleri özellikleri olarak yazar. `define("my-note", init)` tersini yapar: bir `init` işlevini `data-*` özniteliklerini okuyan bir öğeye çevirir.
 
-### Değerleri bileşene uydurmak
+</details>
 
-`mount()`'un ikinci argümanı `island()`'ın değerlerinden bileşeninkileri üretir; `ctx` de oradadır:
+Bileşen Typst'in gönderebildiğinden başka bir şey istiyorsa arada çevir:
 
 ```tsx
 export default mount(Chart, (props: { day: string }, ctx) => ({
@@ -235,70 +225,58 @@ export default mount(Chart, (props: { day: string }, ctx) => ({
 }));
 ```
 
-## Parçaların birbiriyle konuşması: `channel`
+## Birbirleriyle konuşmak
 
 ```ts
-// assets/islands/_cart.ts: iki parçanın da içe aktardığı dosya
+// assets/islands/_sepet.ts, ikisi de kullanır
 import { channel } from "typeset";
-export const cart = channel<number>("cart");
+export const sepet = channel<number>("sepet");
 ```
 
 ```ts
-// gönderen
-cart.send((cart.last ?? 0) + 1);
+// biri söyler
+sepet.send((sepet.last ?? 0) + 1);
 
-// dinleyen
-const show = (count: number) => (el.textContent = `${count} ürün`);
-if (cart.last !== undefined) show(cart.last);
-cart.listen(show, { signal });
+// öteki duyar
+const goster = (sayi: number) => (el.textContent = `${sayi} ürün`);
+if (sepet.last !== undefined) goster(sepet.last);
+sepet.listen(goster, { signal });
 ```
 
-- Aynı adı kullanan bütün parçalar ve sayfa betikleri aynı kanaldadır.
-- `last` son gönderilen değerdir: sonradan yüklenen bir parça (`"visible"`, `"interaction"`) önceki değeri böyle öğrenir.
-- `listen` dinlemeyi bitiren bir işlev döndürür; `{ once: true }` bir kez dinler.
-- Kanal yalnızca açık sayfadadır; sayfa değişince ya da yenilenince boşalır.
+`last` son mesajdır, geç uyanan parça için. `listen` onu durduran bir işlev verir ve `{ once: true }` alır. Sayfa kapanınca hepsi unutulur.
 
-## Erişilebilirlik ve görünüş
+## Hoş olsun
 
-- **Gövde anlamlı olsun.** "Yükleniyor…" yerine, olabiliyorsa içeriğin kendisini yazın: grafik için tablo, sınav için sorular ve yanıtlar. Betik çalışmasa da okur bir şey kaybetmez.
-- **Yüklenirken.** Gövdede yalnızca bir bekleme yazısı varsa onu `aria-busy` ile işaretleyin; bileşen yerine geçince işaret de gider:
+- **Beklerken bir şey söyle.** Grafiğin arkasındaki tablo, sınavın soruları. "Yükleniyor…" en azıdır; o zaman onu işaretle:
 
   ```typst
-  #island("islands/chart.ts", load: "visible")[
+  #island("islands/grafik.ts", load: "visible")[
     #html.elem("p", attrs: ("aria-busy": "true"))[Grafik yükleniyor…]
   ]
   ```
-- **Değişeni duyurun.** Kendiliğinden değişen yazının öğesine `role="status"` verin; ekran okuyucular yeni değeri okur.
-- **Gerçek düğme kullanın** (`<button>`, `<input>`); klavyeyle de çalışırlar.
-- **Yer ayırın.** Bileşen gövdeden büyükse sayfa kayar; CSS ile `min-height` verin.
 
-Parçanın durumu CSS'te seçilebilir:
+- **Yerini koru.** CSS'indeki bir `min-height` sayfanın zıplamasını önler.
+- **Gerçek düğme ve alan kullan.** `<button>` ve `<input>` klavyeyle kendiliğinden çalışır.
+- **Ekran okuyuculara** değişiklikleri `role="status"` ile bildir.
 
 ```css
-[data-island]:not([data-island-ready], [data-island-error]) { opacity: 0.6; } /* henüz hazır değil */
-[data-island-error] { outline: 1px solid red; } /* betiği hata verdi */
+[data-island]:not([data-island-ready], [data-island-error]) { opacity: 0.6; } /* uyuyor */
+[data-island-error] { outline: 1px solid red; }                              /* bozuk */
 ```
 
-## `typeset dev`'de
+`typeset dev`'de kaydettiğin değişiklik yalnızca o parçayı yeniler; sayfanın gerisi yerini ve yazdıklarını korur. Bunun için parçanın ardını toplayabilmesi gerekir: `ctx.signal`, döndürülen bir işlev ya da `mount()` ile. Yoksa sayfa yenilenir.
 
-Parçanın betiğini değiştirince yalnızca o parça yenilenir: sayfa, kaydırma yeri, form alanları ve öteki parçalar olduğu gibi kalır. Değişen parça baştan başlar (sayaç ilk değerine döner).
+## Çalışmıyorsa
 
-Bunun için parça kendini temizleyebilmelidir: temizleme işlevi döndürür ya da `ctx.signal`'ı kullanır (`mount()` bunu kendisi yapar). İkisi de yoksa, ya da betik bir özel öğe tanımlıyorsa (`customElements.define`), bütün sayfa yenilenir.
-
-## Hata ayıklama
-
-| Belirti | Bakılacak yer |
+| Gördüğün | Buraya bak |
 |---|---|
-| Yalnızca gövde görünüyor | Öğeye bakın: `data-island-ready` yoksa betik henüz yüklenmedi (`load`'a bakın), `data-island-error` varsa hata verdi |
-| `data-island-error` | Tarayıcının konsolunda betiğin adı ve hata yazar; `typeset dev`'de hata sayfanın üstünde de görünür |
-| `"manual"` parça hiç başlamıyor | Sayfada `hydrate(el)` çağıran bir betik olmalı |
-| "needs the npm package" | Hata, yazılması gereken `typeset add` komutunu söyler |
-| Node.js, Bun ya da Deno bulunamadı | Vue, Svelte ve Solid için biri kurulu olmalı |
-| Sayfa ağırlaştı | `typeset build --report` sayfa sayfa betik boyutunu gösterir ([Betik raporu](commands.md#betik-raporu)); [`[scripts] budget_kb`](configuration.md#scripts) sınır koyar |
+| yalnızca bekleme metni | Öğeyi incele. `data-island-ready` yoksa hâlâ uyuyordur: `load`'a bak. `data-island-error` varsa bozulmuştur |
+| `data-island-error` | Tarayıcının konsolu dosyayı ve satırı yazar |
+| uyumaya devam eden bir `"manual"` parça | Sayfadaki bir şeyin `hydrate(el)` demesi gerekir |
+| "needs the npm package" | Mesajdaki komutu çalıştır |
+| Node.js, Bun ya da Deno bulunamadı | Vue, Svelte ve Solid birini ister |
+| ağırlaşan bir sayfa | `typeset build --report`; [`budget_kb`](configuration.md#scripts) ile sınır koy |
 
-## Sınırlar
+---
 
-- Bileşenler yalnızca tarayıcıda çalışır; derlemede HTML'e çevrilmezler (SSR yoktur).
-- `.vue` ve `.svelte` dosyalarının **içindeki** kodun türleri denetlenmez; `island()`'dan gelen değerler ve içe aktarılan `.ts` dosyaları denetlenir.
-- Vue'nun `defineProps({ … })` biçimi ve eski Svelte'nin `export let`'i için değer denetimi yoktur.
-- `<script src>`, `<template src>` ve Vue'da `lang="tsx"` desteklenmez.
+[← Betikler](scripts.md) · [Kılavuz](README.md) · sonraki: [Typeset'i genişletmek →](extending.md)

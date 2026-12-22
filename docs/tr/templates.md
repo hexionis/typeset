@@ -1,47 +1,34 @@
 [English](../templates.md) · **Türkçe**
 
-# Şablonlar ve temalar
+# Şablonlar ve stil
 
-Typst sayfanın **içeriğini** üretir; şablonlar onu bir sayfa iskeletinin (üst bilgi, menü, alt bilgi) içine koyar; CSS de görünüşü belirler. Şablon yazmadan da site çalışır: `typeset`'in içinde sade, erişilebilir şablonlar vardır.
+Typst metni verir. **Şablon** onu bir sayfaya yerleştirir: üst kısım, menü, alt kısım. **CSS** güzel gösterir. Başlamak için ikisine de ihtiyacın yok, Typeset sade ve okunaklı olanlarını getirir. Bu sayfa kendininkini istediğin zaman için.
 
-## `default` teması
+**Bu sayfada:** [Hangi dosya kullanılır?](#hangi-dosya-kullanılır) · [Bir parçasını değiştirmek](#bir-parçasını-değiştirmek) · [Yazmak](#şablon-yazmak) · [Şablon neleri bilir?](#şablon-neleri-bilir) · [Listeler](#sayfa-listeleri) · [Menüler](#menüler) · [Veri](#veri-dosyaları-data) · [Sözcükler](#arayüz-sözcükleri-i18n) · [Arama](#arama) · [Paylaşım görselleri](#paylaşım-görselleri-ogtyp) · [PDF](#pdf-sürümleri-pdftyp) · [CSS ve dosyalar](#css-ve-öteki-dosyalar) · [Kod renkleri](#kod-renkleri) · [Sınıf adları](#sınıf-adları)
 
-Typeset iki hazır temayla gelir: `default` (blog ve rehber) ve `docs` (belge sitesi). Kurmak için ağ gerekmez:
+## Hangi dosya kullanılır?
 
-```sh
-typeset create sitem --theme docs     # yeni siteyle birlikte
-typeset theme add default             # var olan siteye
-```
+Typeset üç yere bakar ve ilk bulduğunu alır:
 
-İkisi de açık ve koyu renk şemalıdır, renkleri WCAG AA karşıtlığını sağlar, arayüzleri Türkçe ve İngilizcedir. Ayarları: [Temalar](themes.md#hazır-temalar).
+1. sitendeki `templates/`,
+2. [temadaki](themes.md) `templates/`,
+3. kendininkiler.
 
-## Şablonlar nerede aranır?
-
-Bir şablon sırasıyla şu yerlerde aranır; ilk bulunan kullanılır:
-
-1. sitenin `templates/` klasörü,
-2. temanın `themes/<ad>/templates/` klasörü,
-3. `typeset`'in içindeki şablonlar.
-
-Böylece temanın tek bir dosyasını değiştirmek için aynı adla `templates/`'e kendi dosyanızı koymanız yeter. Örnek: `templates/partials/footer.html` yalnızca alt bilgiyi değiştirir.
-
-| Şablon | Hangi sayfalar |
+| Şablon | Ne yapar |
 |---|---|
-| `page.html` | Bütün sayfalar (frontmatter'da başka `template` yoksa) |
-| `collection.html` | Koleksiyon liste sayfaları |
-| `taxonomy.html` | Bir taksonominin bütün terimleri (`/tags/`) |
-| `term.html` | Bir terimin sayfaları (`/tags/typst/`) |
-| `404.html` | Üretilen 404 sayfası |
-| `og.typ` | Paylaşım görselleri (Typst; [aşağıda](#paylaşım-görselleri-ogtyp)) |
-| `base.html` | Diğerlerinin genişlettiği iskelet |
+| `page.html` | sıradan bir sayfa; sayfa `template`'te başkasını yazmadıysa |
+| `collection.html` | koleksiyonun listesi |
+| `taxonomy.html` | bütün etiketler (`/tags/`) |
+| `term.html` | tek etiket (`/tags/typst/`) |
+| `404.html` | "sayfa bulunamadı" |
+| `base.html` | hepsinin çevresindeki çerçeve |
+| `og.typ`, `pdf.typ` | [paylaşım görselleri](#paylaşım-görselleri-ogtyp) ve [PDF'ler](#pdf-sürümleri-pdftyp), Typst ile |
 
-## Şablonları genişletmek
+Yani sitendeki `templates/partials/footer.html` yalnızca temanın alt kısmının yerine geçer.
 
-Bir temayı ya da gömülü şablonları değiştirmenin kararlı yolları şunlardır; hepsi [açık yüzeyin](reference/surface.md#şablonlar) parçasıdır.
+## Bir parçasını değiştirmek
 
-**Bir şablonu bütünüyle ezmek.** `templates/`'e aynı adla bir dosya koyun (yukarıdaki sıra). Temanın ya da `typeset`'in o şablonu artık hiç kullanılmaz.
-
-**Temanın şablonunu genişletmek.** Kopyalamak yerine temanınkini `@theme/` adıyla genişletin ve yalnızca değiştirmek istediğiniz bloğu yazın. `{{ super() }}` temanın bloğunu yerinde bırakır:
+Bütün bir şablonu kopyalarsan ona sonsuza dek sen bakarsın. Daha iyisi: temanınkini al, tek bloğunu değiştir.
 
 ```jinja
 {# templates/page.html #}
@@ -52,9 +39,17 @@ Bir temayı ya da gömülü şablonları değiştirmenin kararlı yolları şunl
 {% endblock %}
 ```
 
-Böylece tema güncellendiğinde sitenin şablonu da güncellemeyi alır. `@theme/<ad>` temanın şablonudur (tema başka bir temayı genişletiyorsa, en yakın katmandaki); `@theme:<tema>/<ad>` adı verilen temanın kendi şablonudur ([Temalar](themes.md#başka-bir-temayı-genişletmek)); `@typeset/<ad>` de `typeset`'in gömülü şablonudur (`@typeset/page.html`).
+`{{ super() }}` orada daha önce ne varsa odur. Tema iyileştikçe sayfan da iyileşir.
 
-**Gömülü parçaları değiştirmek.** `typeset/head.html` (SEO etiketleri) ve `typeset/search.html` (arama kutusu) da aynı adla ezilebilir. Gömülüyü atmadan yanına bir şey eklemek için onu `@typeset/` adıyla içeri alın:
+| Ad | Kimin dosyası |
+|---|---|
+| `@theme/page.html` | temanın |
+| `@theme:base/page.html` | altındaki belirli bir temanın |
+| `@typeset/page.html` | Typeset'in |
+
+Typeset'in `base.html`'i iki blok için söz verir: `<head>`'in sonundaki `head` ve `<main>`'in içindeki `main`. Temalar başkalarını ekleyebilir; `typeset theme eject … --extend` onları sıralar.
+
+Hazır bir parçaya bir şey eklemek için onu sar:
 
 ```jinja
 {# templates/typeset/head.html #}
@@ -62,34 +57,9 @@ Böylece tema güncellendiğinde sitenin şablonu da güncellemeyi alır. `@them
 <meta name="theme-color" content="#1a1a2e">
 ```
 
-Gömülü parçaların içeriği iç sayılır ve sürümler arasında değişir (yeni SEO etiketleri gibi). Onları kopyalayıp düzenlemek yerine böyle sarın: yenilikler sitenize kendiliğinden gelir.
+## Şablon yazmak
 
-**Bloklar.** Gömülü `base.html`'in blokları kararlıdır:
-
-| Blok | Nerede |
-|---|---|
-| `head` | `<head>`'in sonunda, `typeset/head.html`'den sonra |
-| `main` | `<main>`'in içinde; gömülü `page.html`, `collection.html`, `taxonomy.html`, `term.html` ve `404.html` bunu doldurur |
-
-**Makrolar ve parçalar.** Tekrarlanan HTML'i bir makro dosyasına koyun ve `import` ile alın. Makro ve parça dosyaları da öteki şablonlar gibi aranır: tema bunları yazar, site aynı adla ezer.
-
-```jinja
-{# themes/benim/templates/macros.html #}
-{% macro card(p) %}<a class="kart" href="{{ p.url }}">{{ p.title }}</a>{% endmacro %}
-
-{# themes/benim/templates/collection.html #}
-{% extends "base.html" %}
-{% import "macros.html" as m %}
-{% block main %}{% for p in collection.pages %}{{ m.card(p) }}{% endfor %}{% endblock %}
-```
-
-Bir sitenin yalnızca bir makrosunu değiştirmek için `templates/macros.html`'e bütün dosyayı yazması gerekir. Küçük parçalar için `{% include "partials/footer.html" %}` gibi ayrı dosyalar daha esnektir.
-
-**İç değerler.** Adı `__` ile başlayan değerler (`__typeset_assets` gibi) `typeset`'in gömülü parçalarına verdiği iç verilerdir ve haber verilmeden değişebilir. Sitenin ya da temanın bir şablonu bunlardan birini kullanırsa derleme uyarı verir; yerine `asset()`, `script()` ve belgelenmiş değişkenleri kullanın. `@` ile başlayan klasör ve dosya adları `typeset`'e ayrılmıştır; şablon klasöründe kullanılamaz.
-
-## Şablon dili
-
-Şablonlar [Jinja](https://jinja.palletsprojects.com/en/stable/templates/) dilindedir (Rust'taki karşılığı minijinja).
+Şablonlar [Jinja](https://jinja.palletsprojects.com/en/stable/templates/)'dır: boşlukları olan HTML.
 
 ```jinja
 {% extends "base.html" %}
@@ -104,13 +74,11 @@ Bir sitenin yalnızca bir makrosunu değiştirmek için `templates/macros.html`'
 {% endblock %}
 ```
 
-- Değerler HTML için güvenli hale getirilir (`<` → `&lt;`). Sayfanın içeriği `page.content` olduğu gibi yazılır.
-- Tanımsız bir değeri kullanmak hatadır (yazım hatası gözden kaçmasın diye). İsteğe bağlı değerler için `{% if page.summary %}`, `x is defined` ya da `x | default("...")` kullanın.
-- Şablon hataları derlemenin başında, dosya ve satırla gösterilir.
+- Yerleştirdiğin her şey güvenli hâle gelir: `<`, `&lt;` olur. `page.content` zaten HTML'dir, olduğu gibi kalır.
+- Olmayan bir ad derlemeyi durdurur, yazım hataları gizlenmez. Olmayabilecek şeyler için: `{% if page.summary %}`, `x is defined`, `x | default("…")`.
+- Yanlışlar dosyası ve satırıyla bildirilir.
 
-### Kendi `base.html`'iniz
-
-`<head>`'in SEO bölümünü (açıklama, kanonik adres, Open Graph, Twitter, JSON-LD, besleme bağlantıları, `hreflang`) ve matematik içeren sayfalarda matematik fontunu `typeset` yazar. Kendi `base.html`'inizde bunu içeri alın:
+**Kendi `base.html`'inin** `<head>`'inde tek bir satır gerekir: `typeset/head.html`. Açıklamayı, adresi, paylaşım kartlarını, beslemeleri, dilleri ve matematik yazı tipini o getirir:
 
 ```jinja
 <head>
@@ -121,81 +89,119 @@ Bir sitenin yalnızca bir makrosunu değiştirmek için `templates/macros.html`'
 </head>
 ```
 
-Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden gelir.
+**Yeniden kullandığın parçalar** bir makro dosyasına ya da ayrı küçük dosyalara gider; onlar da şablonlar gibi aranır:
 
-## Şablonlarda kullanılabilenler
+```jinja
+{# templates/macros.html #}
+{% macro card(p) %}<a class="card" href="{{ p.url }}">{{ p.title }}</a>{% endmacro %}
+```
 
-| Ad | İçinde ne var |
+```jinja
+{% import "macros.html" as m %}
+{% for p in collection.pages %}{{ m.card(p) }}{% endfor %}
+```
+
+Temada `partials/footer.html` gibi küçük dosyaları yeğle. Site onlardan birini, koca bir makro dosyasını üstlenmeden değiştirebilir.
+
+`__` ile başlayan adlar Typeset'indir ve her an değişebilir; kullanırsan uyarı alırsın. `@` ile başlayan dosya adları ayrılmıştır.
+
+## Şablon neleri bilir?
+
+| Ad | |
 |---|---|
-| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`, `theme`; `title` ve `menus` sayfanın dilindekilerdir; `menus` için [aşağıya](#menüler) bakın |
-| `theme` | Temanın `name`, `version`, ayarları (`theme.options.accent`) ve `css` (ayarlardan üretilen stil dosyasının adresi; `typeset/head.html` yükler); tema yoksa boş ([Temalar](themes.md#ayarları-kullanmak)) |
-| `page` | `title`, `url`, `path` (kaynak dosya: `/content/yazilar/ilk.typ`), `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `slug`, `url`), `reading_time` ve `word_count`, `related`, `series`, `previous`, `next`, `backlinks` ([ilişkili sayfalar](content.md#birbiriyle-ilişkili-sayfalar)), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld`, `pdf` (sayfanın PDF sürümünün adresi; yoksa boş), `math` (sayfada MathML varsa matematik fontunun ve stilinin adresi: `font`, `css`; `typeset/head.html` bunları yükler) |
-| `pages` | Bütün sayfalar: kendi alanları ve `frontmatter`; `content`, `word_count` ve ilişkili sayfalar yalnızca `page`'dedir. Çağrılınca [sorgu](#sorgular-pages-ve-group_by) |
-| `lang` | Sayfanın dili |
-| `home` | Sayfanın dilindeki ana sayfanın adresi (`/en/`); o dilin ana sayfası yoksa `/` |
-| `collections` | Sayfanın dilindeki koleksiyonların sıralı sayfaları: `{% for p in collections.yazilar %}` |
-| `sections` | Sayfanın dilindeki koleksiyonların ağacı, bir menü için. Her biri: `name`, `title`, `url`, `pages` (sıralı sayfalar), `sections` (içindeki koleksiyonlar). Sıra: liste sayfasının (`index.typ`) `weight`'i, sonra başlık |
-| `taxonomies` | Taksonomiler: `taxonomies.tags.title` (sayfanın dilinde, `site.toml`'daki `title`, yoksa `tags`), `taxonomies.tags.terms` (`name`, `slug`, `url`, `count`) |
-| `feeds` | Bu sayfayla ilgili beslemeler: `title`, `type`, `format`, `url` |
-| `data` | `data/` klasöründeki veri dosyaları: `data.ekip` (aşağıda) |
-| `collection` | Liste sayfasında: `name`, `title`, `url`, `pages` |
-| `paginator` | Sayfalanmış listede: `number`, `total`, `pages` (bu sayfadakiler), `previous`, `next`, `urls` |
-| `taxonomy`, `term` | Taksonomi ve terim sayfalarında |
+| `page` | bu sayfa, [aşağıda](#sayfa) |
+| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`, `theme`; başlık ve menüler sayfanın dilinde |
+| `theme` | `name`, `version`, `options`, `css`; tema yoksa boş |
+| `pages` | bütün sayfalar ve [bazılarını istemenin yolu](#sayfa-listeleri) |
+| `collections` | bu dildeki koleksiyonlar, sırasıyla: `collections.yazilar` |
+| `sections` | aynısı ağaç olarak, kenar sütunu için: `name`, `title`, `url`, `pages`, `sections` |
+| `taxonomies` | `taxonomies.tags.title` ve `.terms`; her birinde `name`, `slug`, `url`, `count` |
+| `data` | [veri dosyaların](#veri-dosyaları-data) |
+| `feeds` | bu sayfaya uyan beslemeler: `title`, `type`, `format`, `url` |
+| `search` | arama dosyalarının yeri; arama kapalıysa boş |
+| `lang`, `home` | sayfanın dili ve o dilin ana sayfası |
+| `collection` | listede: `name`, `title`, `url`, `pages` |
+| `paginator` | bölünmüş listede: `number`, `total`, `pages`, `previous`, `next`, `urls` |
+| `taxonomy`, `term` | etiket sayfalarında |
 
-`page.toc` iç içe başlık listesidir: her biri `level`, `id`, `title`, `number`, `children`.
+### Sayfa
 
-### Fonksiyonlar ve filtreler
-
-| Yazım | Ne yapar |
+| `page.…` | |
 |---|---|
-| `url("/hakkinda/")` | Site alt yoldaysa yolu ekler (`/blog/hakkinda/`) |
-| `url("/hakkinda/", absolute=true)` | Tam adres |
-| `asset("css/main.css")` | `assets/`'teki dosyanın yayın adresi (`/assets/css/main.d784ff6b8f.css`). Olmayan dosya hatadır |
-| `x \| date("[day].[month].[year]")` | Tarih biçimi; Typst'in `display` biçimiyle aynı. Biçimsiz: `2026-12-01` |
-| `x \| date("[day padding:none] [month repr:long] [year]")` | `3 Aralık 2026`: `padding:none` baştaki sıfırı atar; `[month repr:long]` ve `[month repr:short]` ay adını sayfanın dilinde yazar |
-| `t("next")` | Arayüz sözcüğü, sayfanın dilinde (aşağıda) |
-| `pages(collection="yazilar", limit=3)` | Sayfaları seçer, sıralar, sınırlar (aşağıda) |
-| `x \| group_by("year")` | Sayfaları gruplar (aşağıda) |
+| `title`, `summary`, `date`, `updated`, `authors`, `lang` | senin yazdığın gibi |
+| `content` | metin, HTML olarak |
+| `toc` | başlıkları, iç içe: `level`, `id`, `title`, `number`, `children` |
+| `url`, `permalink`, `path` | `/yazilar/ilk/`, tam adres ve dosya |
+| `terms`, `term_links` | etiketleri; ikincisi `name`, `slug`, `url` ile: `page.term_links.tags` |
+| `related`, `series`, `previous`, `next`, `backlinks` | [komşuları](collections.md#sayfalar-birbirini-nasıl-tanır) |
+| `reading_time`, `word_count` | okuma süresi ve sözcük sayısı |
+| `translations` | `lang`, `url`, `title` |
+| `pdf` | varsa PDF'inin adresi |
+| `frontmatter` | kendininkiler dahil bütün alanlar |
+| `translation_key`, `alternates`, `canonical`, `seo`, `json_ld`, `math` | `typeset/head.html`'in kullandıkları |
 
-### Menüler
+Listelerdeki sayfalarda da aynı alanlar vardır; `content`, `word_count` ve komşular yoktur.
 
-`site.menus.main`, [`site.toml`'daki öğeler](configuration.md#menu) ile [kendini menüye ekleyen sayfaları](content.md#sayfayı-menüye-eklemek) sırasıyla içerir.
+### Fonksiyonlar
 
-| Alan | İçinde ne var |
+| Yaz | Al |
 |---|---|
-| `title`, `url` | Yazı ve adres; adresi `url(item.url)` ile yazın |
-| `children` | Altındaki öğeler (yoksa boş liste) |
-| `current` | Açık olan sayfa bu mu |
-| `active` | Açık olan sayfa bu ya da bunun altında mı: `/yazilar/` öğesi `/yazilar/ilk/` sayfasında da `active`'dir. Ana sayfa (`/`, `/en/`) yalnızca kendisinde `active` olur |
+| `url("/hakkinda/")` | adres; site bir klasördeyse de doğru: `/blog/hakkinda/` |
+| `url("/hakkinda/", absolute=true)` | başında `https://…` ile |
+| `asset("css/main.css")` | yayımlanan dosya: `/assets/css/main.d784ff6b8f.css`. Yoksa derleme durur |
+| `script("js/main.ts")` | [bir betik](scripts.md) |
+| `island("islands/quiz.tsx")` | [etkileşimli bir parça](islands.md) |
+| `t("next")` | [sayfanın dilinde bir sözcük](#arayüz-sözcükleri-i18n) |
+| `d \| date("[day].[month].[year]")` | `03.12.2026`; kalıp yazmazsan `2026-12-03` |
+| `d \| date("[day padding:none] [month repr:long] [year]")` | `3 Aralık 2026`; aylar sayfanın dilinde |
 
-```html
-{% for item in site.menus.main | default([]) %}
-<li><a href="{{ url(item.url) }}"{% if item.current %} aria-current="page"{% elif item.active %} aria-current="true"{% endif %}>{{ item.title }}</a>
-  {% if item.children %}<ul>{% for child in item.children %}<li><a href="{{ url(child.url) }}">{{ child.title }}</a></li>{% endfor %}</ul>{% endif %}
-</li>
+Tarih kalıpları [Typst'inkidir](https://typst.app/docs/reference/foundations/datetime/#format).
+
+## Sayfa listeleri
+
+```jinja
+{% for p in pages(collection="yazilar", limit=3) %}
+  <a href="{{ p.url }}">{{ p.title }}</a>
 {% endfor %}
 ```
 
-### Sorgular: `pages(…)` ve `group_by`
-
-`pages` bir listedir (`pages[:3]`, `{% for p in pages %}`); çağrılınca Typst'teki [`pages`](content.md#sorgular-pages-ve-group-by) ile aynı seçenekleri alır: `collection`, `lang`, `taxonomy`, `term`, `where`, `sort`, `limit`, `offset`.
+[Typst'teki](web-package.md#sayfaları-istemek) soruların aynısı: `collection`, `taxonomy`, `term`, `where`, `sort`, `limit`, `offset`, `lang`. Biri farklı: burada `where` bir işlev değil, değerlerin listesidir.
 
 ```jinja
-{% for p in pages(collection="yazilar", sort=["-date", "title"], limit=3) %}…{% endfor %}
-{% for p in pages(where={"seviye": "kolay", "tags": "typst"}) %}…{% endfor %}
+{% for p in pages(where={"duzey": "giris", "tags": "typst"}, sort=["-date", "title"]) %}…{% endfor %}
+```
 
+Sayfada birkaç değer varsa birinin uyması yeter. `none`, o alanı olmayan sayfaları bulur. Daha incesi için Jinja'nın `selectattr` ve `rejectattr`'ı var.
+
+**Gruplar hâlinde:**
+
+```jinja
 {% for yil in pages(collection="yazilar") | group_by("year") %}
 <h2>{{ yil.name }}</h2>
 <ul>{% for p in yil.pages %}<li><a href="{{ p.url }}">{{ p.title }}</a></li>{% endfor %}</ul>
 {% endfor %}
 ```
 
-- Tek fark `where`'dedir: şablonda işlev yerine alanların istenen değerleri yazılır. Alan bir listeyse içinde o değerin bulunması yeter; `none`, alanın boş olması demektir. Daha karmaşık koşullar için minijinja'nın `selectattr` ve `rejectattr` filtreleri var.
-- `group_by` her grupta `name`, `date`, `url`, `pages` verir: `{{ ay.date | date("[month repr:long] [year]") }}`. Değeri olmayan sayfalar sondadır, adları boştur (`none`).
+Bir grubun `name`, `date`, `url` ve `pages`'i vardır. Ay başlığı: `{{ ay.date | date("[month repr:long] [year]") }}`. Değeri olmayan sayfalar en sonda, `name`'i `none` olan grupta gelir.
 
-### Veri dosyaları: `data`
+## Menüler
 
-`data/` klasöründeki [veri dosyaları](content.md#veri-dosyaları-data-file) şablonlarda adlarıyla okunur:
+`site.menus.main`, [`site.toml`](configuration.md#menu)'daki maddeleri ve [kendiliğinden katılan sayfaları](content.md#sayfayı-menüye-koymak) içerir.
+
+```jinja
+{% for item in site.menus.main | default([]) %}
+<li><a href="{{ url(item.url) }}"{% if item.current %} aria-current="page"{% elif item.active %} aria-current="true"{% endif %}>{{ item.title }}</a></li>
+{% endfor %}
+```
+
+| Alan | |
+|---|---|
+| `title`, `url` | adresi `url(…)`'den geçir |
+| `children` | altındaki maddeler ya da boş liste |
+| `current` | tam bu sayfa |
+| `active` | bu sayfa ya da altındaki biri. Ana sayfa yalnızca kendisinde etkindir |
+
+## Veri dosyaları: `data`
 
 ```jinja
 {% for uye in data.ekip.uyeler %}
@@ -203,15 +209,11 @@ Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden geli
 {% endfor %}
 ```
 
-- Alt klasördeki dosya klasörün içindedir: `data/kurum/birimler.yaml` → `data.kurum.birimler`. Adında `-` olan dosya için köşeli ayraç kullanın: `data["yan-menu"]`.
-- `{% for ad in data.kurum %}` klasördeki dosyaların adlarını verir.
-- Olmayan bir dosyanın içine bakmak hatadır; isteğe bağlı bir dosya için `{% if data.duyuru is defined %}`.
-- Tarihler `2024-03-01` gibi metindir, `date` filtresi onları biçimler. CSV'de [şemasız](content.md#veri-dosyası-şeması) her değer metindir.
-- `typeset dev`'de bir veri dosyası değişince yalnızca şablonu onu okuyan sayfalar yenilenir.
+`data/ekip.toml` `data.ekip`, `data/org/birimler.yaml` `data.org.birimler` olur. Adında tire varsa: `data["yan-menu"]`. Bir klasörde dönersen içindeki adları alırsın. Olmayabilecek bir dosya için: `{% if data.duyuru is defined %}`. Tarihler `"2024-03-01"` gibi metinlerdir, `date`'e hazırdır. Dahası [Veri](data.md)'de.
 
-### Arayüz sözcükleri: `i18n/`
+## Arayüz sözcükleri: `i18n/`
 
-Şablonlardaki sabit sözcükler ("Sonraki", "İçindekiler") her dil için bir dosyada durur:
+"Sonraki", "İçindekiler", "3 yazı": bir sayfaya değil, tasarıma ait sözcükler.
 
 ```toml
 # i18n/tr.toml
@@ -227,135 +229,127 @@ home = "Ana sayfa"
 {{ t("next") }}  {{ t("nav.home") }}  {{ t("count", n=3) }}  {{ page.date | date(t("date")) }}
 ```
 
-- Sözcük önce sitenin `i18n/<dil>.toml`'unda, sonra temanın `themes/<tema>/i18n/<dil>.toml`'unda aranır. Temanın sözcüklerinden birini değiştirmek için sitenin dosyasına yalnızca onu yazın.
-- `en-GB` gibi bir dil, kendi dosyasında bulunamayan sözcüğü `en.toml`'da arar.
-- Bulunamayan sözcük derlemeyi durdurur ve hangi dosyaya ekleneceğini söyler. Yeni bir dil eklediğinizde temanın sözcüklerini o dil için yazmanız gerekir.
-- Ay adları (`months.long`, `months.short`) ve hazır 404 sayfasının sözcükleri (`not_found.title`, `not_found.text`, `not_found.home`) Türkçe ve İngilizce olarak `typeset`'te hazırdır. Başka bir dilde ay adı kullanıyorsanız on iki adı listeleyin: `months.long = ["Januar", "Februar", …]`.
+- Önce sitenin dosyasına, sonra temanınkine bakılır. Temanın tek sözcüğünü değiştirmek için yalnızca onu yaz.
+- `en-GB` yoksa `en` kullanılır.
+- Eksik bir sözcük derlemeyi durdurur ve hangi dosyaya yazılacağını söyler.
+- Türkçe ve İngilizce ay adları ve 404 metinleri hazırdır. Başka bir dil için on ikişer adla `months.long` ve `months.short`'u, bir de `not_found.title`, `not_found.text`, `not_found.home`'u ekle.
 
-## Site içi arama
+## Arama
 
-`typeset build` her derlemede sitenin arama indeksini [Pagefind](https://pagefind.app) ile üretir (`[build] search = false` kapatır). Arama ziyaretçinin tarayıcısında çalışır; sunucu gerekmez.
+Her derleme, okurun tarayıcısında çalışan bir arama dizini yapar; sunucu da dış servis de gerekmez ([Pagefind](https://pagefind.app)). Kutuyu istediğin yere koy:
 
-- **Arama kutusu:** `{% include "typeset/search.html" %}` arama kutusunu koyar (`default` teması başlıkta gösterir). Kutunun yazıları sayfanın diline göre kendiliğinden çevrilir (`Araştır`, `Search`). Arama kapalıysa bu parça bir şey yazmaz; şablonlarda `search` değişkeni de boştur.
-- **Neler aranır:** Sayfa olarak yazılmış her `.typ` dosyası. Liste, etiket ve 404 sayfaları, `noindex: true` olan sayfalar ve kanonik adresi başka yeri gösteren sayfalar aranmaz.
-- **Her dil ayrı aranır:** Türkçe sayfadaki kutu Türkçe sayfaları, İngilizce sayfadaki İngilizceleri bulur. Türkçe ekler de tanınır: "tablolarda" araması "Tablolar" başlıklı sayfayı bulur.
-- **Sayfanın hangi kısmı:** `data-pagefind-body` işaretli öğenin içi (gömülü `base.html` ve `default` teması bunu `<main>`'e koyar); işaret yoksa bütün `<body>`. İçindekiler tablosu gibi aranmaması gereken kısımlara `data-pagefind-ignore` ekleyin.
-- **Görünüm:** Kutu, `--pf-` ile başlayan CSS değişkenleriyle temaya uydurulur (`--pf-text`, `--pf-background`, `--pf-border`…). Örnek: `default` temasının `_layout.css` dosyası.
+```jinja
+{% include "typeset/search.html" %}
+```
+
+Hazır temalarda zaten var. Her dil kendi sayfalarında arar.
+
+- **Ne bulunur?** Sıradan sayfalar. Listeler, etiketler, 404 sayfası ve `noindex: true` yazanlar bulunmaz.
+- **Neresi aranır?** `data-pagefind-body` yazan öğe, yoksa bütün `<body>`. Bir şeyi dışarıda bırakmak için `data-pagefind-ignore`.
+- **Görünüşü:** `--pf-` ile başlayan CSS değişkenleri: `--pf-text`, `--pf-background`, `--pf-border`.
+- **Hiç olmasın:** `[build] search = false`. Yukarıdaki satır o zaman bir şey üretmez.
 
 ## Paylaşım görselleri: `og.typ`
 
-Bağlantı paylaşıldığında (WhatsApp, X, LinkedIn) görünen görsel her sayfa için ayrı çizilebilir. `site.toml`'da açın:
+Bir bağlantı paylaşılınca görünen resim, her sayfa için ayrı çizilir.
 
 ```toml
 [build]
 og_images = true
 ```
 
-- **Hangi sayfalar:** Kendi `image`'ı olmayan her sayfa. `image` yazılmış sayfa onu kullanır. Liste, etiket ve 404 sayfaları `[seo] image`'ı kullanır.
-- **Şablon:** Önce sitenin `templates/og.typ` dosyasına, sonra temanın `templates/og.typ` dosyasına bakılır. İkisi de yoksa Typeset'in kendi sade şablonu kullanılır: açık zeminde site adı, sayfa başlığı, özet ve alan adı.
-- **Şablon nasıl yazılır:** Sıradan bir Typst dosyasıdır. Sayfayı, bir sayfanın yaptığı gibi `@typeset/web` ile okur. Sayfa 600 × 315 pt'dir ve 1200 × 630 piksel PNG olarak kaydedilir. `#set page(...)` ile boyutu ya da zemini değiştirebilirsiniz; görsel her zaman sayfa boyutunun iki katı piksel olur. Yalnızca ilk sayfa kullanılır.
+Kendi `image`'i olan sayfalar onu kullanır. Listeler, etiketler ve 404 sayfaları [`[seo] image`](configuration.md#seo)'i. Hazır bir tasarım var; kendininki için `templates/og.typ` yaz:
 
-  ```typst
-  // `page` adı Typst'in kendi `page` fonksiyonunu örteceği için paketi bir adla alın.
-  #import "@typeset/web:0.1.0" as typeset
+```typst
+#import "@typeset/web:0.1.0" as typeset
 
-  #set page(fill: rgb("#16181d"))
-  #set text(fill: white, size: 14pt)
+#set page(fill: rgb("#16181d"))
+#set text(fill: white, size: 14pt)
 
-  #text(weight: "bold", typeset.site.title)
-  #v(1fr)
-  #text(size: 34pt, weight: "bold", typeset.page().title)
-  ```
+#text(weight: "bold", typeset.site.title)
+#v(1fr)
+#text(size: 34pt, weight: "bold", typeset.page().title)
+```
 
-  Şablon dosya da okuyabilir: `image("../assets/images/logo.svg")`, `read(...)`. `default` temasının `templates/og.typ` dosyası etiketleri ve tarihi de gösteren tam bir örnektir.
-- **Nereye yazılır:** `/og/` altına, sayfanın adresiyle ve içeriğe göre bir özetle: `/og/yazilar/matematik.03088be430.png`. Görsel değişince adı da değişir; sunucular dosyayı uzun süre saklayabilir.
-- **Hız:** Görseller `.typeset/cache/og/`'de saklanır. Bir görsel yalnızca sayfanın bilgileri, site ayarları ya da şablonun okuduğu bir dosya değişince yeniden çizilir.
+Kâğıt 600 × 315 pt'dir ve 1200 × 630 piksel olur. Yalnızca ilk sayfası sayılır. `as typeset`, `page` Typst'in de kendi sözcüğü olduğu için var. Görsel de olur: `image("../assets/images/logo.svg")`. Resim ancak içindeki bir şey değişince yeniden çizilir.
 
 ## PDF sürümleri: `pdf.typ`
 
-Her sayfanın PDF'i, Typst'in kendi PDF çıktısıyla üretilebilir. Web sayfası temanın CSS'iyle görünür; PDF ise Typst'in dizgisiyle: sayfanın `#set text(...)`, `#set page(...)` gibi ayarları PDF'te geçerlidir. `site.toml`'da açın:
+Typst kâğıt için yapıldı, sayfaların bunu hâlâ biliyor.
 
 ```toml
 [build]
 pdf = true
 ```
 
-- **Hangi sayfalar:** 404 sayfaları dışındaki her sayfa. Bir sayfa frontmatter'da `pdf: false` ile çıkabilir; `[build] pdf` kapalıyken `pdf: true` yazan sayfa yine PDF alır. Liste ve etiket sayfalarının PDF'i yoktur.
-- **Nereye yazılır:** sayfanın yanına, adresinin son parçasıyla: `/yazilar/ilk/` → `/yazilar/ilk/ilk.pdf`, ana sayfa → `/index.pdf`. Şablonlar adresi `page.pdf` ile bulur; Typeset'in kendi `page.html`'i "PDF olarak" bağlantısını gösterir (sözcük: `t("pdf.link")`):
+Her sayfanın yanında bir PDF'i olur: `/yazilar/ilk/ilk.pdf`. Bir sayfa `pdf: false` ile hayır, ayar kapalıyken `pdf: true` ile evet diyebilir. Kendin yazmadığın listelerin, etiketlerin ve 404 sayfalarının PDF'i yoktur.
 
-  ```jinja
-  {% if page.pdf %}<a href="{{ page.pdf }}" type="application/pdf">{{ t("pdf.link") }}</a>{% endif %}
-  ```
-
-- **Düzen:** Önce sitenin `templates/pdf.typ` dosyasına, sonra temanın `templates/pdf.typ` dosyasına bakılır. İkisi de yoksa Typeset'in kendi düzeni kullanılır: A4, başlık, tarih, özet, sayfa numaraları. `pdf.typ` sayfayı saran bir `template(body)` fonksiyonu tanımlar (Typst şablonlarının bilinen biçimi); sayfanın bilgilerini `@typeset/web` ile okur:
-
-  ```typst
-  #import "@typeset/web:0.1.0" as typeset
-
-  #let template(body) = {
-    set page(paper: "a5", numbering: "1")
-    set text(font: "New Computer Modern", size: 10pt)
-    text(size: 18pt, weight: "bold", typeset.page().title)
-    body
-  }
-  ```
-
-  Typeset'in düzeninden başlamak için `typeset.pdf-template(body)` çağırın; `default` temasının `templates/pdf.typ` dosyası bunu yapar ve başlıklara temanın rengini verir.
-- **Bağlantılar:** `page-link`'ler ve `/` ile başlayan bağlantılar PDF'te tam adres olur (`https://ornek.com/hakkinda/`). Yayınlanmayan bir sayfaya giden bağlantının yalnızca metni kalır.
-- **Belge bilgileri:** PDF'in başlığı, yazarları, anahtar sözcükleri (sayfanın terimleri) ve tarihi sayfadan gelir. PDF etiketlidir (ekran okuyucular için yapısı vardır) ve aynı sayfa her derlemede aynı dosyayı verir.
-- **Web'e özel işaretler:** `class`, `raw-html`, `as-svg` gibi `@typeset/web` işaretleri PDF'te yalnızca içerikleriyle görünür; `raw-html`'in HTML'i PDF'e girmez.
-- **Hız:** PDF'ler `.typeset/cache/pdf/`'de saklanır. Bir PDF yalnızca sayfa, site ayarları, sayfanın ya da şablonun okuduğu bir dosya değişince yeniden üretilir.
-
-## CSS ve tasarım dosyaları: `assets/`
-
-Temanın `themes/<ad>/assets/` klasörü ve sitenin `assets/` klasörü işlenerek yayınlanır:
-
-- Dosya adlarına içerik özeti eklenir: `css/main.css` → `/assets/css/main.d784ff6b8f.css`. Dosya değişince adı da değişir; tarayıcılar dosyayı gönül rahatlığıyla uzun süre saklayabilir.
-- CSS'teki `@import "_layout.css";` satırları tek dosyada birleştirilir; eski tarayıcılar için gereken önekler eklenir ve CSS küçültülür.
-- Adı `_` ile başlayan dosyalar yalnızca içe aktarılır, ayrıca yayınlanmaz.
-- CSS'teki `url(../images/logo.svg)` gibi bağlantılar varlığın yeni adına çevrilir; olmayan dosya hatadır.
-- **Site kazanır:** Sitenin `assets/css/_variables.css` dosyası temanın aynı yoldaki dosyasının yerine geçer. Böylece temanın yalnızca renklerini ya da tek bir parçasını değiştirebilirsiniz. `default` temasındaki boş `_site.css` sitenin kendi kuralları içindir.
-
-### TypeScript
-
-`assets/` içindeki `.ts` ve `.tsx` dosyaları derlenip birleştirilir; şablonda `.ts` adıyla bağlanır:
+Şablonunda sun:
 
 ```jinja
-{{ script('js/main.ts') }}
+{% if page.pdf %}<a href="{{ page.pdf }}" type="application/pdf">{{ t("pdf.link") }}</a>{% endif %}
 ```
 
-Bu, betiği ve önceden yüklenecek parçalarını yazar (`<script type="module" src="/assets/js/main.4f1c2a9b7d.js">`). Ayrıntılar, sayfaya özel betikler, npm paketleri ve tür denetimi: [TypeScript betikleri](scripts.md).
+Hazır düzen başlıklı, tarihli, özetli ve sayfa numaralı bir A4'tür. Kendininki için, içinde `template` adlı bir işlev olan `templates/pdf.typ` yaz:
 
-Şablona bir bileşen (arama kutusu, sepet) `{{ island("islands/search.tsx", load="idle") }}` ile konur: [Etkileşimli parçalar](islands.md).
+```typst
+#import "@typeset/web:0.1.0" as typeset
 
-`static/` klasörü ise hiç işlenmez, olduğu gibi kopyalanır: `static/favicon.ico` → `/favicon.ico`.
+#let template(body) = {
+  set page(paper: "a5", numbering: "1")
+  set text(font: "New Computer Modern", size: 10pt)
+  text(size: 18pt, weight: "bold", typeset.page().title)
+  body
+}
+```
+
+Hazır düzenin üstüne kurmak istersen o `typeset.pdf-template(body)`'dir.
+
+- PDF sitenin CSS'ine değil, Typst'in ayarlarına uyar: `#set text`, `#set page` ve ötekiler.
+- Site içi bağlantılar tam adres olur. Yayımlanmamış bir sayfaya giden bağlantı düz metne döner.
+- Başlık, yazarlar, anahtar sözcükler ve tarih doldurulur; PDF ekran okuyucular için etiketlenir.
+
+## CSS ve öteki dosyalar
+
+İşlenmesi gerekenler `assets/` içindedir, sitende ve temada. İkisinde de varsa seninki kullanılır.
+
+- Her dosyanın adına bir parmak izi eklenir, `/assets/css/main.d784ff6b8f.css`; tarayıcı onu hep saklar ama değişikliği yine de fark eder. Adres için `asset(…)` kullan.
+- `@import "_layout.css";` aynı dosyanın parçası olur. `_` ile başlayanlar yalnızca parçadır, tek başına yayımlanmaz.
+- CSS'teki `url(../images/logo.svg)` doğru dosyayı bulur; yoksa derleme durur.
+- Eski tarayıcılar düşünülür, sonuç küçültülür.
+- `default` temasında boş bir `_site.css` vardır. Kendi kurallarını `assets/css/_site.css`'e yaz.
+
+TypeScript de burada durur: [Betikler](scripts.md).
+
+`static/`, adı değişmemesi gerekenler içindir: `static/favicon.ico` → `/favicon.ico`.
 
 ## Kod renkleri
 
-Kod blokları sınıflarla işaretlenir; renkleri CSS verir. Temanın renkleri yerine başka bir renk şeması için:
+Kodu CSS renklendirir. Başka bir renk çifti için:
 
 ```sh
-typeset util highlight-css --list                         # şemalar
+typeset util highlight-css --list
 typeset util highlight-css --light InspiredGitHub --dark OneHalfDark > assets/css/_code.css
 ```
 
-Koyu şema, ziyaretçinin sistemi koyu temadaysa kullanılır.
+Koyu olan, okurun cihazı koyu görünümdeyken kullanılır.
 
-## HTML'de sınıf adları
+## Sınıf adları
 
-Temanın biçimlendirebileceği yapılar:
+CSS'inin güvenebileceği adlar:
 
-| HTML | Nereden |
+| HTML | Nereden gelir |
 |---|---|
-| `<div class="math">`, `<span class="math">` | Matematik |
-| `<div class="frame">` | Çizimler ve SVG'ye çevrilen öğeler |
-| `<div class="grid" data-columns="2">` | `grid` |
-| `<div class="columns" data-count="2">` | `columns` |
-| `<section class="footnotes">` | Dipnotlar |
-| `<section class="bibliography">` | Kaynakça |
-| `<nav class="toc">` | `outline()` |
-| `<pre class="hl-code">`, `hl-keyword`… | Kod |
-| `<span class="smallcaps">`, `underline`, `overline` | Metin süsleri |
-| `#class("ad")` ile verilenler | `@typeset/web` |
+| `.math` | formüller |
+| `.frame` | çizimler ve çizime dönüşenler |
+| `.grid[data-columns="2"]` | `grid` |
+| `.columns[data-count="2"]` | `columns` |
+| `section.footnotes`, `section.bibliography` | dipnotlar, kaynakça |
+| `nav.toc` | `outline()` |
+| `pre.hl-code`, `.hl-keyword`, … | kod |
+| `.smallcaps`, `.underline`, `.overline` | yazı süsleri |
+| kendininkiler | [`#class("ad")`](web-package.md#html-işaretleri) |
 
-Bütün liste: [ARCHITECTURE.md §10.5](../ARCHITECTURE.md#105-eleman--html-eşleme-tablosu).
+---
+
+[← Temalar](themes.md) · [Kılavuz](README.md) · sonraki: [Tema yazmak →](theme-authoring.md)

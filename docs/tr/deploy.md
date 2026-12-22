@@ -2,78 +2,42 @@
 
 # Yayına almak
 
-`typeset build` sitenin bütününü `dist/` klasörüne yazar. Bu klasör herhangi bir statik dosya sunucusuyla yayınlanabilir. Önerilen yol Docker ve Caddy'dir: depodaki hazır `Dockerfile` ve [`deploy/Caddyfile`](../../deploy/Caddyfile) siteyi tek bir imajda derler ve sunar; Coolify bunu doğrudan kullanır.
+`typeset build` bütün siteni tek bir klasöre, `dist/`'e yazar. Onu her web sunucusu sunabilir. Bu sayfa en az düşündüren yolu, Caddy ile Docker'ı ve onu [Coolify](https://coolify.io)'a koymayı gösterir.
+
+**Bu sayfada:** [Yayından önce](#yayından-önce) · [`dist/` içinde ne var?](#dist-içinde-ne-var) · [Docker ile](#docker-ile) · [Coolify'da](#coolifyda) · [Başka bir sunucu](#başka-bir-sunucu) · [Hazır sunucu ne yapar?](#hazır-sunucu-ne-yapar) · [Ağsız derleme](#ağsız-derleme) · [Her seferinde aynı site](#her-seferinde-aynı-site)
 
 ## Yayından önce
 
-- `site.toml`'daki `base_url` sitenin gerçek adresi olmalı (`https://ornek.com`). Beslemeler, site haritası, paylaşım kartları ve kanonik adresler bununla yazılır.
-- `typeset check --strict` uyarıları da hata sayar. Kırık bağlantı, eksik `alt` ya da atlanan başlık düzeyi kalmadığından emin olmak için çalıştırın.
-- `typeset build` ardından `typeset preview`: `dist/`'i Caddy'nin sunduğu gibi (yönlendirmeler, dile göre 404) yerelde gösterir.
-- Taslaklar ve ileri tarihli yazılar yayında görünmez. İleri tarihli bir yazı, tarihi geldikten sonraki ilk derlemede yayına girer.
+1. **`base_url` doğru mu?** Beslemeler, paylaşım kartları ve site haritası onunla yazılır.
+2. **`typeset check --strict`** kırık bağlantıları, açıklaması olmayan görselleri ve benzerlerini bulur.
+3. **`typeset build`, sonra `typeset preview`** siteyi bir sunucunun göstereceği gibi gösterir; eski adresler ve 404 sayfaları dahil.
 
-## `dist/` klasöründe ne var?
+Taslaklar evde kalır. İleri tarihli bir sayfa, gününden sonraki ilk derlemeyle çıkar.
 
-| Dosya | Ne |
+## `dist/` içinde ne var?
+
+| Dosya | |
 |---|---|
-| `index.html`, `yazilar/ilk-yazi/index.html`… | Sayfalar |
-| `assets/…` | İşlenmiş CSS ve tasarım dosyaları (adlarında içerik özeti) |
-| `yazilar/atom.xml`, `rss.xml`, `feed.json` | Beslemeler |
-| `sitemap.xml`, `robots.txt` | Arama motorları için |
-| `404.html` | Bulunamayan adreslerde gösterilecek sayfa |
-| `pagefind/…` | Site içi aramanın indeksi ve arayüzü |
-| `_redirects.caddy` | Eski adreslerin (`aliases`) yönlendirmeleri; Caddy içindir, yayınlanmamalıdır |
+| `index.html`, `yazilar/ilk/index.html`, … | sayfalar |
+| `assets/…` | CSS, betikler, görseller; adlarında parmak iziyle |
+| `yazilar/atom.xml`, `rss.xml`, `feed.json` | beslemeler |
+| `sitemap.xml`, `robots.txt` | arama motorları için |
+| `404.html` | hiçbir yere çıkmayan adresler için |
+| `pagefind/…` | arama |
+| `_redirects.caddy` | eski adresler, Caddy için. Herkese açık olması gerekmez |
 
-Derleme önce geçici bir klasöre yazar, sonra `dist/`'in yerine koyar: yarım kalan ya da hatalı bir derleme yayındaki siteyi bozmaz.
+Derleme başka yerde hazırlanır, en sonda yerine konur. Başarısız olan eski `dist/`'i olduğu gibi bırakır.
 
-## Docker ve Caddy
+## Docker ile
 
-Depodaki `Dockerfile` üç aşamalıdır:
-
-1. `typeset` kaynaktan derlenir (ilk seferde birkaç dakika; sonra önbellekten).
-2. Site `typeset build --env production` ile derlenir.
-3. Yalnızca `dist/` ve `deploy/Caddyfile` küçük bir Caddy imajına (≈ 90 MB) kopyalanır.
-
-Bu depodaki örnek siteyi denemek için:
-
-```sh
-docker build -t typeset-vitrin .
-docker run --rm -p 8080:80 typeset-vitrin
-# http://localhost:8080
-```
-
-Depodaki başka bir site: `docker build --build-arg SITE=yol/site -t sitem .`. Bellek yetmezse `--build-arg JOBS=2`.
-
-### Caddy ne yapar?
-
-[`deploy/Caddyfile`](../../deploy/Caddyfile):
-
-- 80 numaralı portta düz HTTP dinler; HTTPS'i önündeki vekil sunucu (Coolify'ın Traefik'i) yapar.
-- Yanıtları zstd ya da gzip ile sıkıştırır.
-- **Önbellek başlıkları:**
-  - adında içerik özeti olan dosyalar (`main.d784ff6b8f.css`) bir yıl saklanır;
-  - sayfalar, beslemeler ve metin dosyaları her ziyarette denetlenir (yeni yazı hemen görünür);
-  - görseller bir gün saklanır.
-- **Güvenlik başlıkları:**
-  - `Content-Security-Policy`: yalnızca sitenin kendi dosyaları yüklenir; satır içi betik çalışmaz. Typeset'in derlediği TypeScript betikleri, worker'ları ve WebAssembly'leri bununla çalışır. Matematik SVG'leri için yalnızca `style` özniteliklerine izin verilir. Tek istisna Cloudflare Web Analytics'tir: alan adında açıksa Cloudflare sayfalara onun betiğini ekler.
-  - `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` ve `Strict-Transport-Security`.
-- **Arama:** Arama WebAssembly ile çalıştığı için CSP'de `'wasm-unsafe-eval'` vardır. Arama indeksinin parçaları (`/pagefind/…pf_fragment`) adlarında içerik özeti taşıdığı için bir yıl saklanır; Pagefind'ın kendi dosyaları her ziyarette denetlenir.
-- **Yönlendirmeler:** `_redirects.caddy`'deki eski adresleri gerçek 301 yönlendirmesiyle yeni adrese gönderir. Dockerfile bu dosyayı yayın klasöründen çıkarır.
-- **404:** Bulunamayan adreste `404.html`'i 404 koduyla gösterir. Adres bir dil klasöründeyse (`/en/...`) önce `/en/404.html`'e bakar.
-
-Sitenize `raw-html` ile başka sitelerden içerik (ör. YouTube videosu) gömüyorsanız `Content-Security-Policy`'ye o adresi eklemeniz gerekir; yoksa tarayıcı yüklemez. Örnek: `frame-src https://www.youtube-nocookie.com;`.
-
-### Ayrı depodaki bir site
-
-Gerçek siteler kendi depolarında durur. Onlar `typeset`'i derlemez, hazır imajı kullanır: `ghcr.io/hexionis/typeset` (x86_64 ve ARM64, herkese açık). İmajda `typeset` programı, sitelerin Caddy ayarı (`/usr/share/typeset/Caddyfile`) ve TypeScript/JavaScript kancaları için Node.js vardır.
-
-Sitenin kökündeki `Dockerfile`:
+Sitenin deposuna iki dosya gerekir: `Dockerfile` ve `.dockerignore`. Typeset'in kendisi `ghcr.io/hexionis/typeset`'ten hazır gelir.
 
 ```dockerfile
 # syntax=docker/dockerfile:1
 FROM ghcr.io/hexionis/typeset:1 AS typeset
 
 FROM typeset AS site
-# Sitenin yayın adresi site.toml'dakinden farklıysa (ör. Coolify derleme değişkeni).
+# Yalnızca adres site.toml'dakinden farklıysa.
 ARG TYPESET_BASE_URL
 COPY . /site
 RUN typeset build --root /site --out /dist --env production \
@@ -92,48 +56,100 @@ HEALTHCHECK --interval=30s --timeout=3s \
     CMD wget -q --spider http://127.0.0.1/ || exit 1
 ```
 
-- **Sürüm:** `typeset:1`, 1.x serisinin en son uyumlu sürümünü kullanır; 1.0 uyumluluk politikasına göre kırıcı değişiklik içermez ([docs/compatibility.md](compatibility.md)). Yalnızca yama güncellemeleri için `typeset:1.0`, tam bir sürüme sabitlemek için `typeset:1.0.0` yazın; yeni bir ana sürüme (`2`) geçerken önce [CHANGELOG](../../CHANGELOG.md)'daki geçiş notlarını okuyun. `typeset:latest` her zaman son sürümdür. 0.4 ve öncesi `ghcr.io/efe-clk/tfw` adıyla yayınlandı.
-- **Derleme süresi:** `typeset` derlenmediği için site birkaç saniyede derlenir; ilk seferde yalnızca imaj indirilir.
-- Sitenin `.dockerignore` dosyası: `.git`, `dist`, `.typeset`, `node_modules`.
-- **Caddy ayarını değiştirmek** (ör. CSP'ye bir adres eklemek): [`deploy/Caddyfile`](../../deploy/Caddyfile)'ı sitenize kopyalayın ve Dockerfile'da `COPY --from=typeset ...` yerine `COPY Caddyfile /etc/caddy/Caddyfile` yazın.
-- **npm paketleri:** `package.json` ve `package-lock.json`'ı depoya ekleyin, `node_modules/`'ı eklemeyin (`.gitignore`, `.dockerignore`). `typeset build` paketleri kilit dosyasından kendisi kurar; bunun için Node.js gerekmez. TypeScript derleyicisi de imajda hazırdır.
-- **Typst paketleri:** derleme sırasında Typst Universe'ten indirilir. Ağsız derlemek için önce `typeset vendor` çalıştırıp `vendor/packages/`'ı depoya ekleyin, sonra `typeset build`'e `--offline` verin.
-- `typeset`'in henüz yayınlanmamış bir halini denemek gerekirse, bu depodaki `Dockerfile` gibi `typeset`'i kaynaktan derleyen bir aşama kullanılabilir.
+```text
+# .dockerignore
+.git
+dist
+.typeset
+node_modules
+```
 
-## Coolify
+Dene:
 
-1. Coolify'da yeni bir kaynak açın: siteyi içeren Git deposu (private depo için GitHub App ya da deploy key).
-2. **Build Pack:** `Dockerfile` (depo kökündeki).
-3. **Port:** `80`.
-4. Alan adını girin. HTTPS sertifikasını Coolify alır.
-5. Ayrı depodaki site hazır `typeset` imajını kullanır; imaj herkese açık olduğu için Coolify'da ek ayar gerekmez.
+```sh
+docker build -t sitem .
+docker run --rm -p 8080:80 sitem     # http://localhost:8080
+```
 
-Örnek sitenin kendisi böyle yayında: <https://sitedeneme.romlab.dev>.
+**Hangi sürüm?** `typeset:1` en yeni 1.x'tir ve [siteni bozmaz](compatibility.md). `typeset:1.0` yalnızca düzeltmeleri alır, `typeset:1.0.0` hiç değişmez, `typeset:latest` en yenisi neyse odur.
 
-Dikkat edilecekler:
+**npm paketleri:** `package.json` ve `package-lock.json`'ı git'e koy, `node_modules/`'ı koyma. Derleme onları kurar. Kancalar için Node.js ve TypeScript derleyicisi imajın içindedir.
 
-- **Cloudflare Tunnel arkasında** (HTTPS'i Cloudflare yapıyorsa) Coolify'daki alan adını `http://` ile yazın (`http://sitedeneme.romlab.dev`). `https://` yazılırsa Coolify'ın Traefik'i HTTPS'e yönlendirir; tünel de isteği yine HTTP ile getirdiği için yönlendirme döngüye girer.
-- **Örnek sitenin adresi:** Örnek sitenin `site.toml`'unda `base_url` genel bir adrestir. Coolify'da derleme değişkeni (build variable) olarak `TYPESET_BASE_URL=https://sitedeneme.romlab.dev` verin; Dockerfile bunu `typeset build`'e geçirir. Kendi `base_url`'i doğru olan sitelerde gerekmez.
-- **Depo biçimi:** Coolify 4.7 commit kimliğini yalnızca 40 haneli (SHA-1) biçimde tanır. Depoyu SHA-256 ile açmayın (`git init --object-format=sha256`); öyle bir depoda Coolify her yayını "değişiklik yok" sayıp eski imajı yeniden başlatır ve yalnızca **Force deploy** işe yarar.
+## Coolify'da
 
-Webhook kurulduysa Coolify her push'ta imajı yeniden derler. Derleme başarısız olursa eski imaj çalışmaya devam eder; yayındaki site bozulmaz. İmajdaki sağlık denetimi (`HEALTHCHECK`), Coolify'a sitenin ayakta olup olmadığını bildirir.
+1. Sitenin git deposundan yeni bir kaynak aç. Özel bir depo için GitHub uygulamasını ya da deploy key'i kullan.
+2. **Build pack:** Dockerfile. **Port:** 80.
+3. Alan adını yaz. HTTPS'i Coolify halleder.
 
-## Ağsız derleme: `typeset vendor`
+Webhook varsa her gönderim yayımlar. Derleme başarısız olursa eski site ayakta kalır.
 
-Sayfalarınız Typst Universe paketleri kullanıyorsa derleme onları indirir. Derlemenin ağa ve Typst Universe'e bağlı kalmaması için paketleri siteyle birlikte saklayın:
+İnsanların bir akşamını yiyen üç şey:
+
+- **Cloudflare tüneli arkasında** alan adını Coolify'da `http://` ile yaz. `https://` yazarsan ikisi birbirine yönlendirip durur.
+- **Deneme için `site.toml`'dakinden başka bir adres** istiyorsan `TYPESET_BASE_URL` derleme değişkenini ver.
+- **SHA-256 ile açılmış bir depo** (`git init --object-format=sha256`) Coolify 4.7'yi şaşırtır: hiçbir şeyin değişmediğini sanır. Sıradan bir depo kullan.
+
+İstersen [yönetim panelini de sunucuda çalıştırıp](admin-server.md) telefonundan yazabilirsin.
+
+## Başka bir sunucu
+
+`dist/`'i yükle. Sonra üç şeye bak:
+
+- Adresler `/` ile biter ve o klasördeki `index.html` demektir.
+- Olmayan bir adres 404 koduyla `404.html`'i vermeli; bir dil klasöründeyse o dilinkini: `/en/404.html`.
+- Eski adresler (`aliases`) okuru yönlendiren küçük sayfalar olarak da vardır, her yerde çalışırlar. Gerçek yönlendirmeler Caddy için `_redirects.caddy`'dedir.
+
+## Hazır sunucu ne yapar?
+
+[`deploy/Caddyfile`](../../deploy/Caddyfile) imajla gelir.
+
+| | |
+|---|---|
+| **Port** | 80, düz HTTP. HTTPS öndeki vekil sunucunun işidir, örneğin Coolify'ınkinin |
+| **Sıkıştırma** | zstd ya da gzip |
+| **Tarayıcı ne kadar saklar?** | parmak izli dosyaları bir yıl, görselleri bir gün. Sayfalar ve beslemeler her seferinde sorulur, yeni yazı hemen görünür |
+| **Eski adresler** | gerçek 301 yönlendirmeleri |
+| **404** | doğru sayfa, doğru dilde |
+| **Güvenlik** | yalnızca kendi dosyaların yüklenir, sayfanın içine yazılmış betik çalışmaz (`Content-Security-Policy`); ayrıca `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` ve `Strict-Transport-Security`. Tek istisna, alan adında açıksa Cloudflare'in ziyaretçi sayacı |
+
+**Başka siteden video mu gömüyorsun?** Kuralın buna izin vermesi gerekir, yoksa tarayıcı göstermez. Dosyayı sitene kopyala, kurala örneğin `frame-src https://www.youtube-nocookie.com;` ekle ve Dockerfile'ında Caddyfile'ı kopyalayan satırın yerine şunu yaz:
+
+```dockerfile
+COPY Caddyfile /etc/caddy/Caddyfile
+```
+
+## Ağsız derleme
+
+Typst Universe paketi kullanan sayfalar ilk seferinde ağ ister. Bunun yerine paketleri yanına al:
 
 ```sh
 typeset vendor
 git add vendor/packages
+typeset build --offline
 ```
 
-- Bütün sayfalar (taslaklar dahil) derlenir. Kullanılan her paket, iç içe kullanılanlar da, `vendor/packages/` klasörüne kopyalanır.
-- `typeset` paketleri önce bu klasörde arar; böylece `typeset build --offline` ağsız çalışır.
-- Zaten orada olan paketlere dokunulmaz. Hiçbir sayfanın kullanmadığı paketler raporlanır; gerekmiyorsa elle silebilirsiniz.
-- Paket sürümünü yükselttiğinizde `typeset vendor`'ı yeniden çalıştırın.
+`vendor` taslaklar dahil her sayfayı derler, kullandıklarını ve onların kullandıklarını toplar. Zaten orada olanlara dokunmaz, kullanılmayanları sıralar. Bir sürümü değiştirince yeniden çalıştır.
 
-## Tekrarlanabilir derleme
+## Her seferinde aynı site
 
-Aynı kaynak her zaman bayt bayt aynı siteyi üretir. Derleme zamanı yerine sabit bir an kullanmak için `SOURCE_DATE_EPOCH` ortam değişkenini verin (Unix zamanı, saniye). Taslak ve ileri tarih kararları ile beslemelerin tarihleri bu anı kullanır.
+Aynı dosyalar her bilgisayarda bayt bayt aynı siteyi verir. Bilmen gereken iki şey:
 
-Sistemdeki fontları kullanmak (`--system-fonts`) çıktıyı makineye bağımlı yapar. Bunun yerine fontları sitenin `fonts/` klasörüne koyun.
+- Taslaklar, ileri tarihli sayfalar ve beslemeler için tarih önemlidir. Sabitlemek için `SOURCE_DATE_EPOCH` ver (1970'ten beri saniye).
+- `--system-fonts` o bilgisayarın yazı tiplerini kullanır. Onları sitenin `fonts/` klasörüne koymak daha iyidir.
+
+<details>
+<summary>Typeset'in kendisini kaynağından derlemek</summary>
+
+Bu depodaki `Dockerfile` bunu yapar, sonra örnek siteyi derler. İlk seferi biraz sürer.
+
+```sh
+docker build -t typeset-vitrin .
+docker build --build-arg SITE=yol/site -t sitem .      # depodaki başka bir site
+docker build --build-arg JOBS=2 -t typeset-vitrin .    # bellek azsa
+```
+
+</details>
+
+---
+
+[← Typeset'i genişletmek](extending.md) · [Kılavuz](README.md) · sonraki: [Yönetim paneli →](admin.md)

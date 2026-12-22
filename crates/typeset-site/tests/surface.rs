@@ -76,7 +76,7 @@ fn site_toml_keys_are_listed() {
         ("lang.<lang>", "[lang.en]\nzzz = 1\n"),
         ("taxonomies.<name>", "[taxonomies.tags]\nzzz = 1\n"),
         (
-            "menu.<ad>[]",
+            "menu.<name>[]",
             "[menu]\nmain = [{ title = \"A\", url = \"/\", zzz = 1 }]\n",
         ),
     ] {
@@ -207,7 +207,7 @@ fn frozen_site_toml_schema() {
         ("lang.<lang>", "[lang.en]\nzzz = 1\n"),
         ("taxonomies.<name>", "[taxonomies.tags]\nzzz = 1\n"),
         (
-            "menu.<ad>[]",
+            "menu.<name>[]",
             "[menu]\nmain = [{ title = \"A\", url = \"/\", zzz = 1 }]\n",
         ),
     ] {
@@ -253,16 +253,22 @@ fn frozen_theme_collection_from_data_and_frontmatter_schemas() {
     insta::assert_snapshot!("surface_schemas", out.join("\n"));
 }
 
+/// Everything the page lists is stable, up to its last section.
 #[test]
 fn frozen_stable_surface_rows() {
+    let (stable, _) = SURFACE
+        .split_once("\n## Not part of the promise\n")
+        .expect("the section of what is not stable");
     let mut current = String::new();
     let mut rows = Vec::new();
-    for line in SURFACE.lines() {
+    for line in stable.lines() {
         if let Some(heading) = line.strip_prefix("## ") {
             current = heading.to_owned();
-        } else if line.starts_with("| ") && line.contains("| kararlı") {
+        } else if line.starts_with("| `") {
+            // A `\|` is part of a cell.
+            let line = line.replace("\\|", "\u{1}");
             let first = line.split('|').nth(1).map(str::trim).unwrap_or_default();
-            rows.push(format!("{current}: {first}"));
+            rows.push(format!("{current}: {}", first.replace('\u{1}', "|")));
         }
     }
     assert!(!rows.is_empty());

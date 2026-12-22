@@ -1,379 +1,348 @@
 [English](../../reference/surface.md) · **Türkçe**
 
-# Açık yüzey: neye güvenilir?
+# Açık yüzey
 
-Bu sayfa, Typeset'in dışarıya açtığı her şeyi listeler: siteler, temalar ve kancalar bunlara dayanır. Ayrıntılar bağlantı verilen belgelerdedir; burası tam listedir.
+Güvenebileceğin bütün adlar, tek yerde. Bu sayfa bakıp bulmak içindir; kılavuzlar anlatır.
 
-Her satırın bir durumu vardır:
+**Burada yazan her şey kararlıdır.** Adı ve anlamı, [söz verildiği gibi](../compatibility.md), bütün 1.x sürümlerinde aynı kalır. *Kapsam dışı* olanlar sonda, [Söze dahil değil](#söze-dahil-değil) altında. Testler İngilizce sayfadaki listeleri programla karşılaştırır, bu sayfa da aynı satırları taşır.
 
-- **kararlı:** 1.0 açık yüzeyinin parçasıdır, dondurulmuştur. Küçük (1.x) ve yama (1.x.y) sürümlerinde kırıcı değişiklik yapılmaz; kırıcı bir değişiklik yalnızca yeni bir ana sürümde (2.0), geçiş rehberi ve en az bir ana sürüm boyunca uyarılı eski yolla yapılır ([Uyumluluk politikası](../compatibility.md)).
-- **iç:** Typeset'in kendi işi; haber verilmeden değişebilir. Şablonlarda, CSS'te ya da kancalarda kullanmayın.
-
-`site.toml`, `theme.toml`, `_collection.toml` ve `_from_data.toml` anahtarlarının, frontmatter alanlarının, `@typeset/web` dışa aktarımlarının, `kararlı` satırların ve bütün alt komutların `--help` çıktılarının değişmeden korunduğunu anlık görüntü testleri denetler (`crates/typeset-site/tests/surface.rs`, `crates/typeset-cli/tests/surface.rs`): yüzeyi etkileyen her değişiklik bu testleri kırar.
+**Bu sayfada:** [Komutlar](#komutlar) · [Çıkış kodları](#çıkış-kodları) · [Ortam değişkenleri](#ortam-değişkenleri) · [Klasörler ve dosyalar](#klasörler-ve-dosyalar) · [Kancalar](#kancalar) · [`site.toml`](#sitetoml) · [`theme.toml`](#themetoml) · [`typeset.lock`](#typesetlock) · [`_collection.toml`](#_collectiontoml) · [`_from_data.toml`](#_from_datatoml) · [Şemalar](#şemalar) · [Frontmatter](#frontmatter) · [`@typeset/web`](#typesetweb) · [Şablonlar](#şablonlar) · [Betikler](#betikler) · [Çıktı](#çıktı)
 
 ## Komutlar
 
-Ayrıntı: [Komutlar](../commands.md).
+[Kılavuz](../commands.md)
 
-| Ad | Ne yapar | Durum |
-|---|---|---|
-| `typeset create <klasör> [--lang] [--theme]` | Yeni site | kararlı |
-| `typeset dev` | Yerel sunucu, canlı yenileme | kararlı |
-| `typeset admin [--port] [--site-port] [--no-open]` | [Yönetim paneli](../admin.md) | kararlı |
-| `typeset admin [--address] [--site-address] [--host] [--allow-programs]`, `typeset admin password` | [Panel sunucuda](../admin-server.md) | kararlı |
-| `typeset build` | Siteyi `dist/`'e derler | kararlı |
-| `typeset check` | Derler, yazmaz | kararlı |
-| `typeset preview` | `dist/`'i yayındaki gibi sunar | kararlı |
-| `typeset new page <yol>`, `typeset new collection <yol>` | Yeni sayfa, yeni koleksiyon | kararlı |
-| `typeset theme add <kaynak>`, `theme list`, `theme remove <ad>` | Temaları kurmak, listelemek, kaldırmak | kararlı |
-| `typeset theme upgrade <ad>`, `theme eject <ad> <dosya>` | Temayı güncellemek, temanın dosyasını siteye almak | kararlı |
-| `typeset theme new <ad>`, `theme check [tema]`, `theme info [tema] [--format md\|json]` | Tema yazarı araçları: iskelet, denetim, ayar tablosu | kararlı |
-| `typeset add`, `remove`, `install`, `vendor` | npm ve Typst paketleri | kararlı |
-| `typeset info [--format json]` | Sürümler, hedef, önbellekler | kararlı |
-| `typeset doctor`, `typeset clean` | Denetim, temizlik | kararlı |
-| `typeset util render`, `typeset util highlight-css` | Araçlar | kararlı |
-| `--format json` çıktısının alanları | Makinenin okuyacağı çıktı | kararlı |
-| Yönetim panelinin ekranları ve API'si (`/api/v1/`) | Tarayıcıdaki panel | iç |
-| İnsan için yazılan mesajların metni | Hata ve uyarı cümleleri | iç |
+| Komut | |
+|---|---|
+| `typeset create <klasör> [--lang] [--theme]` | site yapar |
+| `typeset new page <yol>`, `typeset new collection <yol>` | ona ekler |
+| `typeset dev` | çalışırken gösterir |
+| `typeset admin [--port] [--site-port] [--no-open]` | [paneli](../admin.md) açar |
+| `typeset admin [--address] [--site-address] [--host] [--allow-programs]`, `typeset admin password` | [sunucuda](../admin-server.md) panel |
+| `typeset check`, `typeset build`, `typeset preview` | denetler, derler ve sonucu gösterir |
+| `typeset theme add`, `list`, `remove`, `upgrade`, `eject` | tema kullanmak için |
+| `typeset theme new`, `check`, `info [--format md\|json]` | tema yapmak için |
+| `typeset add`, `remove`, `install`, `vendor` | npm ve Typst paketleri |
+| `typeset info [--format json]`, `typeset doctor`, `typeset clean` | bakım |
+| `typeset util render`, `typeset util highlight-css` | araçlar |
+
+`--format json` çıktısının alanları da kararlıdır.
 
 ## Çıkış kodları
 
-| Kod | Anlamı | Durum |
-|---|---|---|
-| `0` | Başarılı | kararlı |
-| `1` | Derleme hatası (ya da `--strict` ile uyarı) | kararlı |
-| `2` | Yapılandırma ya da kullanım hatası | kararlı |
+| Kod | |
+|---|---|
+| `0` | her şey yolunda |
+| `1` | derleme başarısız ya da `--strict` ile uyarı var |
+| `2` | ayarlarda ya da komut satırında yanlış |
 
 ## Ortam değişkenleri
 
-| Ad | Ne yapar | Durum |
-|---|---|---|
-| `TYPESET_ENV` | Varsayılan profil | kararlı |
-| `TYPESET_<AYAR>` | `site.toml` ayarı (`TYPESET_BUILD__MINIFY`) | kararlı |
-| `TYPESET_DEPLOY_HOOK` | Panelin yayımdan sonra haber verdiği adres; ayar sayılmaz | kararlı |
-| `SOURCE_DATE_EPOCH` | Sabit derleme anı | kararlı |
-| `NO_COLOR` | Renksiz çıktı | kararlı |
+| Ad | |
+|---|---|
+| `TYPESET_ENV` | [profil](../configuration.md#profiller-envad) |
+| `TYPESET_<AYAR>` | herhangi bir ayar: `TYPESET_BUILD__MINIFY` |
+| `TYPESET_DEPLOY_HOOK` | panelin yayımı haber verdiği adres. Ayar değildir |
+| `SOURCE_DATE_EPOCH` | derlemenin anı, sabitlenmiş |
+| `NO_COLOR` | terminalde renk olmaz |
 
-## Dizin düzeni
+## Klasörler ve dosyalar
 
-| Yol | Ne içerir | Durum |
-|---|---|---|
-| `site.toml` | Ayarlar | kararlı |
-| `content/` | Sayfalar (`.typ`), sayfaların görselleri | kararlı |
-| `content/**/_collection.toml` | Koleksiyon ayarları | kararlı |
-| `content/**/_from_data.toml`, `_item.typ` | Veriden üretilen sayfalar | kararlı |
-| `templates/` | Sitenin şablonları; temanınkileri ezer | kararlı |
-| `assets/` | CSS, TypeScript, yazı tipleri; işlenir ve özetli adla yayınlanır | kararlı |
-| `static/` | Olduğu gibi kopyalanır | kararlı |
-| `data/` | Veri dosyaları (`.toml`, `.json`, `.yaml`, `.yml`, `.csv`); adları uzantısız yollarıdır | kararlı |
-| `data/**/<ad>.schema.toml` | Aynı adlı veri dosyasının şeması | kararlı |
-| `i18n/` | Arayüz sözcükleri | kararlı |
-| `themes/<ad>/` | Temalar (`theme.toml`, `templates/`, `assets/`, `i18n/`, `static/`, `data/`, `typst/lib.typ`) | kararlı |
-| `typeset.lock` | Kurulan temaların kaynağı, sürümü ve dosya özeti (`typeset theme` yazar) | kararlı |
-| `fonts/` | Typst'in kullanacağı yazı tipleri | kararlı |
-| `vendor/packages/` | Siteyle saklanan Typst paketleri | kararlı |
-| `package.json`, `package-lock.json`, `node_modules/` | Betiklerin npm paketleri | kararlı |
-| `tsconfig.json` | TypeScript ayarları | kararlı |
-| `dist/` | Çıktı | kararlı |
-| `.typeset/` | Önbellek ve çalışma dosyaları; içeriği | iç |
+| Yol | |
+|---|---|
+| `site.toml` | ayarlar |
+| `content/` | sayfalar (`.typ`) ve görselleri |
+| `content/**/_collection.toml` | bir koleksiyon |
+| `content/**/_from_data.toml`, `_item.typ` | veriden sayfalar |
+| `data/` | veri dosyaları: `.toml`, `.json`, `.yaml`, `.yml`, `.csv` |
+| `data/**/<ad>.schema.toml` | birinin şeması |
+| `templates/` | şablonların |
+| `assets/` | CSS, TypeScript, görseller, sitenin yazı tipleri |
+| `static/` | olduğu gibi kopyalanan dosyalar |
+| `i18n/` | arayüz sözcükleri |
+| `themes/<ad>/` | temalar: `theme.toml`, `templates/`, `assets/`, `i18n/`, `static/`, `data/`, `typst/lib.typ` |
+| `typeset.lock` | hangi temaların kurulduğu |
+| `fonts/` | Typst için yazı tipleri |
+| `vendor/packages/` | yanına alınan Typst paketleri |
+| `package.json`, `package-lock.json`, `node_modules/` | npm paketleri |
+| `tsconfig.json` | TypeScript ayarları |
+| `dist/` | biten site |
 
 ## Kancalar
 
-Ayrıntı: [Yapılandırma: `[hooks]`](../configuration.md#hooks). Typeset bir kancaya yalnızca şu değişkenleri ve dosyaları verir; kanca ondan başka bir şey görmez.
+[Kılavuz](../extending.md)
 
-| Ad | Ne içerir | Durum |
-|---|---|---|
-| `TYPESET_ROOT` | Sitenin klasörü (mutlak yol); kanca orada çalışır | kararlı |
-| `TYPESET_OUT` | Kancanın yazacağı boş klasör: içindekiler sitenin çıktısına eklenir | kararlı |
-| `TYPESET_DIST` | Yalnızca `post_build`: derlenmiş sitenin bir kopyası (salt okunur sayın) | kararlı |
-| `TYPESET_BASE_URL` | Yayın adresi | kararlı |
-| `TYPESET_ENV` | Profilin adı | kararlı |
-| `TYPESET_DEV` | `typeset dev`'de `1`, değilse `0` | kararlı |
-| `TYPESET_CHANGED` | `typeset dev`'de değişen dosyaların listesi (satır başına bir yol); ilk derlemede ve `typeset dev` dışında boş | kararlı |
-| `--no-hooks` | Kancaları çalıştırmadan derler | kararlı |
-| `typeset/hooks` modülü: `write`, `distFiles`, `readDist`, `changed`, `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev` | TypeScript kancalarının yardımcıları ([ayrıntı](../configuration.md#typescript-ve-javascript-kancaları)) | kararlı |
-| `.typeset/cache/hooks/` | Derlenmiş kancalar ve `typeset-hooks.d.ts` | iç (yalnızca `typeset-hooks.d.ts`'in yolu kararlı) |
+| Ad | |
+|---|---|
+| `TYPESET_ROOT` | sitenin klasörü; kanca orada çalışır |
+| `TYPESET_OUT` | boş bir klasör; koyduğun siteye katılır |
+| `TYPESET_DIST` | biten site, okumak için. Yalnızca `post_build`'de |
+| `TYPESET_BASE_URL` | sitenin adresi |
+| `TYPESET_ENV` | profil |
+| `TYPESET_DEV` | `typeset dev`'de `1`, yoksa `0` |
+| `TYPESET_CHANGED` | `typeset dev`'de değişen dosyalar, her satırda biri; tam derlemede boş |
+| `--no-hooks` | kancaları dışarıda bırakır |
+| `typeset/hooks` modülü | `write`, `distFiles`, `readDist`, `changed`, `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev` |
+| `.typeset/cache/hooks/typeset-hooks.d.ts` | türleri, düzenleyicin için |
 
 ## `site.toml`
 
-Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]`) ve ortam değişkeniyle de verilebilir.
+[Kılavuz](../configuration.md). Her biri bir profilde ya da ortam değişkeniyle de verilebilir.
 
-| Anahtar | Tür | Ne işe yarar | Durum |
-|---|---|---|---|
-| `schema_version` | tam sayı | Biçim sürümü, `1` | kararlı |
-| `title` | metin | Sitenin adı | kararlı |
-| `author` | metin | Varsayılan yazar | kararlı |
-| `base_url` | adres | Yayın adresi | kararlı |
-| `default_lang` | metin | Sitenin dili | kararlı |
-| `languages` | metin dizisi | Bütün diller | kararlı |
-| `theme` | metin ya da tablo | `themes/` altındaki tema; tablo olarak `name` ve `options` | kararlı |
-| `theme.name` | metin | Temanın adı (tablo biçiminde) | kararlı |
-| `theme.options` | tablo | Temanın ayarları; temanın şemasına göre denetlenir | kararlı |
-| `menu` | tablo | Adlı menüler | kararlı |
-| `menu.<ad>[].title` | metin | Bağlantının yazısı | kararlı |
-| `menu.<ad>[].url` | metin | Bağlantının adresi | kararlı |
-| `menu.<ad>[].weight` | tam sayı | Öğenin sırası (küçük önce) | kararlı |
-| `menu.<ad>[].children` | liste | Altındaki öğeler; aynı anahtarlarla | kararlı |
-| `lang` | tablo | Dillere özel ayarlar | kararlı |
-| `lang.<dil>.title` | metin | O dildeki site adı | kararlı |
-| `lang.<dil>.menu` | tablo | O dildeki menüler | kararlı |
-| `taxonomies` | tablo | Taksonomiler | kararlı |
-| `taxonomies.<ad>.feed` | `true`/`false` | Terim beslemeleri | kararlı |
-| `taxonomies.<ad>.paginate` | tam sayı | Terim sayfası başına yazı | kararlı |
-| `taxonomies.<ad>.title` | metin ya da dil → metin | Görünen ad | kararlı |
-| `taxonomies.<ad>.renamed` | eski terim → yeni terim | Adı değişen terimlerin eski adresleri | kararlı |
-| `build` | tablo | Derleme anahtarları | kararlı |
-| `build.minify` | `true`/`false` | Küçültme | kararlı |
-| `build.pdf` | `true`/`false` | Sayfaların PDF sürümü | kararlı |
-| `build.search` | `true`/`false` | Site içi arama | kararlı |
-| `build.og_images` | `true`/`false` | Paylaşım görselleri | kararlı |
-| `build.drafts` | `true`/`false` | Taslakları yayınla | kararlı |
-| `build.future` | `true`/`false` | İleri tarihlileri yayınla | kararlı |
-| `build.sitemap` | `true`/`false` | `sitemap.xml` | kararlı |
-| `build.robots` | `true`/`false` | `robots.txt` | kararlı |
-| `build.not_found` | `true`/`false` | Hazır 404 sayfası | kararlı |
-| `build.math` | `"mathml"`/`"svg"` | Denklemlerin biçimi | kararlı |
-| `build.related` | tablo | İlgili sayfalar: `by` (sayılan taksonomiler), `limit` (en fazla kaç sayfa) | kararlı |
-| `build.reading_speed` | tam sayı ya da dil → tam sayı | Okuma süresi için dakikadaki sözcük sayısı | kararlı |
-| `images` | tablo | Görsel sürümleri | kararlı |
-| `images.widths` | tam sayı dizisi | Genişlikler | kararlı |
-| `images.avif` | `true`/`false` | AVIF sürümleri | kararlı |
-| `images.quality` | 1–100 | AVIF kalitesi | kararlı |
-| `feeds` | tablo | Beslemeler | kararlı |
-| `feeds.formats` | dizi | `atom`, `rss`, `json` | kararlı |
-| `feeds.limit` | tam sayı | Beslemedeki yazı sayısı | kararlı |
-| `seo` | tablo | Önizleme ayarları | kararlı |
-| `seo.image` | metin | Varsayılan önizleme görseli | kararlı |
-| `seo.twitter` | metin | X hesabı | kararlı |
-| `scripts` | tablo | TypeScript betikleri | kararlı |
-| `scripts.minify` | `true`/`false` | Betikleri küçült | kararlı |
-| `scripts.env` | tablo | `import.meta.env` değerleri | kararlı |
-| `scripts.typecheck` | `"auto"`/`"always"`/`"off"` | Tür denetimi | kararlı |
-| `scripts.budget_kb` | tam sayı | Sayfa başına betik boyutu uyarısı (gzip, KB) | kararlı |
-| `scripts.integrity` | `true`/`false` | SRI öznitelikleri | kararlı |
-| `hooks` | tablo | Derleme kancaları | kararlı |
-| `hooks.pre_build` | komut dizisi | Derlemeden önce çalışan kancalar | kararlı |
-| `hooks.post_build` | komut dizisi | Derlemeden sonra çalışan kancalar | kararlı |
-| `hooks.timeout` | tam sayı (saniye) | Bir kancanın en uzun süresi | kararlı |
-| `hooks.runtime` | `"auto"`/`"node"`/`"bun"`/`"deno"` | TypeScript ve JavaScript kancalarının çalıştırıcısı | kararlı |
-| `extra` | tablo | Serbest değerler | kararlı |
-| `env` | tablo | Profiller: `[env.<ad>]` | kararlı |
+| Anahtar | Tür | |
+|---|---|---|
+| `schema_version` | tam sayı | `1` |
+| `title` | metin | sitenin adı |
+| `author` | metin | alışılmış yazar |
+| `base_url` | adres | sitenin yeri |
+| `default_lang` | metin | ana dil |
+| `languages` | metinler | bütün diller |
+| `theme` | metin ya da tablo | tema |
+| `theme.name` | metin | adı, tablo biçiminde |
+| `theme.options` | tablo | ayarları |
+| `menu` | tablo | menüler, adıyla |
+| `menu.<ad>[].title` | metin | maddede yazan |
+| `menu.<ad>[].url` | metin | gittiği yer |
+| `menu.<ad>[].weight` | tam sayı | yeri |
+| `menu.<ad>[].children` | liste | altındaki maddeler |
+| `lang` | tablo | tek dile özel ayarlar |
+| `lang.<dil>.title` | metin | sitenin o dildeki adı |
+| `lang.<dil>.menu` | tablo | menüleri |
+| `taxonomies` | tablo | gruplar |
+| `taxonomies.<ad>.feed` | evet/hayır | her terime besleme |
+| `taxonomies.<ad>.paginate` | tam sayı | bir sayfadaki yazı |
+| `taxonomies.<ad>.title` | metin ya da her dile bir tane | insanların gördüğü ad |
+| `taxonomies.<ad>.renamed` | tablo | eski terim → yeni terim |
+| `build` | tablo | neyin derleneceği |
+| `build.minify` | evet/hayır | HTML ve CSS'i küçültmek |
+| `build.pdf` | evet/hayır | PDF'ler |
+| `build.search` | evet/hayır | arama |
+| `build.og_images` | evet/hayır | paylaşım görselleri |
+| `build.drafts` | evet/hayır | taslakları yayımlamak |
+| `build.future` | evet/hayır | ileri tarihlileri yayımlamak |
+| `build.sitemap` | evet/hayır | `sitemap.xml` |
+| `build.robots` | evet/hayır | `robots.txt` |
+| `build.not_found` | evet/hayır | 404 sayfaları |
+| `build.math` | `"mathml"`, `"svg"` | formüllerin nasıl yazılacağı |
+| `build.related` | tablo | `by`, `limit` |
+| `build.reading_speed` | tam sayı ya da her dile bir tane | dakikada sözcük |
+| `images` | tablo | görseller |
+| `images.widths` | tam sayılar | kopyaların genişliği |
+| `images.avif` | evet/hayır | AVIF kopyalar |
+| `images.quality` | 1 ile 100 arası | kaliteleri |
+| `feeds` | tablo | beslemeler |
+| `feeds.formats` | liste | `atom`, `rss`, `json` |
+| `feeds.limit` | tam sayı | kaç yazı |
+| `seo` | tablo | paylaşım |
+| `seo.image` | metin | alışılmış görsel |
+| `seo.twitter` | metin | sitenin X adı |
+| `scripts` | tablo | betikler |
+| `scripts.minify` | evet/hayır | betikleri küçültmek |
+| `scripts.env` | tablo | `import.meta.env` değerleri |
+| `scripts.typecheck` | `"auto"`, `"always"`, `"off"` | tür hatası derlemeyi ne zaman durdurur |
+| `scripts.budget_kb` | tam sayı | bu boyutun üstünde uyarır |
+| `scripts.integrity` | evet/hayır | özetler |
+| `hooks` | tablo | kancalar |
+| `hooks.pre_build` | komutlar | derlemeden önce |
+| `hooks.post_build` | komutlar | sonra |
+| `hooks.timeout` | saniye | her biri için |
+| `hooks.runtime` | `"auto"`, `"node"`, `"bun"`, `"deno"` | `.ts` ve `.js`'yi ne çalıştırır |
+| `extra` | tablo | kendi değerlerin |
+| `env` | tablo | profiller: `[env.<ad>]` |
 
 ## `theme.toml`
 
-Ayrıntı: [Temalar](../themes.md#themetoml).
+[Kılavuz](../theme-authoring.md#themetoml)
 
-| Anahtar | Tür | Ne işe yarar | Durum |
-|---|---|---|---|
-| `schema_version` | tam sayı | Biçim sürümü, `1` | kararlı |
-| `name` | metin | Temanın adı; klasörünün adıyla aynı | kararlı |
-| `version` | sürüm | Temanın sürümü (`1.2.0`) | kararlı |
-| `typeset` | sürüm aralığı | Temanın çalıştığı Typeset sürümleri; dışındaysa uyarı | kararlı |
-| `description`, `license`, `authors`, `homepage` | metin | Tanıtım bilgileri | kararlı |
-| `extends` | metin | Üstüne kurulduğu tema | kararlı |
-| `languages` | metin dizisi | `i18n/`'de sözcükleri olan diller | kararlı |
-| `npm` | tablo | Betiklerinin istediği npm paketleri ve sürüm aralıkları | kararlı |
-| `options` | tablo | Temanın ayarları: `[options.<ad>]` (aşağıda) | kararlı |
-
-Bir ayarın (`[options.<ad>]`) anahtarları; ayrıntı: [Temanın ayarları](../themes.md#temanın-ayarları).
-
-| Anahtar | Ne işe yarar | Durum |
+| Anahtar | Tür | |
 |---|---|---|
-| `type` | `string`, `int`, `float`, `bool`, `color`, `url`, `date`, `datetime`, `enum`, `image`, `list`, `object` | kararlı |
-| `default`, `required` | Varsayılan değer; zorunlu mu | kararlı |
-| `min`, `max`, `pattern` | Sınırlar ve izinli biçim | kararlı |
-| `values`, `items`, `fields` | `enum`'un değerleri, `list`'in öğeleri, `object`'in alanları | kararlı |
-| `label`, `description` | İnsanlar için ad ve açıklama (tek metin ya da dile göre tablo) | kararlı |
-| `deprecated`, `renamed_from` | Kullanımdan kalkan ayar, ayarın eski adı | kararlı |
-| `css` | Ayarın değerini taşıyan CSS özel özelliği | kararlı |
+| `schema_version` | tam sayı | `1` |
+| `name` | metin | klasörle aynı |
+| `version` | sürüm | `1.2.0` |
+| `typeset` | sürümler | neyle çalıştığı |
+| `description`, `license`, `authors`, `homepage` | metin; `authors` liste | hakkında |
+| `extends` | metin | üstüne kurulduğu tema |
+| `languages` | metinler | `i18n/` dilleri |
+| `npm` | tablo | gereken paketler |
+| `options` | tablo | ayarları, `[options.<ad>]`; [Şemalar](#şemalar)'a bak |
 
 ## `typeset.lock`
 
-`typeset theme` komutları yazar; okumak serbesttir, elle düzenlenmez. Ayrıntı: [Temalar](../themes.md#typesetlock).
+[Kılavuz](../themes.md#typesetlock). `typeset theme` yazar; oku, düzenleme.
 
-| Anahtar | Ne içerir | Durum |
-|---|---|---|
-| `version` | Biçim sürümü, `1` | kararlı |
-| `[[theme]]` | Kurulan her tema için bir tablo, ada göre sıralı | kararlı |
-| `name`, `version` | Temanın adı ve kurulan sürümü | kararlı |
-| `source` | Nereden kurulduğu; hazır temalarda `typeset:<ad>` | kararlı |
-| `ref`, `commit` | Git kaynaklarında istenen sürüm adı ve karşılık geldiği commit | kararlı |
-| `hash` | Dosyaların özeti (`blake3:…`); nasıl hesaplandığı iç | kararlı |
+| Anahtar | |
+|---|---|
+| `version` | `1` |
+| `[[theme]]` | kurulu her tema için bir tane, ad sırasıyla |
+| `name`, `version` | hangisi |
+| `source` | nereden; hazır gelen için `typeset:<ad>` |
+| `ref`, `commit` | istediğin etiket ya da dal, ve commit |
+| `hash` | özet, `blake3:…` |
 
 ## `_collection.toml`
 
-Ayrıntı: [İçerik yazmak](../content.md#koleksiyonlar-blog-haberler-notlar).
+[Kılavuz](../configuration.md#koleksiyon-ayarları-_collectiontoml)
 
-| Anahtar | Tür | Ne işe yarar | Durum |
-|---|---|---|---|
-| `title` | metin | Üretilen liste sayfasının başlığı | kararlı |
-| `sort_by` | `"date"`/`"weight"`/`"title"` | Sıralama | kararlı |
-| `order` | `"asc"`/`"desc"` | Yön | kararlı |
-| `paginate` | tam sayı | Liste sayfası başına yazı | kararlı |
-| `template` | metin | Liste sayfasının şablonu | kararlı |
-| `feed` | `true`/`false` | Koleksiyonun beslemesi | kararlı |
-| `schema` | tablo | Yazıların frontmatter alanları (aşağıda) | kararlı |
+| Anahtar | Tür | |
+|---|---|---|
+| `title` | metin | liste sayfasının başlığı |
+| `sort_by` | `"date"`, `"weight"`, `"title"` | neye göre sıralı |
+| `order` | `"asc"`, `"desc"` | hangi yönde |
+| `paginate` | tam sayı | bir sayfadaki yazı |
+| `template` | metin | liste sayfasının şablonu |
+| `feed` | evet/hayır | beslemeler |
+| `schema` | tablo | alanlara kurallar |
 
 ## `_from_data.toml`
 
-Ayrıntı: [İçerik yazmak](../content.md#veriden-sayfa-_from_datatoml).
+[Kılavuz](../data.md#veriden-sayfa)
 
-| Anahtar | Tür | Ne işe yarar | Durum |
-|---|---|---|---|
-| `data` | metin | Veri dosyasının adı; `{lang}` dil başına dosya demektir | kararlı |
-| `items` | metin | Dosyanın içindeki listenin yolu | kararlı |
-| `slug` | metin | Adresin son parçasını veren alan ya da `{alan}`lı metin | kararlı |
-| `lang` | metin | Sayfanın dilini veren alan | kararlı |
-| `template` | metin | Sayfanın Typst dosyası, varsayılan `_item.typ` | kararlı |
-| `draft` | metin | Sayfayı taslak yapan alan | kararlı |
-| `filter` | tablo | Kayıtta aranan değerler | kararlı |
-| `fields` | tablo | Frontmatter alanı = kaydın alanı ya da `{alan}`lı metin | kararlı |
+| Anahtar | Tür | |
+|---|---|---|
+| `data` | metin | veri dosyası; `{lang}` dilin yerini tutar |
+| `items` | metin | listenin içindeki yeri |
+| `slug` | metin | adresin alanı ya da metin içinde `{alan}` |
+| `lang` | metin | dilin yazdığı alan |
+| `template` | metin | sayfanın Typst dosyası; normalde `_item.typ` |
+| `draft` | metin | taslağı belirten alan |
+| `filter` | tablo | yalnızca bu değerleri olan kayıtlar |
+| `fields` | tablo | sayfanın alanı = kaydın alanı ya da metin içinde `{alan}` |
 
 ## Şemalar
 
-`_collection.toml`'un `[schema]`'sı, `data/<ad>.schema.toml` ve `theme.toml`'un `[options]`'ı. Ayrıntı: [İçerik yazmak](../content.md#şemalar-alanları-denetlemek), [Temalar](../themes.md#temanın-ayarları).
+[Kılavuz](../data.md#şemalar). `_collection.toml`'da, `data/<ad>.schema.toml`'da ve temanın `[options]`'ında kullanılır.
 
-| Ne | Durum |
+| | |
 |---|---|
-| Türler: `string`, `int`, `float`, `bool`, `date`, `datetime`, `enum`, `color`, `url`, `image`, `markup`, `list`, `object` | kararlı |
-| Yalnızca içerik şemalarında `page` ve `ref` | kararlı |
-| Alan anahtarları: `type`, `required`, `default`, `min`, `max`, `pattern`, `values`, `items`, `fields`, `to`, `key`, `label`, `description`, `deprecated`, `renamed_from` | kararlı |
-| Yalnızca içerik şemalarında `strict`; yalnızca tema ayarlarında `css` | kararlı |
-| Hata iletilerinin metni | iç |
+| Türler | `string`, `int`, `float`, `bool`, `date`, `datetime`, `enum`, `color`, `url`, `image`, `markup`, `list`, `object` |
+| Türler, tema ayarlarında yok | `page`, `ref` |
+| Anahtarlar | `type`, `required`, `default`, `min`, `max`, `pattern`, `values`, `items`, `fields`, `to`, `key`, `label`, `description`, `deprecated`, `renamed_from` |
+| Yalnızca sayfalar ve veri için | `strict` |
+| Yalnızca tema ayarları için | `css` |
 
 ## Frontmatter
 
-Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmayan alanlar serbesttir ve `page.frontmatter`'dan okunur.
+[Kılavuz](../content.md#sayfa-hakkında-frontmatter). Kendi alanlarını ekleyebilirsin; `page.frontmatter`'da olurlar.
 
-| Alan | Tür | Ne işe yarar | Durum |
-|---|---|---|---|
-| `title` | metin | Başlık | kararlı |
-| `summary` | metin | Kısa açıklama | kararlı |
-| `date` | `datetime` | Yayın tarihi | kararlı |
-| `updated` | `datetime` | Güncelleme tarihi | kararlı |
-| `draft` | `true`/`false` | Taslak | kararlı |
-| `noindex` | `true`/`false` | Arama motorlarına kapalı | kararlı |
-| `weight` | tam sayı | Sıra | kararlı |
-| `series_order` | tam sayı | Serideki sıra | kararlı |
-| `menu` | metin, tablo ya da liste | Sayfanın menüleri: `name`, `weight`, `title`, `parent` | kararlı |
-| `tags` | metin(ler) | Etiketler | kararlı |
-| `categories` | metin(ler) | Kategoriler | kararlı |
-| `aliases` | metin(ler) | Eski adresler | kararlı |
-| `author` | metin(ler) | Yazarlar | kararlı |
-| `template` | metin | Sayfanın şablonu | kararlı |
-| `slug` | metin | Adresin son parçası | kararlı |
-| `lang` | metin | Sayfanın dili | kararlı |
-| `translation_key` | metin | Çevirileri bağlar | kararlı |
-| `image` | metin | Önizleme görseli | kararlı |
-| `canonical` | metin | Asıl adres | kararlı |
-| `pdf` | `true`/`false` | PDF sürümü | kararlı |
-| `scripts` | metin(ler) | Sayfaya özel betikler | kararlı |
-| `islands_load` | metin | Sayfanın `island()` çağrılarında `load` yazılmamışsa kullanılan yükleme zamanı | kararlı |
-| Tanımlı taksonomilerin adları (`series`…) | metin(ler) | Terimler | kararlı |
+| Alan | Tür | |
+|---|---|---|
+| `title` | metin | |
+| `summary` | metin | hakkında bir cümle |
+| `date` | `datetime` | yayım günü |
+| `updated` | `datetime` | son değişiklik |
+| `draft` | evet/hayır | yayımlanmaz |
+| `noindex` | evet/hayır | aramada bulunmaz |
+| `weight` | tam sayı | koleksiyondaki yeri |
+| `series_order` | tam sayı | serideki yeri |
+| `menu` | metin, tablo ya da liste | katıldığı menüler: `name`, `weight`, `title`, `parent` |
+| `tags` | metin ya da liste | |
+| `categories` | metin ya da liste | |
+| `aliases` | metin ya da liste | eski adresler |
+| `author` | metin ya da liste | |
+| `template` | metin | başka bir şablon |
+| `slug` | metin | adresin son parçası |
+| `lang` | metin | dil |
+| `translation_key` | metin | çevirileri birbirine bağlar |
+| `image` | metin | paylaşım görseli |
+| `canonical` | metin | bu bir kopyaysa aslının adresi |
+| `pdf` | evet/hayır | PDF'i olsun mu |
+| `scripts` | metin ya da liste | bu sayfanın betikleri |
+| `islands_load` | metin | [etkileşimli parçalarının](../islands.md#ne-zaman-yüklenir) ne zaman yükleneceği |
+
+`[taxonomies]`'deki her grup da bir alandır: örneğin `series`.
 
 ## `@typeset/web`
 
-`#import "@typeset/web:0.1.0": …`. Ayrıntı: [İçerik yazmak](../content.md#typesetweb-sayfadan-siteye-ulaşmak).
+[Kılavuz](../web-package.md). `#import "@typeset/web:0.1.0": …`
 
-| Ad | Tür | Ne işe yarar | Durum |
-|---|---|---|---|
-| `site` | sözlük | `site.toml`'dan site bilgileri; `site.theme` temanın adı, sürümü ve ayarları | kararlı |
-| `page` | işlev | Bu sayfanın bilgileri: `page()` | kararlı |
-| `pages` | işlev | Sayfalar: `pages()`; `collection`, `lang`, `taxonomy`, `term`, `where`, `sort`, `limit`, `offset` ile sorgu | kararlı |
-| `group-by` | işlev | Sayfaları yıla, aya, taksonomiye ya da alana göre gruplar: `name`, `date`, `url`, `pages` | kararlı |
-| `menu` | işlev | Menünün öğeleri: `menu("main")`, `lang`; öğede `title`, `url`, `children`, `current`, `active` | kararlı |
-| `collection` | işlev | Koleksiyonun sıralı sayfaları | kararlı |
-| `terms` | işlev | Taksonominin terimleri | kararlı |
-| `page-link` | işlev | Sayfalar arası bağlantı | kararlı |
-| `class` | işlev | Sınıflı kutu ya da etiket | kararlı |
-| `raw-html` | işlev | Denetlenmeyen HTML | kararlı |
-| `as-svg` | işlev | İçeriği SVG olarak çizer | kararlı |
-| `script` | işlev | Sayfaya betik ekler | kararlı |
-| `data` | işlev | Betiğe veri verir | kararlı |
-| `data-file` | işlev | `data/`'daki bir veri dosyasının içeriği | kararlı |
-| `item` | işlev | Veriden üretilen sayfanın kaydı | kararlı |
-| `island` | işlev | Etkileşimli parça: bir betiği sayfadaki yerine bağlar (`props`, `load`, `margin`, `timeout`, `inline`, `id`, `class`, `tag`) | kararlı |
-| `pdf-template` | işlev | Gömülü PDF düzeni (`pdf.typ` için) | kararlı |
-| `_` ile başlayan adlar | | Paketin kendi yardımcıları | iç |
+| Ad | |
+|---|---|
+| `site` | sitenin ayarları ve `site.theme` |
+| `page` | `page()`: bu sayfa |
+| `pages` | `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` |
+| `group-by` | gruplar: `name`, `date`, `url`, `pages` |
+| `menu` | `menu("main", lang)`: `title`, `url`, `children`, `current`, `active` |
+| `collection` | bir koleksiyon, sırasıyla |
+| `terms` | bir grubun terimleri |
+| `page-link` | dosyayla bağlantı |
+| `class` | sınıfı olan bir `<div>` ya da `<span>` |
+| `raw-html` | denetlenmeyen HTML |
+| `as-svg` | içerik, çizim olarak |
+| `script` | betik yükler |
+| `data` | ona değer verir |
+| `data-file` | veri dosyası okur |
+| `item` | kayıt, `_item.typ`'de |
+| `island` | etkileşimli bir parça: `props`, `load`, `margin`, `timeout`, `inline`, `id`, `class`, `tag` |
+| `pdf-template` | hazır PDF düzeni |
 
-### Temanın Typst yardımcıları
-
-| Paket | Ne verir | Durum |
-|---|---|---|
-| `@typeset/theme:0.1.0` | Etkin temanın (ya da genişlettiği temalardan `typst/lib.typ`'si olan ilkinin) `typst/lib.typ`'si | kararlı |
-| `@typeset/theme-<tema>:0.1.0` | Adı verilen temanın `typst/lib.typ`'si; yalnızca sitenin tema zincirindeki temalar | kararlı |
+Temanın yardımcıları: kullanılan için `@typeset/theme:0.1.0`, üstüne kurulduklarından biri için `@typeset/theme-<ad>:0.1.0`.
 
 ## Şablonlar
 
-Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Şablonları genişletmek](../templates.md#şablonları-genişletmek).
+[Kılavuz](../templates.md)
 
-### Değişkenler
+**Şablonun bildiği adlar:** `site`, `theme`, `page`, `pages`, `lang`, `home`, `collections`, `sections`, `taxonomies`, `feeds`, `collection`, `paginator`, `taxonomy`, `term`, `data`, `search` (arama kapalıysa boş). [İçlerindekiler](../templates.md#şablon-neleri-bilir) de kararlıdır; `page.related`, `page.series`, `page.previous`, `page.next` ve `page.backlinks` dahil.
 
-| Ad | Ne içerir | Durum |
-|---|---|---|
-| `site` | Site bilgileri, sayfanın dilinde | kararlı |
-| `theme` | Temanın adı, sürümü, ayarları (`options`) ve ayar stil dosyasının adresi (`css`) | kararlı |
-| `page` | Sayfanın bilgileri, HTML'i, içindekiler, SEO bilgileri; sayfayla ilişkili sayfalar (`related`, `series`, `previous`, `next`, `backlinks`) | kararlı |
-| `pages` | Bütün sayfalar; çağrılınca sorgu: `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` | kararlı |
-| `lang` | Sayfanın dili | kararlı |
-| `home` | Dilin ana sayfası | kararlı |
-| `collections` | Dildeki koleksiyonlar | kararlı |
-| `sections` | Dildeki koleksiyonların ağacı: `name`, `title`, `url`, `pages`, `sections` | kararlı |
-| `taxonomies` | Taksonomiler ve terimleri | kararlı |
-| `feeds` | Sayfayla ilgili beslemeler | kararlı |
-| `collection` | Liste sayfasında koleksiyon | kararlı |
-| `paginator` | Sayfalanmış listede | kararlı |
-| `taxonomy`, `term` | Taksonomi ve terim sayfalarında | kararlı |
-| `data` | `data/`'daki veri dosyaları, adlarıyla (`data.ekip`, `data.kurum.birimler`) | kararlı |
-| `search` | Arama dosyalarının adresi; arama kapalıysa boş | kararlı |
-| `__` ile başlayan değişkenler | Gömülü parçaların iç verisi; şablonda kullanmak uyarı verir | iç |
-
-### İşlevler ve filtreler
-
-| Ad | Ne yapar | Durum |
-|---|---|---|
-| `url(yol, absolute=false)` | Site yolu ya da tam adres | kararlı |
-| `asset(yol)` | `assets/`'teki dosyanın yayın adresi | kararlı |
-| `script(yol)` | Betik ve önyüklemeleri | kararlı |
-| `island(yol, props={}, load="load", margin, timeout, id, class, tag, body)` | Etkileşimli parça; `@typeset/web`'deki `island` ile aynı | kararlı |
-| `t(anahtar)` | Arayüz sözcüğü | kararlı |
-| `date(biçim)` filtresi | Tarih biçimi | kararlı |
-| `group_by(neye)` filtresi | Sayfa listesini gruplar; `@typeset/web`'deki `group-by` ile aynı | kararlı |
-| minijinja'nın kendi filtreleri ve işlevleri | `length`, `items`, `default`… | kararlı (minijinja'nın sözü kadar) |
-
-### Gömülü şablonlar ve parçalar
-
-| Ad | Ne yapar | Durum |
-|---|---|---|
-| `base.html`, `page.html`, `collection.html`, `taxonomy.html`, `term.html`, `404.html` | Gömülü şablonlar; site ya da tema aynı adla ezer | kararlı (ad ve blokları); içeriği iç |
-| `typeset/head.html` | `<head>`'in SEO bölümü | kararlı (ad); içeriği iç |
-| `typeset/search.html` | Arama kutusu | kararlı (ad); içeriği iç |
-| `@theme/<ad>` | Temanın şablonu; tema başka bir temayı genişletiyorsa onlarınki de (sitedeki aynı adlı şablon onu genişletebilir) | kararlı |
-| `@theme:<tema>/<ad>` | Adı verilen temanın kendi şablonu: bir tema, genişlettiği temanın şablonunu böyle genişletir | kararlı |
-| `@typeset/<ad>` | Gömülü şablon ya da parça (`@typeset/typeset/head.html`) | kararlı |
-| `base.html`'in blokları: `head`, `main` | Gömülü şablonları genişletmek | kararlı |
-| `@` ile başlayan şablon adları | `typeset`'e ayrılmış | kararlı |
-
-### Arayüz sözcükleri
-
-| Anahtar | Durum |
+| Fonksiyon | |
 |---|---|
-| `not_found.title`, `not_found.text`, `not_found.home` | kararlı |
-| `pdf.link` | kararlı |
-| `months.long`, `months.short` | kararlı |
+| `url(path, absolute=false)` | bir adres |
+| `asset(path)` | `assets/` içindeki bir dosyanın adresi |
+| `script(path)` | bir betik |
+| `island(path, props={}, load="load", margin, timeout, id, class, tag, body)` | etkileşimli bir parça |
+| `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` | bazı sayfalar |
+| `t(key)` | bir arayüz sözcüğü |
+| `… \| date(format)` | yazıya dökülmüş tarih |
+| `… \| group_by(key)` | gruplanmış sayfalar |
+
+minijinja'nın getirdikleri de (`length`, `items`, `default`, …) çalışır.
+
+| Dosya | |
+|---|---|
+| `base.html`, `page.html`, `collection.html`, `taxonomy.html`, `term.html`, `404.html` | Typeset'in şablonları. `base.html`'de `head` ve `main` blokları var |
+| `typeset/head.html` | `<head>`'e girmesi gerekenler |
+| `typeset/search.html` | arama kutusu |
+| `@theme/<ad>` | temanın dosyası |
+| `@theme:<tema>/<ad>` | altındaki bir temanınki |
+| `@typeset/<ad>` | Typeset'in dosyası |
+
+`@` ile başlayan adlar ayrılmıştır.
+
+**Hazır sözcükler:** `not_found.title`, `not_found.text`, `not_found.home`, `pdf.link`, `months.long`, `months.short`.
+
+## Betikler
+
+[Betikler](../scripts.md), [etkileşimli parçalar](../islands.md)
+
+| Modül | |
+|---|---|
+| `"typeset"` | `data`, `theme`, `hydrate`, `channel`; türler `Island`, `IslandContext`, `Channel`, `PageData`, `Collections`, `CollectionPage` |
+| `"typeset/data/<ad>"` | bir veri dosyası, türleriyle |
+| `"typeset/islands/preact"`, `react`, `solid`, `vue`, `svelte` | `mount(component, mapProps?)` |
+| `"typeset/islands/element"` | `mount(tag, mapProps?)`, `define(tag, init)` |
+
+`assets/` içindeki `.vue` ve `.svelte` dosyaları, adları `_` ile başlamıyorsa etkileşimli parçadır. CSS'in için: `data-island`, `data-island-ready`, `data-island-error`.
 
 ## Çıktı
 
-| Ne | Durum |
+- Sayfaların, beslemelerin, site haritasının ve PDF'lerin adresleri.
+- [Sınıf adları](../templates.md#sınıf-adları): `math`, `frame`, `footnotes`, `hl-*`, …
+- `_redirects.caddy`'nin biçimi.
+
+## Söze dahil değil
+
+Bunlar her an değişebilir. Üzerlerine bir şey kurma.
+
+| | |
 |---|---|
-| Sayfa adresleri (`/yazilar/ilk/`), beslemelerin, site haritasının, PDF'lerin adları | kararlı |
-| [HTML'deki sınıf adları](../templates.md#htmlde-sınıf-adları) (`math`, `frame`, `footnotes`, `hl-*`…) | kararlı |
-| `_redirects.caddy` biçimi | kararlı |
-| `/assets/` altındaki dosyaların özetli adları | iç (şablonda `asset()` kullanın) |
-| `/assets/typeset/` (matematik fontu), `data-typeset-script`, `typeset-data-<ad>` | iç |
-| Betiklerin `"typeset"` modülü: `data`, `theme`, `hydrate`, `channel`; `Island`, `IslandContext`, `Channel`, `PageData`, `Collections` ve `CollectionPage` türleri | kararlı |
-| Betiklerin `"typeset/data/<ad>"` modülleri: veri dosyasının içeriği (`default`), türü şemasından ya da veriden | kararlı |
-| Betiklerin `"typeset/islands/preact"`, `react`, `solid`, `vue`, `svelte` modülleri: `mount(bileşen, props?)`; `"typeset/islands/element"`: `mount(etiket, props?)`, `define(etiket, init)` | kararlı |
-| `.vue` ve `.svelte` dosyaları `assets/` altında: `_` ile başlamayan her biri bir etkileşimli parçadır | kararlı |
-| Etkileşimli parçaların `data-island`, `data-island-ready`, `data-island-error` öznitelikleri (CSS'te seçmek için) | kararlı (ad); `data-island`'ın değeri iç |
-| `data-load`, `data-margin`, `data-timeout`, `data-props`, `typeset-props-…` | iç |
+| Mesajların cümleleri | onun yerine çıkış kodunu ya da `--format json`'ı oku |
+| `.typeset/` | [Kancalar](#kancalar) altında adı geçen tek dosya dışında |
+| `/assets/` altındaki dosya adları | `asset()` kullan |
+| `/assets/typeset/`, `data-typeset-script`, `typeset-data-<ad>` | |
+| `data-island`'ın değeri; `data-load`, `data-margin`, `data-timeout`, `data-props`, `typeset-props-…` | |
+| Typeset'in kendi şablonlarındaki HTML | bloklarının üstüne kur ya da onları sar |
+| `__` ile başlayan şablon değişkenleri, `@typeset/web`'de `_` ile başlayan adlar | |
+| Panelin ekranları ve `/api/v1/`'i | |
+
+---
+
+[← Komutlar](../commands.md) · [Kılavuz](../README.md) · sonraki: [Neler bozulmaz? →](../compatibility.md)
