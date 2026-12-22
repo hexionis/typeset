@@ -12,6 +12,7 @@ Bu klasör, `PLAN.md`'deki Faz 12–17 ve 19'un Claude Code için adım adım g�
 | 6 | [phase-17.md](phase-17.md) | Kararlılık ve 1.0 | Faz 16 |
 | 7 | [phase-19.md](phase-19.md) | Yönetim paneli (`typeset admin`) | Faz 16 (1.0'dan sonra, 1.x) |
 | 8 | [phase-20.md](phase-20.md) | Gerçek site: romlab.dev | Faz 19, 1.1.0 |
+| 9 | [phase-21.md](phase-21.md) | Yeni panel: sayfanın üstünde yazmak | Faz 19, tasarım onayı |
 
 Faz 18 (İngilizce belgeler, belge sitesi) isteğe bağlıdır; ihtiyaç doğunca görev tanımı yazılır.
 

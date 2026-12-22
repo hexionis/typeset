@@ -1,0 +1,82 @@
+# Faz 21 — Yeni panel: sayfanın üstünde yazmak
+
+Ortak kurallar: [README.md](README.md). Önkoşul: Faz 19 (panel). Faz 20 ile sırası sahibin kararıdır.
+
+## Karar ve sınır
+
+Sahibin isteği (22.12.2026): panel sıfırdan tasarlanır, ağırlık düzenleyicidedir. **Typst bilmeyen biri de zorlanmadan yazabilmelidir:** fareyle seçip kalın, eğik, altı çizili yapmak; tabloyu, kodu ve ötekileri düğmeyle eklemek.
+
+- **Yazı sitede nasıl duracaksa öyle düzenlenir.** Typst işaretleri görünmez; her parçanın Typst metni bir düğme ötededir.
+- **Yalnızca gerçekten çalışan özelliğe düğme konur.** Bir düğmenin yazdığı Typst, derlenen sitede görünmek zorundadır; bunu bir test denetler.
+- **Hiçbir şey kaybolmaz.** Düzenleyicinin tanımadığı Typst olduğu gibi korunur ve "Typst komutu" parçası olarak durur. Bugünkü panelin bütün özellikleri yeni tasarımda da bulunur.
+- **Dosya tek kaynaktır.** Yazılar yine `.typ` dosyasıdır; panelin ayrı bir biçimi ya da veritabanı olmaz.
+
+Çalışan taslak `target/design/studio/` içindedir (depoya girmez).
+
+## Adımlar
+
+### 21.1 Tasarım onayı
+
+- [ ] Sahibi taslağı dener ve onaylar.
+- [ ] Onaylanan tasarım `docs/decisions/` altına yazılır, [19-admin-design.md](../decisions/19-admin-design.md)'nin yerini alır.
+
+### 21.2 Typeset'in düşürdüğü biçimler
+
+Denendi (1.1.0, 22.12.2026): aşağıdakiler derlemede uyarı vermeden kayboluyor. Her biri için `insta` testi yazılır. Renkler temanın koyu görünümünde de okunmalıdır.
+
+- [ ] Vurgunun rengi: `highlight(fill: …)` ve `set highlight(fill: …)` yalnızca `<mark>` yazıyor, renk düşüyor.
+- [ ] Tablo ve ızgara hücresinin rengi: `table(fill: …)` (renk ve işlev), `table.cell(fill: …)`, `grid(fill: …)`.
+- [ ] Tablonun çizgileri: `table(stroke: …)`, `table.cell(stroke: …)`, `table.hline`, `table.vline`. Çizgi yazılmamış tablo temadaki gibi kalır.
+- [ ] İki yana yaslama: `#set par(justify: true)` çalışıyor, `#par(justify: true)[…]` düşüyor. İkisi aynı sonucu vermeli.
+
+### 21.3 Düzenleyicinin temeli
+
+- [ ] Typst metni ile sayfadaki parçalar arasında kayıpsız gidiş dönüş. Düzenlenmeyen parçanın baytları değişmez; rastgele girdi testi bunu denetler.
+- [ ] Sayfadaki sonucu asıl derleyici üretir, taslaktaki taklit kullanılmaz.
+- [ ] Yazma, seçme, geri alma, yapıştırma (Word ve web sayfası), Türkçe klavye ve telefon klavyesi.
+
+### 21.4 Biçim ve ekleme düğmeleri
+
+- [ ] Seçim çubuğu ve sabit şerit: kalın, eğik, altı ve üstü çizili, üst çizgi, vurgu, kod, renk, boy, üst ve alt simge, küçük büyük harf, bağlantı, dipnot, satır içi formül, hizalama, listeler, biçimi temizle.
+- [ ] "Ekle" menüsü: başlıklar, alıntı, renkli kutu, ayırıcı çizgi, listeler, terim listesi, görsel, tablo, yan yana sütunlar, kod, formül, içindekiler, sayfa bağlantısı, kendine not, Typst komutu.
+- [ ] İki yana yaslama düğmesi ve vurgu renkleri (21.2'den sonra).
+
+### 21.5 Taslakta düğmesi olmayanlar
+
+- [ ] **Kaynakça:** kaynağı formla ekleme (kitap, makale, web sayfası), metinde atıf düğmesi, kaynakça listesi.
+- [ ] **Basit şekiller:** daire, dikdörtgen, çizgi, ok; rengi, boyu ve döndürmesi.
+- [ ] **Tablo:** hücreleri aşağı doğru birleştirme (`rowspan`), hücre rengi ve çizgiler (21.2'den sonra).
+- [ ] **Numaralı liste:** numara biçimi ("1.", "a)", "i.") ve başlangıç sayısı.
+- [ ] **Formül:** az kullanılan işaretler, üstünü çizme dahil (çizim olarak çıkar).
+
+Düğmesiz kalacaklar: bütün yazıya kural koymak (`set`, `show`), değişken, döngü, dosyadan veri okumak ve hazır paketler. Bunlar "Typst komutu" parçasıyla ya da Typst görünümünde yazılır, sonucu sayfada görünür.
+
+### 21.6 Yazının haritası, zaman şeridi, kenar
+
+- [ ] Yazının haritası ve bölüm taşıma.
+- [ ] Her kaydı saklayan geçmiş; tamamına ya da tek paragrafa dönme.
+- [ ] Hatalar ve kendine notlar kenarda. Notlar yayına ve git'e çıkmaz.
+
+### 21.7 Öteki ekranlar
+
+- [ ] Site, Yazılar, Görseller, Görünüm, Veri, Ayarlar ve Yayımla.
+- [ ] Taslakta çizilmeyenler aynı tasarımla: çeviriler, çöp kutusu, tema kurma, paketler, kancalar, giriş ve oturumlar, İngilizce arayüz.
+- [ ] Faz 20'de panelde bulunan pürüzler ([phase-20.md](phase-20.md), 20.6) burada da düzelmiş olmalı.
+
+### 21.8 Geçiş
+
+- [ ] Yeni panel hazır olana kadar bugünkü çalışmaya devam eder; sonra eski arayüz kaldırılır.
+- [ ] Erişilebilirlik ve klavye testleri kalıcı olur (Faz 19'dan kalan).
+- [ ] Kılavuzlar ve ekran görüntüleri yenilenir. Yeni sürüm yayımlanmadan önce sahibine sorulur.
+
+## Çıkış kriteri
+
+- Typst bilmeyen biri, hiç işaret yazmadan görseli, tablosu, kodu ve dipnotu olan bir yazı hazırlayıp yayımlayabiliyor.
+- Her düğmenin yazdığı Typst gerçek derleyiciden hatasız geçiyor ve sitede görünüyor.
+- Var olan bir yazıyı açıp kaydetmek, dokunulmayan yerlerde tek bayt değiştirmiyor.
+- Bugünkü panelin testlerinin kapsadığı her iş yeni panelde de yapılabiliyor.
+
+## Kapsam dışı
+
+- Sayfa sonu ve satır numarası gibi yalnızca kâğıtta anlamı olan özellikler.
+- Aynı yazıda birden çok kişinin aynı anda çalışması.

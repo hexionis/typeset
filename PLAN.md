@@ -308,3 +308,16 @@ Sahibin kararı (22.12.2026): ilk gerçek site romlab.dev. Site kendi deposunda 
 - [ ] 20.7 Düzeltmelerle yeni sürüm (yayımlamadan önce sorulur)
 
 **Çıkış kriteri:** romlab.dev yayımlanmış bir Typeset sürümüyle yayında; sahibi telefondan yazı yazıp yayımlayabiliyor; kullanımda çıkan hatalar düzeltilmiş.
+
+## Faz 21 — Yeni panel: sayfanın üstünde yazmak
+
+Sahibin isteği (22.12.2026): panel sıfırdan tasarlanır, ağırlık düzenleyicide; Typst bilmeyen biri de düğmelerle yazabilmeli. Tasarım onay bekliyor. Ayrıntı: [docs/tasks/phase-21.md](docs/tasks/phase-21.md)
+
+- [ ] 21.1 Tasarım onayı
+- [ ] 21.2 Typeset'in düşürdüğü biçimler: vurgu rengi, tablo hücresinin rengi, tablo çizgileri, `par(justify: …)`
+- [ ] 21.3 Düzenleyicinin temeli: kayıpsız gidiş dönüş, sayfada gerçek derleyicinin sonucu
+- [ ] 21.4 Biçim ve ekleme düğmeleri
+- [ ] 21.5 Taslakta düğmesi olmayanlar: kaynakça, basit şekiller, aşağı doğru hücre birleştirme, numara biçimi, az kullanılan formül işaretleri
+- [ ] 21.6 Yazının haritası, zaman şeridi, kenar
+- [ ] 21.7 Öteki ekranlar
+- [ ] 21.8 Geçiş: eski arayüz kalkar, testler ve kılavuzlar yenilenir
