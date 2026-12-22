@@ -1,14 +1,14 @@
 #metadata((
   title: "Reference",
-  summary: "Configuration keys, CLI commands, and 1.0 compatibility guarantees.",
+  summary: "For looking things up.",
   weight: 2,
   translation_key: "reference",
 ))<frontmatter>
 
-#import "@typeset/web:0.1.0": pages, page-link
+#import "@typeset/web:0.1.0": page-link, pages
 
-Technical reference for Typeset 1.0:
+No stories here, only names and what they do.
 
 #for p in pages(collection: "reference") [
-  - #page-link(p.path)[*#p.title*] — #p.summary
+  - #page-link(p.path)[*#p.title*]: #p.summary
 ]

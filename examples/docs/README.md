@@ -18,6 +18,7 @@ typeset dev --open --root examples/docs
 | English at `/`, Turkish at `/tr/` | `content/` and `content/tr/`, tied together by `translation_key` |
 | boxes for notes, tips and warnings | `#import "@typeset/theme:0.1.0": note, tip, warning` in the pages |
 | one list used by several pages | `data/commands.toml` |
+| a link to the other language at the top of each page | `templates/`, which changes two of the theme's templates |
 | a theme installed with `typeset theme add docs` | `themes/docs/` and `typeset.lock` |
 
 Build it with `typeset build --root examples/docs`. The result is in `examples/docs/dist/`.

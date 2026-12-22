@@ -1,6 +1,6 @@
 #metadata((
   title: "Başlarken",
-  summary: "Typeset kurulumu, ilk sitenin açılması, canlı geliştirme ve üretim derlemesi.",
+  summary: "Kur, bir site yap, bir şeyi değiştir, derle.",
   weight: 10,
   translation_key: "getting-started",
 ))<frontmatter>
@@ -8,61 +8,60 @@
 #import "@typeset/web:0.1.0": page-link
 #import "@typeset/theme:0.1.0": note, tip
 
-= Kurulum
+= Kur
 
-Linux (`x86_64` veya `ARM64`) için en son sürümü kurun:
+Typeset Linux'ta, `x86_64` ve `ARM64` üzerinde çalışır:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf \
   https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
-Yeni bir terminalde kurulumu doğrulayın:
+Yeni bir terminal aç ve kim olduğunu sor:
 
 ```sh
 typeset --version
 ```
 
-= İlk Sitenizi Oluşturun
-
-Hazır `docs` ya da `default` temasıyla yeni bir site açın:
+= Bir site yap
 
 ```sh
 typeset create sitem --lang tr --theme docs
 cd sitem
 ```
 
-Oluşan klasörde şunlar bulunur:
+`docs` şu an baktığın tema. Sade bir blog için `--theme`'i yazma.
 
-- `site.toml`: site ayarları, menüler, taksonomiler ve tema seçenekleri.
-- `content/`: Typst sayfaları (`.typ`), koleksiyonlar (`_collection.toml`) ve veriden üretilen sayfalar (`_from_data.toml`).
-- `themes/docs/` ve `typeset.lock`: kurulu tema ve doğrulanmış kilit dosyası.
-- `assets/`, `templates/`, `data/`, `i18n/` ve `static/`: isteğe bağlı özelleştirmeler ve varlıklar.
+#table(
+  columns: (auto, 1fr),
+  table.header([Gelen], [Ne için]),
+  [`site.toml`], [sitenin adı, dilleri, menüleri ve öteki ayarlar],
+  [`content/`], [sayfaların, her biri bir `.typ` dosyası],
+  [`themes/`], [tema],
+)
 
-= Canlı Geliştirme
-
-Yerel geliştirme sunucusunu başlatın:
+= Gör
 
 ```sh
 typeset dev --open
 ```
 
-Bir `.typ` dosyasını kaydettiğinizde site artımlı derlenir ve tarayıcı kendiliğinden yenilenir. CSS değişikliklerinde sayfa yenilenmeden stil güncellenir.
+Bunu açık bırak. `content/` içindeki bir dosyayı herhangi bir metin düzenleyicide aç, bir sözcüğü değiştir ve kaydet. Tarayıcı kendiliğinden yenilenir. Yanlış yaparsan sayfa dosyayı, satırı ve neyin yanlış olduğunu söyler.
 
-#tip(title: [Geliştirmede taslaklar])[
-  `typeset dev`, `development` profilini seçer; böylece `draft: true` ya da ileri tarihli sayfalar yerelde görünür ama `typeset build` çıktısına girmez.
+#tip(title: [Yazarken taslaklar])[
+  `draft: true` yazılmış ya da tarihi ileride olan bir sayfa burada görünür, biten sitede görünmez. Rahat rahat yaz.
 ]
 
-= Üretim Derlemesi
-
-Küçültülmüş, yayına hazır statik siteyi `dist/` klasörüne derleyin:
+= Derle
 
 ```sh
-typeset build --strict
+typeset build
 ```
 
+Biten site `dist/` klasöründedir. Sunucuya gereken yalnızca o klasördür.
+
 #note[
-  `--strict` seçeneği eksik görsel `alt` metni veya atlanan başlık düzeyi gibi uyarıları derleme hatasına çevirir; CI süreçleri için idealdir.
+  `--strict` ile uyarılar da hata sayılır: örneğin anlatılmamış bir görsel. Yayımlamadan önce iyi bir alışkanlık.
 ]
 
-Sayfalar, şemalar ve sorgular için #page-link("icerik.typ")[İçerik ve Veri] sayfasına geçin.
+Sırada: #page-link("icerik.typ")[Yazmak].

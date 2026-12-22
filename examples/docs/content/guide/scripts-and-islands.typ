@@ -1,52 +1,62 @@
 #metadata((
-  title: "Scripts & Islands",
-  summary: "Zero-config TypeScript bundling, typed page data, npm packages, and interactive islands.",
+  title: "Scripts",
+  summary: "Pages that move and answer, when you need them to.",
   weight: 40,
   translation_key: "scripts-and-islands",
 ))<frontmatter>
 
 #import "@typeset/theme:0.1.0": note
 
-= Bundled TypeScript
+A page without scripts is the fastest page there is, and Typeset adds none on its own to your text. When you do want one, write TypeScript. You do not need Node.js for that.
 
-Put browser code in `assets/` as `.ts` or `.tsx` files and attach it in templates (`{{ script('js/main.ts') }}`) or per-page in Typst:
+= A script for one page
+
+Put the file into `assets/js/` and name it in the page. Values can come along:
 
 ```typst
 #import "@typeset/web:0.1.0": data, script
 
-#data("chart", (labels: ("Q1", "Q2", "Q3"), values: (12, 19, 27)))
+#data("chart", (labels: ("Mon", "Tue", "Wed"), values: (12, 19, 27)))
 #script("js/chart.ts")
 ```
 
-Typeset bundles imports, splits shared chunks, typechecks with `tsc`, and strips dead code—with no Node.js required for pure TypeScript, Preact, React, or Web Components.
+```ts
+import { data } from "typeset";
 
-Install npm dependencies directly from the CLI:
-
-```sh
-typeset add preact
+const { labels, values } = data("chart");
 ```
 
-= Interactive Islands
+Packages from npm: `typeset add chart.js`. A typing mistake in your script is shown with its line, before anybody sees it.
 
-Mount an interactive widget anywhere in a Typst page with `island()`:
+= An interactive part
+
+A quiz, a calculator, a map: something in the middle of the text that people can use.
 
 ```typst
 #import "@typeset/web:0.1.0": island
 
 #island("islands/quiz.tsx", props: (level: 2), load: "visible")[
-  Interactive quiz loads when scrolled into view.
+  A question will appear here.
 ]
 ```
 
-Supported `load` triggers:
+What stands in the brackets is there from the beginning. The script takes over when it has loaded, and you decide when that is:
 
-- `"load"`: immediately when the page loads.
-- `"idle"`: once the browser is idle (capped by `timeout`).
-- `"visible"`: when scrolled within `margin` of the viewport.
-- `"interaction"`: on hover, focus, or click (first click is replayed).
-- `"media(...)"`: when a CSS media query matches.
-- `"manual"`: triggered explicitly via `hydrate(el)`.
+#table(
+  columns: (auto, 1fr),
+  table.header([`load`], [It loads]),
+  [`"load"`], [with the page],
+  [`"idle"`], [when the browser has nothing better to do],
+  [`"visible"`], [when it scrolls into view],
+  [`"interaction"`], [at the first touch, click or key],
+  [`"media(…)"`], [when a CSS condition holds, such as a wide screen],
+  [`"manual"`], [when your own script says so],
+)
+
+It can be plain TypeScript, or use Preact, React, Solid, Vue, Svelte or Web Components.
 
 #note[
-  `typeset check` and `typeset build` verify `props` passed from Typst against your island's TypeScript types, reporting mismatches directly on the `island()` call line.
+  Vue, Svelte and Solid need Node.js, Bun or Deno while building, because their compilers are written in JavaScript. The others do not.
 ]
+
+More: #link("https://github.com/hexionis/typeset/blob/main/docs/scripts.md")[scripts], #link("https://github.com/hexionis/typeset/blob/main/docs/islands.md")[interactive parts].

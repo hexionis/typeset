@@ -1,47 +1,60 @@
 #metadata((
-  title: "Şablonlar ve Temalar",
-  summary: "Şablon arama sırası, hazır temalar, tema ayarları, kalıtım ve kilit dosyası.",
+  title: "Görünüş",
+  summary: "Bir tema seç, renklerini ayarla, bir parçasını değiştir.",
   weight: 30,
   translation_key: "templates-and-themes",
 ))<frontmatter>
 
 #import "@typeset/theme:0.1.0": tip
 
-= Şablon Arama Sırası
+Bu sayfada yalnızca gerektiği kadar aşağı in. Çoğu site ikinci adımda durur.
 
-Şablonlar MiniJinja sözdizimini kullanır ve şu sırayla aranır:
+= Bir tema seç
 
-+ Sitenin `templates/` klasörü
-+ Etkin temanın `themes/<ad>/templates/` klasörü (`extends` varsa üst temalarla birlikte)
-+ Typeset'in gömülü şablonları
+İkisi hazır gelir, ağ istemez:
 
-Tema şablonunu kopyalamak yerine `@theme/` önekiyle genişletin; tema güncellemeleri değiştirmediginiz bloklara kendiliğinden yansır:
+- `default`: blog ya da kişisel site için,
+- `docs`: belgeler için, kenarında menüyle. Bu site onu kullanıyor.
+
+```sh
+typeset theme add docs
+```
+
+Git deposundaki temalar da aynı: ad yerine adresini ver.
+
+= Düğmelerini çevir
+
+Neyin ayarlanabileceğini tema söyler. `typeset theme info docs` listeler, `site.toml`'da ayarlarsın:
+
+```toml
+[theme]
+name = "docs"
+
+[theme.options]
+accent = "#0f6b63"
+toc = true
+```
+
+= Kendi CSS'ini ekle
+
+`assets/css/_site.css` dosyasına yaz. Hazır temalar onu en son yükler, bu yüzden orada yazdığın geçerli olur.
+
+= Bir parçayı değiştir
+
+Metninin çevresinde ne duracağına şablonlar karar verir. `templates/` klasöründeki bir dosyanın adı temadakiyle aynıysa seninki kullanılır. Hepsini kopyalaman gerekmez, üstüne kur:
 
 ```jinja
 {% extends "@theme/page.html" %}
 {% block main %}
-<p class="banner">Typeset 1.0 yayında!</p>
-{{ super() }}
+  <p class="banner">Taşındık!</p>
+  {{ super() }}
 {% endblock %}
 ```
 
-= Hazır Temalar
+Bu site de öteki dilin bağlantısını her sayfanın üstüne koymak için bunu yapıyor: `examples/docs/templates/` klasörüne bak.
 
-Typeset ağ gerektirmeden kurulabilen iki temayla gelir:
-
-- `default`: blog ve rehber siteleri için ortalanmış okuma düzeni, seriler, ilgili sayfalar ve etiketler.
-- `docs`: kenar menülü belge sitesi teması (bu sitede kullanılan), bölüm sıralaması, sağ içindekiler, arama, depo bağlantısı ve düzenleme bağlantısı.
-
-```sh
-typeset theme add docs
-typeset theme info docs
-typeset theme upgrade docs --dry-run
-```
-
-#tip(title: [Temanın Typst yardımcıları])[
-  Temalar `typst/lib.typ` içinde yeniden kullanılabilir Typst yardımcıları sunabilir; sayfalar bunları `#import "@typeset/theme:0.1.0": note, tip, warning` ile kullanır.
+#tip(title: [`themes/` klasörüne dokunma])[
+  Dosyaları onun dışında değiştirirsen temanın yeni sürümü, emeğin kaybolmadan kurulabilir. Ne getireceğini `typeset theme upgrade docs --dry-run` gösterir.
 ]
 
-= Tema Kilit Dosyası (`typeset.lock`)
-
-Kurulan her tema kaynağı, sürümü, git commit özeti ve BLAKE3 özetiyle `typeset.lock` dosyasına yazılır. Hem `themes/` hem de `typeset.lock` git'e eklenir; bir dosyayı değiştirmek için tema klasörünü değil `typeset theme eject` komutunu kullanın.
+Dahası: #link("https://github.com/hexionis/typeset/blob/main/docs/tr/themes.md")[temalar], #link("https://github.com/hexionis/typeset/blob/main/docs/tr/templates.md")[şablonlar ve stil], #link("https://github.com/hexionis/typeset/blob/main/docs/tr/theme-authoring.md")[tema yazmak].

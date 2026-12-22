@@ -1,6 +1,6 @@
 #metadata((
-  title: "Typeset Belgeleri",
-  summary: "Typst ile yazılmış sayfalardan hızlı, erişilebilir ve yayına hazır statik web siteleri.",
+  title: "Typeset",
+  summary: "Typst ile yaz, siten olsun.",
   translation_key: "home",
   toc: false,
 ))<frontmatter>
@@ -8,29 +8,30 @@
 #import "@typeset/web:0.1.0": page-link
 #import "@typeset/theme:0.1.0": tip
 
-Typeset, Typst (`.typ`) belgelerini tek bir ikili dosyayla hızlı, anlamlı ve erişilebilir statik web sitelerine dönüştürür; karmaşık paketleyici kurulumu gerekmez.
+Sen metin dosyaları yazarsın. Typeset onları herkesin okuyabildiği hızlı bir siteye çevirir: telefonda, ekran okuyucuyla ya da kâğıtta. Tek bir programdır; yaptığı şey de her sunucunun tutabileceği sade dosyalardır.
 
 ```sh
-typeset create sitem --lang tr --theme docs
+typeset create sitem --lang tr
 cd sitem
 typeset dev --open
-typeset build
 ```
 
-#tip(title: [Typeset ile üretildi])[
-  Bu belge sitesinin kendisi, Typeset'in hazır `docs` teması, iki dilli (İngilizce/Türkçe) içerik, tarayıcı içi Pagefind arama ve ortak `data/` veri dosyalarıyla Typeset tarafından derlenir.
+Üç satır, ve siten tarayıcıda açık. Bir cümleyi değiştir, kaydet, değiştiğini gör.
+
+= Buradan başla
+
++ #page-link("kilavuz/baslarken.typ")[Başlarken]: on dakikada sıfırdan siteye.
++ #page-link("kilavuz/icerik.typ")[Yazmak]: sayfalar, bloglar, listeler, formüller.
++ #page-link("kilavuz/sablonlar-ve-temalar.typ")[Görünüş]: bir tema seç, kendine uydur.
++ #page-link("kilavuz/betikler-ve-parcalar.typ")[Betikler]: hareket eden, yanıt veren şeyler.
++ #page-link("kilavuz/yayin.typ")[Yayına almak]: internete aç.
+
+= Bir şeye bak
+
+- #page-link("basvuru/yapilandirma.typ")[Ayarlar]
+- #page-link("basvuru/komutlar.typ")[Komutlar]
+- #page-link("basvuru/uyumluluk.typ")[Neler bozulmaz?]
+
+#tip(title: [Bir örneğe bakıyorsun])[
+  Bu site Typeset ve `docs` temasıyla, belgelerin nasıl görünebileceğini göstermek için yapıldı. En gerekli şeyleri anlatır. Kılavuzun tamamı #link("https://github.com/hexionis/typeset/blob/main/docs/tr/README.md")[GitHub'da].
 ]
-
-= Nereden Başlamalı
-
-- #page-link("kilavuz/baslarken.typ")[Başlarken]: kurulum, ilk site, canlı önizleme ve üretim derlemesi.
-- #page-link("kilavuz/icerik.typ")[İçerik ve Veri]: frontmatter, koleksiyonlar, şemalar, veri dosyaları, sorgular, menüler ve matematik.
-- #page-link("kilavuz/sablonlar-ve-temalar.typ")[Şablonlar ve Temalar]: MiniJinja şablonları, hazır `default` ve `docs` temaları, tema kalıtımı.
-- #page-link("kilavuz/betikler-ve-parcalar.typ")[Betikler ve Parçalar]: gömülü TypeScript, tür güvenli sayfa verisi ve etkileşimli parçalar.
-- #page-link("kilavuz/yayin.typ")[Yayına Almak]: Docker + Caddy, Coolify ve çevrimdışı derleme.
-
-= Başvuru
-
-- #page-link("basvuru/yapilandirma.typ")[Yapılandırma (`site.toml`)]: bütün ayar bölümleri, profiller, ortam değişkenleri ve derleme kancaları.
-- #page-link("basvuru/komutlar.typ")[Komutlar]: CLI alt komutları, seçenekler ve çıkış kodları.
-- #page-link("basvuru/uyumluluk.typ")[Uyumluluk Politikası]: dondurulmuş 1.0 açık yüzeyi ve SemVer güvencesi.

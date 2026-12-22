@@ -1,52 +1,62 @@
 #metadata((
-  title: "Betikler ve Parçalar",
-  summary: "Sıfır kurulumlu TypeScript paketleme, tür güvenli sayfa verisi, npm paketleri ve etkileşimli parçalar.",
+  title: "Betikler",
+  summary: "Gerektiğinde hareket eden ve yanıt veren sayfalar.",
   weight: 40,
   translation_key: "scripts-and-islands",
 ))<frontmatter>
 
 #import "@typeset/theme:0.1.0": note
 
-= Gömülü TypeScript
+En hızlı sayfa betiği olmayan sayfadır; Typeset de metnine kendiliğinden betik eklemez. Bir tane istediğinde TypeScript yaz. Bunun için Node.js gerekmez.
 
-Tarayıcı kodunu `assets/` altına `.ts` veya `.tsx` olarak yazın ve şablonda (`{{ script('js/main.ts') }}`) ya da sayfada ekleyin:
+= Tek sayfa için betik
+
+Dosyayı `assets/js/` klasörüne koy, sayfada adını ver. Yanında değer de gönderebilirsin:
 
 ```typst
 #import "@typeset/web:0.1.0": data, script
 
-#data("grafik", (etiketler: ("Ç1", "Ç2", "Ç3"), degerler: (12, 19, 27)))
+#data("grafik", (gunler: ("Pzt", "Sal", "Çar"), degerler: (12, 19, 27)))
 #script("js/grafik.ts")
 ```
 
-Typeset içe aktarmaları birleştirir, ortak parçaları ayırır, `tsc` ile türleri denetler ve kullanılmayan kodu atar; düz TypeScript, Preact, React ve Web Components için Node.js gerekmez.
+```ts
+import { data } from "typeset";
 
-npm paketlerini doğrudan komut satırından ekleyin:
-
-```sh
-typeset add preact
+const { gunler, degerler } = data("grafik");
 ```
 
-= Etkileşimli Parçalar
+npm paketleri: `typeset add chart.js`. Betiğindeki bir yazım hatası, kimse görmeden önce satırıyla gösterilir.
 
-`island()` ile sayfanın istediğiniz yerine etkileşimli bir bileşen yerleştirin:
+= Etkileşimli bir parça
+
+Bir sınav, bir hesap makinesi, bir harita: metnin ortasında, insanların kullanabildiği bir şey.
 
 ```typst
 #import "@typeset/web:0.1.0": island
 
-#island("islands/quiz.tsx", props: (level: 2), load: "visible")[
-  Etkileşimli sınav ekrana girince yüklenir.
+#island("islands/sinav.tsx", props: (duzey: 2), load: "visible")[
+  Burada bir soru çıkacak.
 ]
 ```
 
-Desteklenen `load` stratejileri:
+Köşeli parantezdeki baştan beri oradadır. Betik yüklenince yerini alır; ne zaman yükleneceğine sen karar verirsin:
 
-- `"load"`: sayfa hazır olur olmaz yüklenir.
-- `"idle"`: tarayıcı boş kalınca (`timeout` sınırıyla).
-- `"visible"`: ekrana `margin` mesafesine yaklaşınca.
-- `"interaction"`: fare üstüne gelince, odaklanınca veya tıklanınca (ilk tıklama korunur).
-- `"media(...)"`: CSS medya sorgusu tuttuğunda.
-- `"manual"`: betiğiniz `hydrate(el)` çağırdığında.
+#table(
+  columns: (auto, 1fr),
+  table.header([`load`], [Ne zaman yüklenir]),
+  [`"load"`], [sayfayla birlikte],
+  [`"idle"`], [tarayıcının başka işi kalmayınca],
+  [`"visible"`], [ekrana girince],
+  [`"interaction"`], [ilk dokunuşta, tıklamada ya da tuşta],
+  [`"media(…)"`], [bir CSS koşulu tutunca, örneğin geniş ekranda],
+  [`"manual"`], [kendi betiğin söyleyince],
+)
+
+Düz TypeScript olabilir ya da Preact, React, Solid, Vue, Svelte veya Web Components kullanabilir.
 
 #note[
-  `typeset check` ve `typeset build`, Typst'ten gelen `props` değerlerini parçanın TypeScript türlerine göre denetler ve uyuşmazlıkları doğrudan `island()` satırında gösterir.
+  Vue, Svelte ve Solid derlenirken Node.js, Bun ya da Deno ister, çünkü derleyicileri JavaScript ile yazılmıştır. Ötekiler istemez.
 ]
+
+Dahası: #link("https://github.com/hexionis/typeset/blob/main/docs/tr/scripts.md")[betikler], #link("https://github.com/hexionis/typeset/blob/main/docs/tr/islands.md")[etkileşimli parçalar].

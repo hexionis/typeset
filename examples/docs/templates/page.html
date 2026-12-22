@@ -1,0 +1,5 @@
+{#- The theme's page, with the link to the other language at the top. -#}
+{% extends "@theme/page.html" %}
+{% block main %}
+{% include "partials/language.html" %}{{ super() }}
+{% endblock %}

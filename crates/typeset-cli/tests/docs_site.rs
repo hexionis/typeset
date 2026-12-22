@@ -97,12 +97,13 @@ fn the_docs_site_builds_cleanly() {
     // repository link, callouts, and hreflang link to Turkish translation.
     let started = read(root, "guide/getting-started/index.html");
     for part in [
-        "<h1>Getting Started</h1>",
+        "<h1>Getting started</h1>",
         "https://github.com/hexionis/typeset",
         "https://github.com/hexionis/typeset/edit/main/examples/docs/content/guide/getting-started.typ",
         "hreflang=\"tr\"",
         "/tr/kilavuz/baslarken/",
         "Drafts in development",
+        "lang=\"tr\">Türkçe</a>",
     ] {
         assert!(
             started.contains(part),
@@ -120,11 +121,11 @@ fn the_docs_site_builds_cleanly() {
     // Shared data/commands.toml renders into both EN and TR command tables.
     let en_cmds = read(root, "reference/commands/index.html");
     assert!(en_cmds.contains("typeset doctor"));
-    assert!(en_cmds.contains("Audit configuration, theme lockfile"));
+    assert!(en_cmds.contains("the theme included"));
 
     let tr_cmds = read(root, "tr/basvuru/komutlar/index.html");
     assert!(tr_cmds.contains("typeset doctor"));
-    assert!(tr_cmds.contains("tema kilidini"));
+    assert!(tr_cmds.contains("Tema dahil"));
 
     // Every generated HTML page passes the HTML/accessibility validator.
     let mut html_files = Vec::new();

@@ -1,6 +1,6 @@
 #metadata((
-  title: "İçerik ve Veri",
-  summary: "Sayfalar, frontmatter, koleksiyonlar, şemalar, veri dosyaları, sorgular, menüler ve matematik.",
+  title: "Yazmak",
+  summary: "Sayfalar, bloglar, veri ve formüller.",
   weight: 20,
   translation_key: "content",
 ))<frontmatter>
@@ -8,61 +8,67 @@
 #import "@typeset/web:0.1.0": page-link
 #import "@typeset/theme:0.1.0": note
 
-= Sayfalar ve Frontmatter
+= Bir sayfa
 
-`content/` altındaki her `.typ` dosyası temiz bir adrese dönüşür (`content/tr/kilavuz/icerik.typ` → `/tr/kilavuz/icerik/`). Sayfa bilgileri tek bir `<frontmatter>` bloğunda tutulur:
+Bir dosya bir sayfadır, durduğu yer de adresidir: `content/hakkinda.typ`, `/hakkinda/` olur. Kendisi hakkında birkaç bilgiyle başlar. Gerisi senin metnin.
 
 ```typst
 #metadata((
-  title: "İlk Yazı",
+  title: "Gece liman",
   date: datetime(year: 2026, month: 12, day: 1),
-  summary: "Listeler ve arama motorları için kısa özet.",
-  tags: ("typst", "web"),
+  summary: "Lambaların suya yaptığı.",
+  tags: ("fotoğraf", "deniz"),
 ))<frontmatter>
+
+= Gün batmadan
+
+*Erken* gittim, _yine de_ geç kalmıştım.
 ```
 
-= Koleksiyonlar ve Şemalar
+`=` başlık, `*` kalın, `_` eğik, `-` liste yapar. Typst'in geri kalanı da çalışır.
 
-Bir klasöre `_collection.toml` koymak sayfaları sıralar, sayfalar ve istenirse Atom, RSS, JSON beslemeleri üretir. `[schema]` bölümüyle frontmatter alanları satır numaralı hatalarla denetlenir:
+= Bir blog
+
+İçinde `_collection.toml` olan klasör bir koleksiyondur. Liste sayfası kendiliğinden olur, istersen beslemeleri de:
 
 ```toml
-title = "Yazılar"
+title = "Günlük"
 sort_by = "date"
 feed = true
-
-[schema]
-strict = true
-title = { type = "string", required = true, max = 70 }
-date = { type = "date", required = true }
-seviye = { type = "enum", values = ["temel", "ileri"], default = "temel" }
 ```
 
-= Veri Dosyaları ve Veriden Sayfa Üretimi
+Her yazıda neyin bulunması gerektiğini de söyleyebilirsin. Unutulan bir tarih o zaman sitede bir sürpriz değil, satır numarası olan bir hatadır:
 
-Yapılandırılmış verileri (`.toml`, `.json`, `.yaml`, `.csv`) `data/` klasörüne koyun; Typst (`data-file("ekip")`), şablon (`data.ekip`) ve TypeScript (`import ekip from "typeset/data/ekip"`) aynı dosyayı okur.
+```toml
+[schema]
+title = { type = "string", required = true, max = 70 }
+date = { type = "date", required = true }
+```
 
-Her kayıt için kendiliğinden sayfa üretmek için bir içerik klasörüne `_from_data.toml` ile `_item.typ` eklemeniz yeterlidir.
+= Yazı listesi, nerede istersen
 
-= Sorgular ve Menüler
-
-Typst ve şablonlarda `pages(...)` ve `group-by(...)` ile sayfaları süzüp sıralayabilirsiniz:
+Sayfalar sitenin geri kalanını bilir. Ana sayfanda en yeni üç yazı:
 
 ```typst
 #import "@typeset/web:0.1.0": pages, page-link
 
-#for yazi in pages(collection: "yazilar", sort: "-date", limit: 5) [
+#for yazi in pages(collection: "gunluk", sort: "-date", limit: 3) [
   - #page-link(yazi.path)[#yazi.title]
 ]
 ```
 
-Sayfalar frontmatter'da `menu: "main"` veya `menu: (name: "main", weight: 10, parent: "/tr/kilavuz/")` yazarak kendilerini menüye ekleyebilir.
+= Çok sayfanın kullandığı tablolar
 
-= Matematik ve Dizgi
+Bilgileri TOML, JSON, YAML ya da CSV olarak `data/` klasörüne koy, gereken her yerde oku. Bu sitedeki #page-link("../basvuru/komutlar.typ")[komut] tablosu böyle yapıldı: iki dil için bir kez. Typeset her kayda bir sayfa bile yapabilir: örneğin ekipteki herkese bir tane.
 
-Typeset, Typst denklemlerini varsayılan olarak erişilebilir MathML biçiminde üretir (gerektiğinde otomatik SVG yedeğiyle). Satır içi $E = m c^2$ metin çizgisine oturur, blok denklemler ortalanır:
+= Formüller
+
+İki dolar işareti arasında, satırın içinde $E = m c^2$ ya da kendi satırında:
 
 $ integral_0^1 x^2 dif x = 1/3 $
 
+Gerçek metindirler (MathML): sesli okunabilir, her boyda net kalırlar.
+
 #note[
-  Denklem içermeyen sayfalar matematik fontunu hiç indirmez. İsterseniz #page-link("../basvuru/yapilandirma.typ")[Yapılandırma] altında `[build] math = "svg"` seçebilirsiniz.
+  Hepsi ayrıntısıyla: #link("https://github.com/hexionis/typeset/blob/main/docs/tr/content.md")[yazmak], #link("https://github.com/hexionis/typeset/blob/main/docs/tr/collections.md")[koleksiyonlar], #link("https://github.com/hexionis/typeset/blob/main/docs/tr/data.md")[veri] ve #link("https://github.com/hexionis/typeset/blob/main/docs/tr/web-package.md")[siteyi bilen sayfalar].
 ]

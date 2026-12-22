@@ -1,6 +1,6 @@
-# Typeset documentation site (dogfood example built with the built-in `docs` theme).
+# A documentation site in two languages, with the included `docs` theme.
 schema_version = 1
-title = "Typeset Docs"
+title = "Typeset"
 author = "Typeset"
 base_url = "https://typeset.example"
 default_lang = "en"
@@ -20,34 +20,34 @@ edit_url = "https://github.com/hexionis/typeset/edit/main/examples/docs"
 [menu]
 main = [
   { title = "Guide", url = "/guide/", children = [
-    { title = "Getting Started", url = "/guide/getting-started/" },
-    { title = "Content & Data", url = "/guide/content/" },
-    { title = "Templates & Themes", url = "/guide/templates-and-themes/" },
-    { title = "Scripts & Islands", url = "/guide/scripts-and-islands/" },
-    { title = "Deployment", url = "/guide/deployment/" },
+    { title = "Getting started", url = "/guide/getting-started/" },
+    { title = "Writing", url = "/guide/content/" },
+    { title = "Looks", url = "/guide/templates-and-themes/" },
+    { title = "Scripts", url = "/guide/scripts-and-islands/" },
+    { title = "Publishing", url = "/guide/deployment/" },
   ] },
   { title = "Reference", url = "/reference/", children = [
-    { title = "Configuration", url = "/reference/configuration/" },
+    { title = "Settings", url = "/reference/configuration/" },
     { title = "Commands", url = "/reference/commands/" },
-    { title = "Compatibility", url = "/reference/compatibility/" },
+    { title = "What will not break", url = "/reference/compatibility/" },
   ] },
   { title = "Türkçe", url = "/tr/" },
 ]
 
 [lang.tr]
-title = "Typeset Belgeleri"
+title = "Typeset"
 menu.main = [
   { title = "Kılavuz", url = "/tr/kilavuz/", children = [
     { title = "Başlarken", url = "/tr/kilavuz/baslarken/" },
-    { title = "İçerik ve Veri", url = "/tr/kilavuz/icerik/" },
-    { title = "Şablonlar ve Temalar", url = "/tr/kilavuz/sablonlar-ve-temalar/" },
-    { title = "Betikler ve Parçalar", url = "/tr/kilavuz/betikler-ve-parcalar/" },
-    { title = "Yayına Almak", url = "/tr/kilavuz/yayin/" },
+    { title = "Yazmak", url = "/tr/kilavuz/icerik/" },
+    { title = "Görünüş", url = "/tr/kilavuz/sablonlar-ve-temalar/" },
+    { title = "Betikler", url = "/tr/kilavuz/betikler-ve-parcalar/" },
+    { title = "Yayına almak", url = "/tr/kilavuz/yayin/" },
   ] },
   { title = "Başvuru", url = "/tr/basvuru/", children = [
-    { title = "Yapılandırma", url = "/tr/basvuru/yapilandirma/" },
+    { title = "Ayarlar", url = "/tr/basvuru/yapilandirma/" },
     { title = "Komutlar", url = "/tr/basvuru/komutlar/" },
-    { title = "Uyumluluk", url = "/tr/basvuru/uyumluluk/" },
+    { title = "Neler bozulmaz?", url = "/tr/basvuru/uyumluluk/" },
   ] },
   { title = "English", url = "/" },
 ]

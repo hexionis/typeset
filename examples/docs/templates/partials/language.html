@@ -1,0 +1,3 @@
+{#- The same page in the other language, by the language's name. -#}
+{% for other in page.translations %}<p class="translations" data-pagefind-ignore><a href="{{ other.url }}" hreflang="{{ other.lang }}" lang="{{ other.lang }}">{{ "Türkçe" if other.lang == "tr" else "English" }}</a></p>
+{% endfor %}

@@ -1,61 +1,61 @@
-# Shared CLI command summary rendered on both English and Turkish command reference pages.
+# The table of commands, used by the pages of both languages.
 
 [[items]]
-name = "typeset create <dir>"
-en = "Create a new starter site (optional --lang and --theme)"
-tr = "Yeni bir başlangıç sitesi oluşturur (isteğe bağlı --lang ve --theme)"
-
-[[items]]
-name = "typeset dev"
-en = "Start local dev server with live reload and error overlay"
-tr = "Canlı yenilemeli yerel geliştirme sunucusunu başlatır"
-
-[[items]]
-name = "typeset admin"
-en = "Open the admin panel: manage the site from the browser, with a live preview"
-tr = "Yönetim panelini açar: siteyi tarayıcıdan, canlı önizlemeyle yönetmek"
-
-[[items]]
-name = "typeset build"
-en = "Compile the production site into dist/"
-tr = "Siteyi yayına hazır hâlde dist/ klasörüne derler"
-
-[[items]]
-name = "typeset check"
-en = "Validate content, schemas, types, links, and accessibility without writing dist/"
-tr = "İçeriği, şemaları, türleri, bağlantıları ve erişilebilirliği dist/ yazmadan denetler"
-
-[[items]]
-name = "typeset preview"
-en = "Serve dist/ locally with production-like routing and 404 handling"
-tr = "dist/ çıktısını yayındaki yönlendirme ve 404 kurallarıyla yerelde sunar"
+name = "typeset create <folder>"
+en = "Makes a new site"
+tr = "Yeni bir site yapar"
 
 [[items]]
 name = "typeset new page <path>"
-en = "Scaffold a new Typst page (pre-filling required collection schema fields)"
-tr = "Yeni Typst sayfası oluşturur (koleksiyon şemasındaki zorunlu alanları doldurur)"
+en = "Adds a page, with the details its folder asks for"
+tr = "Klasörünün istediği bilgilerle bir sayfa ekler"
+
+[[items]]
+name = "typeset dev"
+en = "Shows the site while you work, and refreshes as you save"
+tr = "Çalışırken siteyi gösterir, kaydettikçe yeniler"
+
+[[items]]
+name = "typeset admin"
+en = "Opens the panel: write and publish in the browser"
+tr = "Paneli açar: tarayıcıda yaz ve yayımla"
+
+[[items]]
+name = "typeset check"
+en = "Looks for mistakes and broken links, writes nothing"
+tr = "Yanlışları ve kırık bağlantıları arar, bir şey yazmaz"
+
+[[items]]
+name = "typeset build"
+en = "Makes the finished site in dist/"
+tr = "Biten siteyi dist/ klasörüne yapar"
+
+[[items]]
+name = "typeset preview"
+en = "Shows the finished site as a server would"
+tr = "Biten siteyi bir sunucu gibi gösterir"
 
 [[items]]
 name = "typeset theme add <source>"
-en = "Install a built-in, git, directory, or archive theme and update typeset.lock"
-tr = "Hazır, git, klasör veya arşiv temasını kurar ve typeset.lock'u günceller"
+en = "Installs a theme"
+tr = "Tema kurar"
 
 [[items]]
 name = "typeset theme check"
-en = "Validate a theme's manifest, templates, i18n, HTML, and accessibility"
-tr = "Temanın tanımını, şablonlarını, çevirilerini, HTML'ini ve erişilebilirliğini denetler"
+en = "Checks a theme you are writing"
+tr = "Yazdığın temayı denetler"
 
 [[items]]
-name = "typeset add <pkg>"
-en = "Install an npm package for browser scripts without requiring Node.js"
-tr = "Tarayıcı betikleri için Node.js gerektirmeden npm paketi kurar"
+name = "typeset add <package>"
+en = "Installs an npm package, without Node.js"
+tr = "Node.js olmadan npm paketi kurar"
 
 [[items]]
 name = "typeset vendor"
-en = "Bundle Typst packages into vendor/packages/ for offline builds"
-tr = "Çevrimdışı derleme için Typst paketlerini vendor/packages/ altına saklar"
+en = "Takes Typst packages along, for builds without a network"
+tr = "Ağsız derleme için Typst paketlerini yanına alır"
 
 [[items]]
 name = "typeset doctor"
-en = "Audit configuration, theme lockfile, links, and environment health"
-tr = "Yapılandırmayı, tema kilidini, bağlantıları ve ortam sağlığını denetler"
+en = "Tells whether everything is in order, the theme included"
+tr = "Tema dahil her şeyin yolunda olup olmadığını söyler"

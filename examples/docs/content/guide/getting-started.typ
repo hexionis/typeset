@@ -1,6 +1,6 @@
 #metadata((
-  title: "Getting Started",
-  summary: "Install Typeset, create a site, preview edits live, and compile for production.",
+  title: "Getting started",
+  summary: "Install, make a site, change something, build.",
   weight: 10,
   translation_key: "getting-started",
 ))<frontmatter>
@@ -8,61 +8,60 @@
 #import "@typeset/web:0.1.0": page-link
 #import "@typeset/theme:0.1.0": note, tip
 
-= Installation
+= Install
 
-Install the latest release binary on Linux (`x86_64` or `ARM64`):
+Typeset runs on Linux, on `x86_64` and `ARM64`:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf \
   https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
-Verify the installation in a new terminal:
+Open a new terminal and ask it who it is:
 
 ```sh
 typeset --version
 ```
 
-= Create Your First Site
-
-Scaffold a starter site with the built-in `docs` or `default` theme:
+= Make a site
 
 ```sh
-typeset create mysite --theme docs
-cd mysite
+typeset create my-site --theme docs
+cd my-site
 ```
 
-The generated directory contains:
+`docs` is the theme you are looking at. Leave `--theme` out for a simple blog.
 
-- `site.toml`: site settings, menus, taxonomies, and theme options.
-- `content/`: Typst pages (`.typ`), collections (`_collection.toml`), and data-driven pages (`_from_data.toml`).
-- `themes/docs/` and `typeset.lock`: the installed theme and its verified checksum lockfile.
-- `assets/`, `templates/`, `data/`, `i18n/`, and `static/`: optional overrides and assets.
+#table(
+  columns: (auto, 1fr),
+  table.header([You get], [It is for]),
+  [`site.toml`], [the name of the site, its languages, menus and other settings],
+  [`content/`], [your pages, one `.typ` file each],
+  [`themes/`], [the theme],
+)
 
-= Live Development
-
-Start the local development server:
+= See it
 
 ```sh
 typeset dev --open
 ```
 
-Saving a `.typ` page rebuilds incrementally and reloads the browser automatically. Editing CSS hot-swaps styles without losing scroll position.
+Leave this running. Open a file in `content/` in any text editor, change a word and save. The browser follows by itself. If you make a mistake, the page tells you the file, the line and what is wrong.
 
 #tip(title: [Drafts in development])[
-  `typeset dev` activates the `development` profile, so pages marked `draft: true` or dated in the future are visible locally while staying excluded from `typeset build`.
+  A page with `draft: true`, or a date in the future, shows up here but not in the finished site. Write in peace.
 ]
 
-= Production Build
-
-Compile a minified, self-contained static site into `dist/`:
+= Build it
 
 ```sh
-typeset build --strict
+typeset build
 ```
 
+The finished site is in `dist/`. That folder is all a server needs.
+
 #note[
-  Passing `--strict` turns warnings—such as missing image `alt` text or skipped heading levels—into build errors, making it ideal for CI pipelines.
+  With `--strict`, warnings count as mistakes: a picture without a description, for example. A good habit before you publish.
 ]
 
-Continue to #page-link("content.typ")[Content & Data] to learn how pages, schemas, and queries work.
+Next: #page-link("content.typ")[Writing].
