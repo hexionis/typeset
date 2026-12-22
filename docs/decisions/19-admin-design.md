@@ -2,6 +2,8 @@
 
 Tarih: 12.12.2026, ikinci taslak 13.12.2026. Durum: **onaylandı** (ikinci taslak).
 
+Yeni panel (Faz 21) yayımlanınca bu tasarımın yerini [21-panel-design.md](21-panel-design.md) alır.
+
 Panel `/awwwards-web-designer` skill'iyle tasarlandı. Tıklanabilir taslak onay içindir, depoya girmez; onaydan sonra belirteçler ve bileşenler `crates/typeset-admin/ui/` altında yeniden yazılır.
 
 İkinci taslakta on ekranın hepsi çizildi (ilkinde Veri, Etiketler, Menüler ve Ayarlar yoktu) ve bütün düğmeler çalışıyor: yazılan kaydedilir, silinen geri gelir, yayımlanan örnek sitede görünür. Çizilmeyenler npm paketleri, kancalar, derleme raporu, tema güncellemesinin farkı ve sunucu kipinin giriş ekranıdır; bunlar aynı bileşenlerle kendi adımlarında (19.8, 19.9, 19.12) yapılır.

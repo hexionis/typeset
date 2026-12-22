@@ -18,7 +18,7 @@ Sahibin isteği (22.12.2026): panel sıfırdan tasarlanır, ağırlık düzenley
 ### 21.1 Tasarım onayı
 
 - [x] Sahibi taslağı dener ve onaylar (22.12.2026).
-- [ ] Onaylanan tasarım `docs/decisions/` altına yazılır, [19-admin-design.md](../decisions/19-admin-design.md)'nin yerini alır.
+- [x] Onaylanan tasarım [21-panel-design.md](../decisions/21-panel-design.md)'de; yeni panel yayımlanınca [19-admin-design.md](../decisions/19-admin-design.md)'nin yerini alır.
 
 ### 21.2 Typeset'in düşürdüğü biçimler
 
