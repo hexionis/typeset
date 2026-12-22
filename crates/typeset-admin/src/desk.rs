@@ -12,6 +12,7 @@ use typeset_site::form::FormField;
 use typeset_site::preview::{Preview, PreviewKind};
 use typeset_site::{Site, SiteOptions};
 use typeset_typst::Diagnostic;
+use typeset_typst::writing::{self, Block, Change, Edit, Refused};
 
 use crate::edits::date_in_typst;
 
@@ -40,6 +41,36 @@ pub(crate) struct Proof {
     frontmatter: Option<Map<String, Value>>,
     words: usize,
     minutes: usize,
+    /// Where the text can be written in on the page; none for a PDF.
+    blocks: Vec<Block>,
+}
+
+/// What something done on the page changes in its text.
+#[derive(Debug, Serialize)]
+pub(crate) struct Written {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    change: Option<Change>,
+    /// Why nothing changes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    refused: Option<Refused>,
+    /// The blocks of the text after it.
+    blocks: Vec<Block>,
+}
+
+/// `edit` in `text`, without looking at the page.
+pub(crate) fn write(text: &str, edit: &Edit) -> Written {
+    match writing::change(text, edit) {
+        Ok(change) => Written {
+            blocks: writing::blocks(&change.apply(text)),
+            change: Some(change),
+            refused: None,
+        },
+        Err(refused) => Written {
+            blocks: writing::blocks(text),
+            change: None,
+            refused: Some(refused),
+        },
+    }
 }
 
 impl Desk {
@@ -92,8 +123,13 @@ impl Desk {
         kind: PreviewKind,
         name: &str,
     ) -> Option<Proof> {
+        let blocks = match kind {
+            PreviewKind::Page => writing::blocks(&text),
+            PreviewKind::Pdf => Vec::new(),
+        };
         let made = self.with_site(|site| site.preview(Path::new(path), text, kind));
-        self.shown(made, kind, name)
+        let proof = self.shown(made, kind, name)?;
+        Some(Proof { blocks, ..proof })
     }
 
     /// The page at `path` as it is, with `settings` for `site.toml`.
@@ -143,6 +179,7 @@ impl Desk {
                     frontmatter: None,
                     words: 0,
                     minutes: 0,
+                    blocks: Vec::new(),
                 });
             }
         };
@@ -158,6 +195,7 @@ impl Desk {
             frontmatter: preview.frontmatter,
             words: preview.words,
             minutes: preview.minutes,
+            blocks: Vec::new(),
         })
     }
 

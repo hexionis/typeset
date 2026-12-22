@@ -938,6 +938,40 @@ fn copies_translations_and_the_trash() {
     assert_eq!(panel.api("POST", "trash/empty", &bad).status, 200);
 }
 
+/// What is done on the page itself comes back as a change of its text.
+#[test]
+fn writing_on_the_page_changes_its_text() {
+    let panel = Panel::start(&[("site.toml", TWO_LANGUAGES)]);
+    let write = |edit: Value| {
+        let body = json!({ "text": "= İ\n\nOne *two*", "edit": edit });
+        panel.api("POST", "write", &body)
+    };
+    let parts = json!([
+        { "runs": [{ "text": "One" }] },
+        { "runs": [{ "text": "two", "marks": { "strong": true } }] },
+    ]);
+    let done = write(json!({ "do": "replace", "first": 5, "last": 5, "parts": parts })).json();
+    assert_eq!(
+        done["change"],
+        json!({ "start": 5, "end": 14, "text": "One\n\n*two*", "fields": [5, 10], "offset": null })
+    );
+    let starts: Vec<_> = done["blocks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|it| &it["start"])
+        .collect();
+    assert_eq!(starts, [0, 5, 10]);
+
+    let done = write(json!({ "do": "back", "field": 99 })).json();
+    assert_eq!(
+        (&done["refused"], &done["change"]),
+        (&json!("stale"), &Value::Null)
+    );
+    assert_eq!(done["blocks"].as_array().unwrap().len(), 2);
+    assert_eq!(write(json!({ "do": "dance" })).status, 422);
+}
+
 /// What the editor shows of a text that is not saved.
 #[test]
 fn a_page_is_shown_before_it_is_saved() {
@@ -975,11 +1009,14 @@ fn a_page_is_shown_before_it_is_saved() {
     assert_eq!(seen["shown"], "/_typeset/draft/desk1", "{seen:#}");
     assert_eq!((&seen["errors"], &seen["words"]), (&json!([]), &json!(2)));
     assert_eq!(seen["frontmatter"]["title"], "A");
+    assert_eq!(seen["blocks"][1]["fields"][0]["runs"][0]["text"], "Not ");
     let page = visit("/_typeset/draft/desk1");
-    assert!(
-        page.contains("<p data-typeset-line=\"5\">Not <strong>yet</strong></p>"),
-        "{page}"
+    let at = saved.find("Saved").unwrap();
+    let paragraph = format!(
+        "<p data-typeset-line=\"5\" data-typeset-at=\"{at}\">Not <strong data-typeset-at=\"{}\">",
+        at + 4
     );
+    assert!(page.contains(&paragraph), "{page}");
     let (_, picture) = page.split_once("<img src=\"").unwrap();
     let picture = visit(picture.split('"').next().unwrap());
     assert!(picture.starts_with("HTTP/1.1 200"), "{picture}");
@@ -990,7 +1027,7 @@ fn a_page_is_shown_before_it_is_saved() {
     assert_eq!(seen["shown"], Value::Null);
     assert_eq!(seen["errors"][0]["location"]["line"], 5, "{seen:#}");
     assert_eq!(seen["frontmatter"]["title"], "A");
-    assert!(visit("/_typeset/draft/desk1").contains("<strong>yet</strong>"));
+    assert!(visit("/_typeset/draft/desk1").contains(">yet</strong>"));
 
     assert_eq!(proof(&text, true).json()["shown"], "/_typeset/draft/desk1");
     assert!(visit("/_typeset/draft/desk1").contains("application/pdf"));

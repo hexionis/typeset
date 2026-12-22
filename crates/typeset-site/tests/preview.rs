@@ -58,9 +58,10 @@ fn the_page_has_the_unsaved_text_and_nothing_is_written() {
     let html = page.html.unwrap();
     assert!(html.contains("<title>Changed"), "{html}");
     assert!(
-        html.contains("<p data-typeset-line=\"3\">New <strong>words</strong> here</p>"),
+        html.contains("<p data-typeset-line=\"3\" data-typeset-at=\""),
         "{html}"
     );
+    assert!(html.contains(">words</strong> here</p>"), "{html}");
     let saved = fs::read_to_string(dir.path().join(PAGE)).unwrap();
     assert_eq!(saved, text("Saved", 1, "Old words"));
 

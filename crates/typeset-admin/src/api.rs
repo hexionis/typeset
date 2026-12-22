@@ -94,6 +94,7 @@ use crate::{find, gate, git, login, packages, panel, publish, theme, thumbnail, 
 use typeset_site::output::DEFAULT_OUT_DIR;
 use typeset_site::preview::PreviewKind;
 use typeset_typst::Diagnostic;
+use typeset_typst::writing;
 
 /// The largest request: a text file as JSON, where a line break takes two
 /// bytes.
@@ -171,6 +172,7 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         .route("/undo", post(undo))
         .route("/check", post(check))
         .route("/proof", post(proof))
+        .route("/write", post(write))
         .route("/form/{*path}", get(form))
         .route("/field", post(field))
         .route("/snippet", post(snippet))
@@ -836,6 +838,20 @@ async fn proof(
     };
     let proof = blocking(move || panel.desk.proof(&it.path, it.text, kind, &it.name)).await?;
     proof.map_or_else(|| Err(no_page()), |proof| Ok(Json(proof).into_response()))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ToWrite {
+    text: String,
+    edit: writing::Edit,
+}
+
+/// What something done on the page changes in its text. Nothing is saved.
+async fn write(it: Result<Json<ToWrite>, JsonRejection>) -> Result<Response, ApiError> {
+    let Json(it) = it?;
+    let written = blocking(move || desk::write(&it.text, &it.edit)).await?;
+    Ok(Json(written).into_response())
 }
 
 fn check_draft(name: &str) -> Result<(), ApiError> {

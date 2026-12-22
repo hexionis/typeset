@@ -74,8 +74,20 @@ pub struct Change {
     pub offset: Option<usize>,
 }
 
+impl Change {
+    /// The text after it. A place that is not in `text` is its end.
+    #[must_use]
+    pub fn apply(&self, text: &str) -> String {
+        let places = Places::new(text);
+        let byte = |place| places.byte(place).unwrap_or(text.len());
+        let (start, end) = (byte(self.start), byte(self.end));
+        [&text[..start], &self.text, &text[end.max(start)..]].concat()
+    }
+}
+
 /// Why nothing changes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Refused {
     /// There is no such field or block: the text is another one by now.
     Stale,
