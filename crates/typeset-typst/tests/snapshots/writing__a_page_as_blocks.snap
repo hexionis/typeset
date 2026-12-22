@@ -1,0 +1,464 @@
+---
+source: crates/typeset-typst/tests/writing.rs
+expression: blocks
+---
+[
+  {
+    "kind": "rule",
+    "start": 0,
+    "end": 46,
+    "name": "metadata",
+    "fields": []
+  },
+  {
+    "kind": "rule",
+    "start": 47,
+    "end": 68,
+    "fields": []
+  },
+  {
+    "kind": "comment",
+    "start": 70,
+    "end": 90,
+    "fields": []
+  },
+  {
+    "kind": "heading",
+    "start": 92,
+    "end": 117,
+    "level": 1,
+    "fields": [
+      {
+        "start": 94,
+        "end": 109,
+        "runs": [
+          {
+            "text": "Head "
+          },
+          {
+            "text": "two",
+            "marks": {
+              "emph": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "text",
+    "start": 119,
+    "end": 239,
+    "fields": [
+      {
+        "start": 119,
+        "end": 239,
+        "runs": [
+          {
+            "text": "Plain words – with "
+          },
+          {
+            "text": "strong",
+            "marks": {
+              "strong": true
+            }
+          },
+          {
+            "text": ", "
+          },
+          {
+            "text": "emph",
+            "marks": {
+              "emph": true
+            }
+          },
+          {
+            "text": " and "
+          },
+          {
+            "text": "both",
+            "marks": {
+              "strong": true,
+              "emph": true
+            }
+          },
+          {
+            "text": ", on two lines… An \"İğüş\" quote, "
+          },
+          {
+            "text": "code",
+            "marks": {
+              "code": true
+            }
+          },
+          {
+            "text": ", "
+          },
+          {
+            "atom": "$x^2$",
+            "at": [
+              211,
+              216
+            ]
+          },
+          {
+            "text": " and "
+          },
+          {
+            "atom": "#footnote[a note]",
+            "at": [
+              221,
+              238
+            ]
+          },
+          {
+            "text": "."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "text",
+    "start": 241,
+    "end": 440,
+    "fields": [
+      {
+        "start": 241,
+        "end": 440,
+        "runs": [
+          {
+            "text": "A "
+          },
+          {
+            "text": "line",
+            "marks": {
+              "underline": true
+            }
+          },
+          {
+            "text": ", "
+          },
+          {
+            "text": "gone",
+            "marks": {
+              "strike": true
+            }
+          },
+          {
+            "text": ", "
+          },
+          {
+            "text": "seen",
+            "marks": {
+              "highlight": ""
+            }
+          },
+          {
+            "text": ", "
+          },
+          {
+            "text": "yellow",
+            "marks": {
+              "highlight": "#ffee00"
+            }
+          },
+          {
+            "text": ", "
+          },
+          {
+            "text": "red",
+            "marks": {
+              "color": "#ff0000"
+            }
+          },
+          {
+            "text": ", H"
+          },
+          {
+            "text": "2",
+            "marks": {
+              "sub": true
+            }
+          },
+          {
+            "text": "O, x"
+          },
+          {
+            "text": "2",
+            "marks": {
+              "super": true
+            }
+          },
+          {
+            "text": ", "
+          },
+          {
+            "text": "Small",
+            "marks": {
+              "smallcaps": true
+            }
+          },
+          {
+            "text": " and "
+          },
+          {
+            "text": "big",
+            "marks": {
+              "size": 1.25
+            }
+          },
+          {
+            "text": "."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "text",
+    "start": 442,
+    "end": 566,
+    "fields": [
+      {
+        "start": 442,
+        "end": 566,
+        "runs": [
+          {
+            "text": "See "
+          },
+          {
+            "text": "https://typst.app",
+            "marks": {
+              "link": "https://typst.app"
+            }
+          },
+          {
+            "text": ", "
+          },
+          {
+            "text": "Typst",
+            "marks": {
+              "link": "https://typst.app"
+            }
+          },
+          {
+            "text": ", "
+          },
+          {
+            "text": "above",
+            "marks": {
+              "link": "<first>"
+            }
+          },
+          {
+            "text": " and "
+          },
+          {
+            "atom": "@first",
+            "at": [
+              526,
+              532
+            ]
+          },
+          {
+            "text": "."
+          },
+          {
+            "atom": "\\",
+            "at": [
+              534,
+              535
+            ]
+          },
+          {
+            "text": "A new line, "
+          },
+          {
+            "atom": "#unknown(1)[kept]",
+            "at": [
+              548,
+              565
+            ]
+          },
+          {
+            "text": "."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "list",
+    "start": 568,
+    "end": 613,
+    "fields": [
+      {
+        "start": 570,
+        "end": 573,
+        "item": {
+          "start": 568,
+          "depth": 0,
+          "ordered": false
+        },
+        "runs": [
+          {
+            "text": "One"
+          }
+        ]
+      },
+      {
+        "start": 576,
+        "end": 579,
+        "item": {
+          "start": 574,
+          "depth": 0,
+          "ordered": false
+        },
+        "runs": [
+          {
+            "text": "Two"
+          }
+        ]
+      },
+      {
+        "start": 583,
+        "end": 595,
+        "runs": [
+          {
+            "text": "More of two."
+          }
+        ]
+      },
+      {
+        "start": 600,
+        "end": 605,
+        "item": {
+          "start": 598,
+          "depth": 1,
+          "ordered": true
+        },
+        "runs": [
+          {
+            "text": "Inner"
+          }
+        ]
+      },
+      {
+        "start": 608,
+        "end": 613,
+        "item": {
+          "start": 606,
+          "depth": 0,
+          "ordered": false
+        },
+        "runs": [
+          {
+            "text": "Three"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "terms",
+    "start": 615,
+    "end": 653,
+    "fields": [
+      {
+        "start": 617,
+        "end": 621,
+        "runs": [
+          {
+            "text": "Term"
+          }
+        ]
+      },
+      {
+        "start": 623,
+        "end": 637,
+        "runs": [
+          {
+            "text": "What it means."
+          }
+        ]
+      },
+      {
+        "start": 640,
+        "end": 645,
+        "runs": [
+          {
+            "text": "Other"
+          }
+        ]
+      },
+      {
+        "start": 647,
+        "end": 653,
+        "runs": [
+          {
+            "text": "Too",
+            "marks": {
+              "strong": true
+            }
+          },
+          {
+            "text": "."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "quote",
+    "start": 655,
+    "end": 697,
+    "name": "quote",
+    "fields": [
+      {
+        "start": 678,
+        "end": 684,
+        "runs": [
+          {
+            "text": "First."
+          }
+        ]
+      },
+      {
+        "start": 688,
+        "end": 695,
+        "runs": [
+          {
+            "text": "Second."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "code",
+    "start": 699,
+    "end": 723,
+    "fields": []
+  },
+  {
+    "kind": "math",
+    "start": 725,
+    "end": 739,
+    "fields": []
+  },
+  {
+    "kind": "typst",
+    "start": 741,
+    "end": 786,
+    "name": "figure",
+    "fields": []
+  },
+  {
+    "kind": "typst",
+    "start": 788,
+    "end": 816,
+    "name": "table",
+    "fields": []
+  }
+]

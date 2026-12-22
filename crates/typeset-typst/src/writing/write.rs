@@ -79,6 +79,17 @@ pub(super) fn write(runs: &[Run], is_strict: bool) -> String {
     writer.out
 }
 
+/// `before`, which ends with a space or is empty, with tidy `runs` after it.
+pub(super) fn write_after(before: &str, runs: &[Run]) -> String {
+    let mut writer = Writer {
+        out: before.to_owned(),
+        after_code: false,
+        is_strict: false,
+    };
+    writer.runs(runs, None, None, 0);
+    writer.out
+}
+
 struct Writer {
     out: String,
     /// The last thing written is code that what follows could go on.
@@ -289,14 +300,20 @@ impl Writer {
                 }
             }
             // A line that starts so is no paragraph.
-            let is_marker = self.out.is_empty()
+            let line = self
+                .out
+                .rsplit('\n')
+                .next()
+                .unwrap_or_default()
+                .trim_start();
+            let is_marker = line.is_empty()
                 && (matches!(c, '-' | '+' | '/') && next.is_none_or(|c| c == ' ')
                     || c == '=' && text[at..].trim_start_matches('=').starts_with([' ', '\0'])
                     || c == '=' && text[at..].chars().all(|c| c == '='));
             let is_number = c == '.'
                 && next.is_none_or(|c| c == ' ')
-                && !self.out.is_empty()
-                && self.out.bytes().all(|b| b.is_ascii_digit());
+                && !line.is_empty()
+                && line.bytes().all(|b| b.is_ascii_digit());
             let is_word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
             let is_sign = match c {
                 '\\' | '#' | '$' | '`' | '[' | ']' | '~' => true,

@@ -69,6 +69,41 @@ pub(super) fn blocks(text: &str) -> Vec<Block> {
     reader.blocks
 }
 
+/// The parts of a field's own text that can be kept or replaced each on its
+/// own, and what they say: words, the spaces between them, commands. `None`
+/// if it is no such text.
+pub(super) fn pieces(text: &str) -> Option<Vec<(Range<usize>, Vec<Run>)>> {
+    let root = parse(text);
+    let reader = Reader {
+        text,
+        blocks: Vec::new(),
+        words: Vec::new(),
+        is_apart: true,
+    };
+    let nodes = nodes(&LinkedNode::new(&root));
+    let mut pieces = Vec::new();
+    for unit in units(&nodes) {
+        let start = nodes[unit.first].range().start;
+        let end = nodes[unit.last].range().end;
+        if unit.kind != SyntaxKind::Text {
+            let mut runs = Vec::new();
+            reader.runs(&nodes[unit.first..=unit.last], &Marks::default(), &mut runs)?;
+            pieces.push((start..end, runs));
+            continue;
+        }
+        let mut at = start;
+        while let Some(first) = text[at..end].chars().next() {
+            let kind = is_space(first);
+            let size = text[at..end].find(|c| is_space(c) != kind);
+            let next = size.map_or(end, |size| at + size);
+            let run = Run::text(&text[at..next], &Marks::default());
+            pieces.push((at..next, vec![run]));
+            at = next;
+        }
+    }
+    Some(pieces)
+}
+
 struct Reader<'a> {
     text: &'a str,
     blocks: Vec<Block>,
@@ -297,7 +332,8 @@ impl<'a> Reader<'a> {
             _ => match unit.name.as_deref() {
                 Some("metadata") => Some(BlockKind::Rule),
                 Some("quote") if unit.is_block => Some(BlockKind::Quote),
-                Some("quote") => None,
+                Some("raw") if unit.is_block => Some(BlockKind::Typst),
+                Some("quote" | "raw") => None,
                 Some(name) if BLOCKS.contains(&name) => Some(BlockKind::Typst),
                 Some(name) if INLINE.contains(&name) => None,
                 _ if is_alone || (has_line && unit.is_call) => Some(BlockKind::Typst),
@@ -384,6 +420,10 @@ impl<'a> Reader<'a> {
                 | SyntaxKind::LineComment
                 | SyntaxKind::BlockComment => atom(),
                 _ if unit.is_code => {
+                    if let Some(run) = unit.call.as_ref().and_then(|it| raw(it, marks)) {
+                        runs.push(run);
+                        continue;
+                    }
                     if let Some((marks, body)) = unit.call.as_ref().and_then(|it| look(it, marks)) {
                         match body {
                             Some(body) => self.runs(&self::nodes(&body), &marks, runs)?,
@@ -458,7 +498,7 @@ fn units<'a>(nodes: &[LinkedNode<'a>]) -> Vec<Unit<'a>> {
                 .cast::<ast::Equation<'_>>()
                 .is_some_and(ast::Equation::block),
             SyntaxKind::Raw => what.cast::<ast::Raw<'_>>().is_some_and(ast::Raw::block),
-            SyntaxKind::FuncCall if name.as_deref() == Some("quote") => {
+            SyntaxKind::FuncCall if matches!(name.as_deref(), Some("quote" | "raw")) => {
                 let args = what.cast::<ast::FuncCall<'_>>().map(ast::FuncCall::args);
                 args.into_iter().flat_map(ast::Args::items).any(|arg| {
                     matches!(arg, ast::Arg::Named(named) if named.name().get() == "block"
@@ -525,6 +565,23 @@ fn code(node: &LinkedNode<'_>, marks: &Marks) -> Option<Run> {
     let text = line.get().as_str();
     let mut marks = marks.clone();
     (!text.is_empty() && !std::mem::replace(&mut marks.code, true)).then(|| Run::text(text, &marks))
+}
+
+/// `#raw("code")`, for letters that cannot be between backticks.
+fn raw(call: &LinkedNode<'_>, marks: &Marks) -> Option<Run> {
+    let call = call.cast::<ast::FuncCall<'_>>()?;
+    let ast::Expr::Ident(name) = call.callee() else {
+        return None;
+    };
+    let mut args = call.args().items();
+    let (Some(ast::Arg::Pos(ast::Expr::Str(text))), None) = (args.next(), args.next()) else {
+        return None;
+    };
+    let text = text.get();
+    let mut marks = marks.clone();
+    let is_line = !text.is_empty() && !text.contains(['\n', '\r']);
+    (name.as_str() == "raw" && is_line && !std::mem::replace(&mut marks.code, true))
+        .then(|| Run::text(text.as_str(), &marks))
 }
 
 /// The looks `call` gives to the letters in it, and those; none if it is a

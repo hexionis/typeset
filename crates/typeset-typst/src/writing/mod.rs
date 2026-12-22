@@ -17,7 +17,7 @@ mod write;
 
 use serde::Serialize;
 
-pub use change::{Change, Edit, Refused, change};
+pub use change::{Change, Edit, Part, PartKind, Refused, change};
 pub use runs::{Marks, Run};
 
 /// What a block is.

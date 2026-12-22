@@ -4,8 +4,8 @@ use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
 
-use super::runs::{Marks, Run, is_space, tidy};
-use super::write::{is_sound, with_links, write};
+use super::runs::{Marks, Run, tidy};
+use super::write::{is_sound, with_links, write, write_after};
 use super::{Block, BlockKind, Field, Places, read};
 
 /// Something done on the page. Fields and blocks are named by their start.
@@ -135,7 +135,9 @@ fn said(text: &str, blocks: &[Block]) -> Vec<Said> {
     let mut said = Vec::new();
     for block in blocks {
         if block.fields.is_empty() {
-            said.push(Said::Typst(text[block.start..block.end].to_owned()));
+            said.push(Said::Typst(
+                text[block.start..block.end].replace("\r\n", "\n"),
+            ));
         }
         said.extend(
             block
@@ -188,7 +190,10 @@ impl<'a> Page<'a> {
         let mut wanted = said(self.text, &self.blocks);
         wanted.splice(from..from + count, parts.iter().cloned());
         for way in [Way::Kept, Way::Plain, Way::Strict] {
-            let (range, text) = make(way);
+            let (range, mut text) = make(way);
+            if self.text.contains("\r\n") {
+                text = text.replace("\r\n", "\n").replace('\n', "\r\n");
+            }
             let mut change = Change {
                 start: range.start,
                 end: range.end,
@@ -224,6 +229,17 @@ impl<'a> Page<'a> {
         let field = &block.fields[at.1];
         let field_end = self.blocks[end.0].fields[end.1].end;
         let runs = ready(part)?;
+        let is_same =
+            runs.len() == field.runs.len() && runs.iter().zip(&field.runs).all(|(a, b)| a.says(b));
+        if is_same && rest.is_empty() && at == end {
+            return Ok(Change {
+                start: field.start,
+                end: field.start,
+                text: String::new(),
+                fields: vec![field.start],
+                offset: None,
+            });
+        }
         // A paragraph without a text is none.
         if runs.is_empty() && block.kind == BlockKind::Text {
             return match rest {
@@ -238,7 +254,9 @@ impl<'a> Page<'a> {
                     let rest: Vec<_> = rest.iter().map(first_part).collect();
                     let said = expected(&rest)?;
                     self.checked(from, to + 1 - from, &said, |way| {
-                        let text = self.parts(None, &rest, way).unwrap_or_default();
+                        let text = self
+                            .parts(None, &rest, &self.text[last..field_end], way)
+                            .unwrap_or_default();
                         (field.start..field_end, text)
                     })
                 }
@@ -255,10 +273,18 @@ impl<'a> Page<'a> {
             field_end..field_end
         };
         self.checked(from, to + 1 - from, &said, |way| {
-            let mut text = write(&runs, way == Way::Strict);
-            if way == Way::Kept {
-                text = kept(&self.text[field.start..field.end], &text);
+            let old = &self.text[field.start..field.end];
+            let old_end = if at == end {
+                old
+            } else {
+                &self.text[last..field_end]
+            };
+            let mut text = match way {
+                Way::Kept if rest.is_empty() => kept((old, old_end), &runs),
+                Way::Kept => kept((old, ""), &runs),
+                _ => None,
             }
+            .unwrap_or_else(|| write(&runs, way == Way::Strict));
             // The space that sets a marker apart.
             if !runs.is_empty() && self.text[..field.start].ends_with(['-', '+', '=', '.']) {
                 text.insert(0, ' ');
@@ -266,7 +292,7 @@ impl<'a> Page<'a> {
             text.push_str(&self.text[tail.clone()]);
             text.push_str(
                 &self
-                    .parts(Some((block, field)), rest, way)
+                    .parts(Some((block, field)), rest, old_end, way)
                     .unwrap_or_default(),
             );
             if !rest.is_empty() && has_tail {
@@ -298,7 +324,7 @@ impl<'a> Page<'a> {
         }
         let from = index.map_or(0, |index| self.count_before((index + 1, 0)));
         self.checked(from, 0, &said, |way| {
-            let text = self.parts(None, &parts, way).unwrap_or_default();
+            let text = self.parts(None, &parts, "", way).unwrap_or_default();
             match index {
                 Some(index) => {
                     let end = self.blocks[index].end;
@@ -335,7 +361,14 @@ impl<'a> Page<'a> {
 
     /// `parts` as blocks after each other; after a field, they start with the
     /// space that sets them apart from it.
-    fn parts(&self, after: Option<(&Block, &Field)>, parts: &[Part], way: Way) -> Option<String> {
+    /// The last of them ends as `old` does, if it says the same.
+    fn parts(
+        &self,
+        after: Option<(&Block, &Field)>,
+        parts: &[Part],
+        old: &str,
+        way: Way,
+    ) -> Option<String> {
         let mut text = String::new();
         let indent = after.map_or("", |(_, field)| {
             let place = field.item.map_or(field.start, |item| item.start);
@@ -344,7 +377,9 @@ impl<'a> Page<'a> {
         let mut was_item = after.is_some_and(|(_, field)| field.item.is_some());
         for (i, part) in parts.iter().enumerate() {
             let runs = ready(part).ok()?;
-            let words = write(&runs, way == Way::Strict);
+            let is_kept = way == Way::Kept && i + 1 == parts.len();
+            let words = is_kept.then(|| kept(("", old), &runs)).flatten();
+            let words = words.unwrap_or_else(|| write(&runs, way == Way::Strict));
             let (marker, is_item) = match part.kind {
                 PartKind::Next => match after.and_then(|(_, field)| field.item) {
                     Some(item) => (if item.ordered { "+ " } else { "- " }.to_owned(), true),
@@ -588,46 +623,107 @@ fn indent(text: &str, place: usize) -> &str {
     }
 }
 
-/// `new` with the bytes of `old` at both ends as far as they say the same:
-/// where lines were broken, and which of several signs were used.
-fn kept(old: &str, new: &str) -> String {
-    let (a, b) = common(old.char_indices(), new.char_indices(), |i, c| {
-        i + c.len_utf8()
-    });
-    let (old_rest, new_rest) = (&old[a..], &new[b..]);
-    let from_end = |s: &str| s.char_indices().rev().collect::<Vec<_>>().into_iter();
-    let ends = common(from_end(old_rest), from_end(new_rest), |i, _| i);
-    let c = if ends.0 == 0 { old_rest.len() } else { ends.0 };
-    let d = if ends.1 == 0 { new_rest.len() } else { ends.1 };
-    [&old[..a], &new_rest[..d], &old_rest[c..]].concat()
+/// `runs` with the bytes of `old`, the text they come from, as far as both
+/// ends of them say the same: where lines were broken, and which of several
+/// signs were used. `old` is what is before a change and what is after it.
+fn kept(old: (&str, &str), runs: &[Run]) -> Option<String> {
+    let new: Vec<Run> = runs.iter().flat_map(Run::letters).collect();
+    let before = Old::new(old.0)?;
+    let is_same = std::ptr::eq(old.0, old.1);
+    let after = if is_same {
+        before.clone()
+    } else {
+        Old::new(old.1)?
+    };
+    let (first, start) = before.common(0, new.iter(), false);
+    let least = if is_same { first } else { 0 };
+    let (last, end) = after.common(least, new[start..].iter().rev(), true);
+    let end = new.len() - end;
+    let prefix = &old.0[..before.place(first)];
+    let mut text = write_after(prefix, &tidy(&new[start..end]));
+    text.push_str(&old.1[after.place(last)..]);
+    Some(text)
 }
 
-/// How far two texts say the same, up to the last space both have there.
-fn common(
-    old: impl Iterator<Item = (usize, char)>,
-    new: impl Iterator<Item = (usize, char)>,
-    after: impl Fn(usize, char) -> usize,
-) -> (usize, usize) {
-    let (mut old, mut new) = (old.peekable(), new.peekable());
-    let mut last = (0, 0);
-    while let (Some(&(i, a)), Some(&(j, b))) = (old.peek(), new.peek()) {
-        if is_space(a) && is_space(b) {
-            let mut ends = (after(i, a), after(j, b));
-            while let Some((i, a)) = old.next_if(|(_, c)| is_space(*c)) {
-                ends.0 = after(i, a);
+/// The text of a field in pieces, with their letters.
+#[derive(Clone)]
+struct Old {
+    pieces: Vec<(Range<usize>, Vec<Run>)>,
+}
+
+impl Old {
+    fn new(text: &str) -> Option<Self> {
+        let mut pieces: Vec<(Range<usize>, Vec<Run>)> = Vec::new();
+        for (range, runs) in read::pieces(text)? {
+            let is_space = runs.iter().all(Run::is_space);
+            if is_space
+                && let Some((last, letters)) = pieces.last_mut()
+                && letters.iter().all(Run::is_space)
+            {
+                last.end = range.end;
+                continue;
             }
-            while let Some((j, b)) = new.next_if(|(_, c)| is_space(*c)) {
-                ends.1 = after(j, b);
-            }
-            last = ends;
-        } else if a == b {
-            old.next();
-            new.next();
-        } else {
-            break;
+            let letters = if is_space {
+                vec![Run::text(" ", &Marks::default())]
+            } else {
+                tidy(&runs).iter().flat_map(Run::letters).collect()
+            };
+            pieces.push((range, letters));
         }
+        // Space around a line break is none.
+        let is_break = |piece: Option<&(Range<usize>, Vec<Run>)>| {
+            piece.is_some_and(|(_, letters)| letters.iter().any(Run::is_break))
+        };
+        for i in 0..pieces.len() {
+            let is_beside = is_break(pieces.get(i + 1)) || i > 0 && is_break(pieces.get(i - 1));
+            if is_beside && pieces[i].1.iter().all(Run::is_space) {
+                pieces[i].1.clear();
+            }
+        }
+        Some(Self { pieces })
     }
-    last
+
+    /// Where the piece `i` starts.
+    fn place(&self, i: usize) -> usize {
+        let last = self.pieces.last().map_or(0, |(range, _)| range.end);
+        self.pieces.get(i).map_or(last, |(range, _)| range.start)
+    }
+
+    /// How far `new` says what the pieces from `least` on say, up to the last
+    /// space: the piece that comes next (backwards: the last one that goes
+    /// along), and how many letters went along.
+    fn common<'a>(
+        &self,
+        least: usize,
+        new: impl Iterator<Item = &'a Run>,
+        is_backwards: bool,
+    ) -> (usize, usize) {
+        let mut new = new.peekable();
+        let count = self.pieces.len();
+        let mut found = (if is_backwards { count } else { 0 }, 0);
+        let mut letters = 0;
+        for i in 0..count - least.min(count) {
+            let at = if is_backwards { count - 1 - i } else { i };
+            let next = if is_backwards { at } else { i + 1 };
+            let piece = &self.pieces[at].1;
+            let mut own: Vec<&Run> = piece.iter().collect();
+            if is_backwards {
+                own.reverse();
+            }
+            for letter in own {
+                let goes_on =
+                    new.next_if(|it| it.says(letter) || it.is_space() && letter.is_space());
+                if goes_on.is_none() {
+                    return found;
+                }
+                letters += 1;
+            }
+            if new.peek().is_none() || piece.iter().all(Run::is_space) {
+                found = (next, letters);
+            }
+        }
+        found
+    }
 }
 
 #[cfg(test)]

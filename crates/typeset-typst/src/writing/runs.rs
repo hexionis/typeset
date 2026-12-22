@@ -115,8 +115,17 @@ impl Run {
 
     /// Space that is no code: how much there is and how it looks makes no
     /// difference.
-    fn is_space(&self) -> bool {
+    pub(super) fn is_space(&self) -> bool {
         self.atom.is_none() && !self.marks.code && self.text.chars().all(is_space)
+    }
+
+    /// Its letters, each on its own; an atom is one.
+    pub(super) fn letters(&self) -> Vec<Self> {
+        if self.atom.is_some() {
+            return vec![self.clone()];
+        }
+        let letters = self.text.chars();
+        letters.map(|c| Self::text(c, &self.marks)).collect()
     }
 
     /// Whether both say the same, wherever they were read.
