@@ -18,6 +18,7 @@ designed or built in this repo; only a generic example site lives here.
 - Phases are split into small steps (`PLAN.md`); after each, report in one line what works and what is next.
 - The owner wants the tool comprehensive, advanced and stable — do not scope it down to a minimal MVP.
 - Ask before starting a new phase.
+- Do the step that was asked. Other work worth doing goes in a short list at the end of the report.
 
 ## Language rules
 
@@ -63,7 +64,10 @@ crates/typeset-cli     the `typeset` binary
 examples/showcase      generic example site exercising every feature
 ```
 
-## Quality gates (every step)
+## Quality gates
+
+While working, run the tests of what you changed, once: `cargo test -p <crate> [--test <file>]`.
+Before a step's last commit, run all of these once:
 
 ```sh
 cargo build
@@ -72,7 +76,10 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-- After changing `crates/typeset-admin/ui/`: `UPDATE_BUNDLE=1 cargo test -p typeset-admin --test bundle`.
+- After a failure, fix it and re-run what failed and what the fix touches, not everything.
+- No benchmarks, old/new comparisons or repeated runs of passing tests, unless the owner asks or the step is about speed.
+- Check as much as needed for: a test that fails only sometimes, a `typst-*` upgrade, anything about security
+  (the sandbox, the panel's login), and releases.
 - Every element mapping has an `insta` snapshot test: input `.typ` → expected HTML.
 - Make a small commit after each meaningful step.
 
