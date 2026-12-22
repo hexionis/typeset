@@ -18,13 +18,13 @@ Depo var ama boş; `romlab.dev` ana adresinin DNS kaydı yok (alt adlar Cloudfla
 
 ### 20.1 İçerik ve tasarım kararı
 
-- [ ] Sahibiyle kararlaştırılır: sitenin amacı, ilk bölümleri, dilleri, koyu/açık görünüm.
-- [ ] Tasarım planı yazılır ve onaylanır; ortak görsel dil (`design-system`) temel alınır.
+- [x] Sahibiyle kararlaştırılır: sitenin amacı, ilk bölümleri, dilleri, koyu/açık görünüm.
+- [x] Tasarım planı yazılır ve onaylanır. Ortak görsel dil (`design-system`) temel alınmadı: sahibi sıfırdan bir tasarım istedi ve onu seçti.
 
 ### 20.2 Depo ve tema
 
-- [ ] `typeset new` ile iskelet, sitenin kendi teması, Dockerfile (`ghcr.io/hexionis/typeset:1`), CI'da `typeset build --strict`.
-- [ ] Ana sayfa, liste, yazı ve 404 sayfaları; 390 px'te ve geniş ekranda, koyu ve açık görünümde bakılır.
+- [x] `typeset create` düzeninde iskelet, sitenin kendi teması, Dockerfile (`ghcr.io/hexionis/typeset:1`), CI'da `typeset build --strict`.
+- [x] Ana sayfa, liste, yazı ve 404 sayfaları; 390 px'te ve geniş ekranda, koyu ve açık görünümde bakılır.
 
 ### 20.3 İlk içerik
 
@@ -44,6 +44,8 @@ Depo var ama boş; `romlab.dev` ana adresinin DNS kaydı yok (alt adlar Cloudfla
 ### 20.6 Kullanım dönemi
 
 - [ ] Sahibi siteyi bir süre bilgisayardan ve telefondan panelle yönetir; takıldığı her yer bu dosyaya yazılır.
+  - 20.2'de: şablonda `pages(where={"alan": …})`, o alanı yazan hiçbir sayfa yokken (boş koleksiyon) derlemeyi durduruyor; alan şemada tanımlıysa boş liste dönmeli.
+  - 20.2'de: yana kayan kod kutusu klavyeyle kaydırılamıyor (axe: `scrollable-region-focusable`); her temanın kendi betiğiyle çözmesi gerekiyor.
 - [ ] Bulunan hatalar düzeltilir. Yeni özellik istekleri burada yapılmaz, sonraki fazlar için sıralanır.
 
 ### 20.7 Sürüm

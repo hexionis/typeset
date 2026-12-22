@@ -299,8 +299,8 @@ Sahibin kararları (12.12.2026): panel hem bilgisayarda hem sunucuda çalışır
 
 Sahibin kararı (22.12.2026): ilk gerçek site romlab.dev. Site kendi deposunda yapılır; bu depoya yalnızca yolda bulunan eksikler ve hatalar girer. Ayrıntı: [docs/tasks/phase-20.md](docs/tasks/phase-20.md).
 
-- [ ] 20.1 İçerik ve tasarım kararı (sahibiyle)
-- [ ] 20.2 Depo, tema ve temel sayfalar
+- [x] 20.1 İçerik ve tasarım kararı (sahibiyle)
+- [x] 20.2 Depo, tema ve temel sayfalar
 - [ ] 20.3 İlk içerik, panelden yazılarak
 - [ ] 20.4 Yayın: Coolify, ana adresin DNS kaydı, ölçümler
 - [ ] 20.5 Panel sunucuda: gerçek Coolify, GitHub, HTTPS ve telefonla; silinip yeniden kurulma denemesi
