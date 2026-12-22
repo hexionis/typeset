@@ -28,7 +28,7 @@ Depo var ama boş; `romlab.dev` ana adresinin DNS kaydı yok (alt adlar Cloudfla
 
 ### 20.3 İlk içerik
 
-- [ ] Menüler, ana sayfa ve her bölümden en az bir gerçek sayfa. Yazılar panelden yazılır: panelin ilk gerçek denemesi budur.
+- [x] Menüler, ana sayfa ve her bölümden en az bir gerçek sayfa. Yazılar panelden yazılır: panelin ilk gerçek denemesi budur.
 
 ### 20.4 Yayın
 
