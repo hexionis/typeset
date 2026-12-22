@@ -30,6 +30,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
         <a class="site" href="/">
           {title ?? "Typeset"}
         </a>
+        <PublishLink />
         {site && (
           <a class="open" href={site} target="_blank" rel="noopener">
             {t("Siteyi aç", "Open the site")} <span aria-hidden="true">↗</span>
@@ -82,6 +83,25 @@ export function Shell({ children }: { children: ComponentChildren }) {
       <Dialogs />
       <Toast />
     </div>
+  );
+}
+
+function PublishLink() {
+  const facts = useFacts();
+  const git = useStore((state) => state.git);
+  const isRunning = useStore((state) => state.publication?.running);
+  if (!git) return null;
+  const count = facts?.waiting.length ?? 0;
+  return (
+    <a class={`btn small ${count ? "first" : ""}`} href="/publish">
+      {isRunning ? t("Yayımlanıyor", "Publishing") : t("Yayımla", "Publish")}
+      {count > 0 && !isRunning && (
+        <span class="count-of">
+          {digits(count)}
+          <span class="sr">{t(" değişiklik", count === 1 ? " change" : " changes")}</span>
+        </span>
+      )}
+    </a>
   );
 }
 

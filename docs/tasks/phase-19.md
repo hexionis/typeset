@@ -191,21 +191,32 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 ### 19.9 Derleme, denetim ve yayımlama
 
-- [ ] Derleme:
+- [x] Derleme:
   - "Derle" düğmesi; ilerleme, sonuç raporu (sayfa sayısı, süre, boyutlar, en ağır sayfalar).
   - "Önizle" (`typeset preview` gibi, yeni sekmede).
-- [ ] Denetim: `typeset check` ve `typeset doctor` sonuçları; her bulgu tıklanınca dosya ve satır açılır.
-- [ ] Git (sistemdeki `git`):
+- [x] Denetim: `typeset check` ve `typeset doctor` sonuçları; her bulgu tıklanınca dosya ve satır açılır.
+- [x] Git (sistemdeki `git`):
   - Değişen dosyalar ve satır satır fark.
   - Dosya seçerek commit (iletiyi panel önerir, sahibi düzenler).
   - Gönder, çek; dal adı.
   - Sayfa geçmişi (o dosyanın commit'leri) ve eski sürüme geri dönme.
-- [ ] Yayımla akışı:
+- [x] Yayımla akışı:
   1. Denetim yapılır; hata varsa durur.
   2. Commit atılır.
   3. Gönderilir.
-  4. İsteğe bağlı olarak dağıtım tetiklenir: `site.toml` `[admin] deploy_hook = "<adres>"` (ör. Coolify'ın dağıtım webhook'u). Adres panelde gizli tutulur, git'e yazılmaz (`.typeset/admin/secrets.toml` ya da ortam değişkeni).
-- [ ] Tehlikeli işlemler (silme, eski sürüme dönme) onay ister ve geri alınabilir olur. Zorla gönderme (force push) hiç yapılmaz.
+  4. İsteğe bağlı olarak dağıtım tetiklenir (ör. Coolify'ın dağıtım webhook'u). Adres panelde gizli tutulur, git'e yazılmaz: `.typeset/admin/secrets.toml` ya da `TYPESET_DEPLOY_HOOK`. `site.toml`'a konmaz, çünkü o dosya git'tedir.
+- [x] Tehlikeli işlemler (silme, eski sürüme dönme) onay ister ve geri alınabilir olur. Zorla gönderme (force push) hiç yapılmaz.
+
+**Yapılan:** `/publish` (yayımlama), `/publish/build` (derleme ve denetim), `/publish/history/<yol>` (bir dosyanın geçmişi). Sunucu tarafı `publish.rs`, `git.rs`; `typeset doctor`'ın denetimleri `typeset-site`'a taşındı (`doctor.rs`), panel ile komut aynısını kullanır.
+
+- Denetim, çalışma klasörünü değil **seçilenleri** derler: geçici bir git dizini (`GIT_INDEX_FILE`) `.typeset/admin/publish/`'e yazılır ve site orada kurulur. Seçilmeyen bir dosyaya muhtaç yayım böylece durur. Hata commit'ten önce çıkarsa hiçbir şey değişmez.
+- Commit yalnızca seçilenleri alır; sahibinin git'te hazırladığı başka dosyalar yerinde kalır. Taslaklar ve hatalı sayfalar kendiliğinden seçilmez.
+- Önce depoya bakılır. Orada bu bilgisayarda olmayan commit varsa yayımlanmaz, "Oradakileri al" önerilir. Birleştirme çakışırsa geri alınır, dosyalar olduğu gibi kalır.
+- Eski yayıma dönmek yeni bir commit'tir; bilgisayardaki dosyalara dokunmaz. Sonraki değişiklikler yeniden bekleyenlere düşer ama kendiliğinden seçilmez.
+- Bir dosyayı eski hâline ya da yayındaki hâline döndürmek öteki düzenlemeler gibi geri alınır.
+- Yayım sunucuda çalışır; sekme kapansa da sürer, durumu `published` olayıyla gelir.
+- Dağıtım adresi arayüze hiç gönderilmez, yalnızca alan adı görünür. Dosya 0600 izinlidir ve klasörün kendi `.gitignore`'u vardır.
+- `ssh` anahtarının parolası ya da depo parolası sorulamaz: bunları `ssh-agent` ya da git'in kendi parola yöneticisi vermelidir. 19.12'de sunucu için ele alınmalı.
 
 ### 19.10 Gezinme ve verimlilik
 
@@ -220,7 +231,7 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 - [ ] `docs/admin.md` (yeni): açmak, ekranlar, düzenleyici, medya, yayımlama, güvenlik (neden yerel, anahtar), kısayollar.
 - [ ] `docs/commands.md`: `typeset admin`.
-- [ ] `docs/reference/surface.md`: `typeset admin` ve `[admin]` ayarları. Panel API'si **iç** kabul edilir; kararlı değildir.
+- [ ] `docs/reference/surface.md`: `typeset admin` ve `TYPESET_DEPLOY_HOOK`. Panel API'si **iç** kabul edilir; kararlı değildir.
 - [ ] README'ye kısa tanıtım ve ekran görüntüsü.
 - [ ] `typeset admin` `--help`'te görünür olur (o zamana kadar gizlidir; `tests/surface.rs` anlık görüntüsü).
 

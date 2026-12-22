@@ -7,6 +7,7 @@ import {
   type Builds,
   type Edit,
   type Git,
+  type Publication,
   type Overview,
   type Preferences,
   check,
@@ -38,6 +39,8 @@ export interface State {
   /** The panel's program: does not answer, or was started again since. */
   lost?: "offline" | "restarted";
   checking: boolean;
+  /** How the last publication goes, or went. */
+  publication?: Publication;
   lang: Lang;
   /** None: as the system is. */
   theme?: "light" | "dark";
@@ -195,6 +198,10 @@ export function explain(error: unknown): string {
         "Yazının bilgileri başka bir yerden geliyor; panel onları değiştiremez.",
         "The page's details come from elsewhere; the panel cannot change them.",
       );
+    case "git":
+      return t(`Git yapamadı. Dediği: ${error.message}`, `Git could not. It says: ${error.message}`);
+    case "preview":
+      return t("Önce siteyi derleyin.", "Build the site first.");
     case "install":
       return t(`Yapılamadı. ${error.message}`, `It did not work. ${error.message}`);
     case "settings":
@@ -292,7 +299,7 @@ export async function inspect(): Promise<boolean> {
 /** The answers come in any order: only the last question counts. */
 let asked = 0;
 
-async function refresh() {
+export async function refresh() {
   const question = ++asked;
   const [seen, repository] = await Promise.all([overview(), readGit()]);
   if (question === asked) set({ seen, ...repository });
@@ -317,6 +324,10 @@ export function follow() {
       else if (state.seen === undefined) set({ seen: null });
     },
     changed() {},
+    published(publication) {
+      set({ publication });
+      if (!publication.running) readGit().then(set).catch(quietly);
+    },
     connected(connected, gone) {
       set({ lost: connected ? undefined : gone ? "restarted" : "offline" });
       if (connected && !state.site) {

@@ -36,6 +36,7 @@ mod packages;
 mod pages;
 mod panel;
 mod preferences;
+mod publish;
 mod settings;
 mod terms;
 mod theme;

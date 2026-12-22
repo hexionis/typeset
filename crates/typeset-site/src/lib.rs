@@ -15,6 +15,7 @@ mod data;
 pub mod data_files;
 pub mod data_form;
 pub mod discover;
+pub mod doctor;
 pub mod external;
 pub mod feeds;
 pub mod form;

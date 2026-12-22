@@ -1,22 +1,26 @@
 //! What the panel knows: the site's files and how its last builds went.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use tokio::sync::broadcast;
 use typeset_server::{BuildThread, DevServer, Event, HookWindow};
+use typeset_site::build::Build;
 use typeset_site::data_form::DataProblem;
 use typeset_site::discover::CONTENT_DIR;
+use typeset_site::output::{DEFAULT_OUT_DIR, Output, OutputFile};
 use typeset_site::site::slash_path;
 use typeset_site::{Config, Site, SiteOptions, settings_form};
+use typeset_typst::Diagnostic;
 
 use crate::access::Access;
 use crate::desk::Desk;
 use crate::files::SiteFiles;
 use crate::overview::{Finding, HookRun, Overview};
 use crate::preferences::Kept;
+use crate::publish::{Press, Publication};
 use crate::trash::Trash;
 
 pub(crate) struct Panel {
@@ -30,7 +34,7 @@ pub(crate) struct Panel {
     /// Where the site is served.
     pub(crate) site_url: String,
     /// How the site is built to be published, for checking it.
-    published: SiteOptions,
+    pub(crate) published: SiteOptions,
     pub(crate) build_thread: BuildThread,
     build: RwLock<Arc<BuildStatus>>,
     /// The files whose change is being built.
@@ -38,6 +42,9 @@ pub(crate) struct Panel {
     seen: RwLock<Seen>,
     /// Held while themes or packages are installed.
     installing: Mutex<()>,
+    pub(crate) press: Press,
+    /// Where the built site is shown, once that was asked.
+    pub(crate) shown: tokio::sync::Mutex<Option<Shown>>,
     pub(crate) news: broadcast::Sender<News>,
 }
 
@@ -49,6 +56,14 @@ pub(crate) enum News {
     /// These files changed, by whoever it was: the panel itself, another
     /// editor, git.
     Changed(Arc<[String]>),
+    /// The site is being published, or was.
+    Published(Arc<Publication>),
+}
+
+/// The server of the built site.
+pub(crate) struct Shown {
+    pub(crate) url: String,
+    pub(crate) task: tokio::task::JoinHandle<()>,
 }
 
 /// How the last builds went.
@@ -100,6 +115,81 @@ pub(crate) struct Seen {
     /// None before the first build ends.
     pub(crate) overview: Option<Arc<Overview>>,
     pub(crate) checked: Option<Checked>,
+    pub(crate) written: Option<Written>,
+}
+
+/// The site as it was last written to its output folder.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct Written {
+    at: u64,
+    ms: u64,
+    pages: usize,
+    files: usize,
+    bytes: u64,
+    /// The pages that load the most, and the largest files.
+    pages_by_size: Vec<Weight>,
+    largest: Vec<(String, u64)>,
+}
+
+/// What a page is made of, in bytes.
+#[derive(Debug, Clone, Serialize)]
+struct Weight {
+    url: String,
+    html: usize,
+    /// Its scripts, compressed.
+    scripts: usize,
+}
+
+/// How many pages and files a report names.
+const HEAVIEST: usize = 8;
+
+impl Written {
+    pub(crate) fn at(&self) -> u64 {
+        self.at
+    }
+
+    fn new(site: &Site, build: &Build, output: &Output) -> Self {
+        let bytes = |file: &OutputFile| match file {
+            OutputFile::Page { html, .. } => html.len() as u64,
+            OutputFile::Data(data) => data.len() as u64,
+            OutputFile::Copy(path) => std::fs::metadata(path).map_or(0, |it| it.len()),
+        };
+        let mut largest: Vec<(String, u64)> = output
+            .files
+            .iter()
+            .map(|(path, file)| (path.clone(), bytes(file)))
+            .collect();
+        let total = largest.iter().map(|it| it.1).sum();
+        largest.sort_by_key(|it| std::cmp::Reverse(it.1));
+        largest.truncate(HEAVIEST);
+        let scripts = site.script_weights(build);
+        let mut pages: Vec<Weight> = output
+            .files
+            .values()
+            .filter_map(|file| match file {
+                OutputFile::Page { url, html } => Some(Weight {
+                    url: url.clone(),
+                    html: html.len(),
+                    scripts: scripts
+                        .iter()
+                        .find(|it| it.url == *url)
+                        .map_or(0, |it| it.total),
+                }),
+                _ => None,
+            })
+            .collect();
+        pages.sort_by_key(|it| std::cmp::Reverse(it.html + it.scripts));
+        pages.truncate(HEAVIEST);
+        Self {
+            at: now(),
+            ms: 0,
+            pages: build.index.pages.len(),
+            files: output.files.len(),
+            bytes: total,
+            pages_by_size: pages,
+            largest,
+        }
+    }
 }
 
 /// A check of the site as it is published: without drafts, with the
@@ -135,6 +225,8 @@ impl Panel {
             changed: Mutex::default(),
             seen: RwLock::default(),
             installing: Mutex::default(),
+            press: Press::default(),
+            shown: tokio::sync::Mutex::default(),
             news: broadcast::channel(64).0,
         }
     }
@@ -277,21 +369,33 @@ impl Panel {
         let _ = self.news.send(News::Build(build));
     }
 
-    /// Builds the site as it is published, without writing it, and keeps
-    /// what only that finds. On the build thread; returns when the hooks ran.
-    pub(crate) fn check(&self) -> Vec<HookWindow> {
+    /// Builds the site as it is published and keeps what only that finds;
+    /// writes it to its output folder if it `writes` and there are no errors.
+    /// On the build thread; returns when the hooks ran.
+    pub(crate) fn check(&self, writes: bool) -> Vec<HookWindow> {
         let started = Instant::now();
         let found = typeset_typst::catch_panic("while checking the site", || {
             let site = Site::load(&self.root, &self.published)
                 .map_err(|err| err.diagnostics(&self.root))?;
             let mut build = site.build();
             let windows = std::mem::take(&mut build.hook_windows);
-            Ok((Overview::new(&site, &build), windows))
+            let mut written = None;
+            if let (true, true, Some(output)) = (writes, build.succeeded(), &build.output) {
+                match output.write(&site, Path::new(DEFAULT_OUT_DIR)) {
+                    Ok(()) => written = Some(Written::new(&site, &build, output)),
+                    Err(message) => build.errors.push(Diagnostic::error(message)),
+                }
+            }
+            Ok((Overview::new(&site, &build), windows, written))
         })
         .unwrap_or_else(|crash| Err(vec![*crash]));
-        let (overview, windows) =
-            found.unwrap_or_else(|errors| (Overview::broken(None, &errors), Vec::new()));
+        let (overview, windows, written) =
+            found.unwrap_or_else(|errors| (Overview::broken(None, &errors), Vec::new(), None));
         let mut seen = self.seen.write().unwrap_or_else(PoisonError::into_inner);
+        if let Some(written) = written {
+            let ms = millis(started.elapsed());
+            seen.written = Some(Written { ms, ..written });
+        }
         let known = seen.overview.clone().unwrap_or_default();
         seen.checked = Some(Checked {
             at: now(),
@@ -308,7 +412,7 @@ impl Panel {
     }
 }
 
-fn millis(time: Duration) -> u64 {
+pub(crate) fn millis(time: Duration) -> u64 {
     time.as_millis().try_into().unwrap_or(u64::MAX)
 }
 

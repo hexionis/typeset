@@ -31,6 +31,16 @@
 //! | `POST theme/add`, `theme/remove`, `theme/upgrade`, `theme/eject` | what `typeset theme` does |
 //! | `GET packages` | the npm packages ([`crate::packages`]); `GET packages/latest`: their latest versions |
 //! | `POST packages` | adds or removes some: the packages |
+//! | `GET publish` | how the last publication went ([`crate::publish`]) |
+//! | `POST publish` | starts one: `files`, `note`; or `back_to` a commit |
+//! | `POST pull` | takes in what others published |
+//! | `POST difference` | how a file differs from what is published, or from a commit |
+//! | `GET history/<path>` | the commits that changed a file; `GET release/<id>`: the files of one |
+//! | `POST version` | writes a file as it was: `files`, for undoing it |
+//! | `GET server`, `PUT server` | what is told of a new version; its address is never given |
+//! | `POST build` | writes the site to its output folder; `GET report`: what was written |
+//! | `POST preview` | serves that folder: `url` |
+//! | `GET doctor` | what `typeset doctor` says |
 //! | `GET trash` | the deleted pages ([`crate::trash`]) |
 //! | `POST trash` | deletes the pages `paths`: `deleted` |
 //! | `POST trash/picture` | deletes the picture `path`: `deleted` |
@@ -62,7 +72,7 @@ use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
 
 use crate::access::Refusal;
-use crate::changes::{self, Edited};
+use crate::changes::{self, Changes, Edited};
 use crate::data::{self, DataError, NewData};
 use crate::desk;
 use crate::edits::{self, Edit, EditError};
@@ -75,7 +85,8 @@ use crate::panel::{Checked, News, Panel, Seen};
 use crate::preferences::Preferences;
 use crate::settings::{self, NewSettings};
 use crate::terms::NewTerm;
-use crate::{git, packages, panel, theme, thumbnail, ui};
+use crate::{git, packages, panel, publish, theme, thumbnail, ui};
+use typeset_site::output::DEFAULT_OUT_DIR;
 use typeset_site::preview::PreviewKind;
 use typeset_typst::Diagnostic;
 
@@ -135,6 +146,17 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         .route("/theme/eject", post(eject_file))
         .route("/packages", get(list_packages).post(change_packages))
         .route("/packages/latest", get(latest_packages))
+        .route("/publish", get(publication).post(start_publishing))
+        .route("/pull", post(pull))
+        .route("/difference", post(difference))
+        .route("/history/{*path}", get(history))
+        .route("/release/{id}", get(release))
+        .route("/version", post(version))
+        .route("/server", get(open_server).put(keep_server))
+        .route("/build", post(build))
+        .route("/report", get(report))
+        .route("/preview", post(preview))
+        .route("/doctor", get(examine))
         .route("/trash", get(list_trash).post(delete_pages))
         .route("/trash/picture", post(delete_picture))
         .route("/trash/restore", post(restore_pages))
@@ -241,6 +263,7 @@ async fn events(
         let (name, data) = match news {
             News::Build(build) => ("build", serde_json::to_string(&*build)),
             News::Changed(paths) => ("changed", serde_json::to_string(&*paths)),
+            News::Published(it) => ("published", serde_json::to_string(&*it)),
         };
         Ok(SseEvent::default()
             .event(name)
@@ -258,7 +281,9 @@ struct Found<'a> {
 }
 
 async fn overview(State(panel): State<Arc<Panel>>) -> Response {
-    let Seen { overview, checked } = panel.seen();
+    let Seen {
+        overview, checked, ..
+    } = panel.seen();
     Json(overview.as_deref().map(|overview| Found {
         overview,
         checked: checked.as_ref(),
@@ -851,18 +876,206 @@ async fn pictures(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError>
 }
 
 async fn check(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    make(panel, false).await?;
+    Ok(Json(serde_json::json!({})).into_response())
+}
+
+/// Builds the site as it is published, and writes it if it `writes`.
+async fn make(panel: Arc<Panel>, writes: bool) -> Result<(), ApiError> {
     let (done, ended) = tokio::sync::oneshot::channel();
-    let checking = panel.clone();
+    let making = panel.clone();
     panel.build_thread.run(move || {
-        let windows = checking.check();
+        let windows = making.check(writes);
         let _ = done.send(());
         windows
     });
     ended.await.map_err(|_| {
-        let message = "the site could not be checked";
+        let message = "the site could not be built";
         ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "failed", message)
-    })?;
-    Ok(Json(serde_json::json!({})).into_response())
+    })
+}
+
+async fn build(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    let before = panel.seen().written.map(|it| it.at());
+    make(panel.clone(), true).await?;
+    let written = panel.seen().written;
+    // None if it has errors: nothing was written.
+    let written = written.filter(|it| Some(it.at()) != before);
+    Ok(Json(written).into_response())
+}
+
+async fn report(State(panel): State<Arc<Panel>>) -> Response {
+    Json(panel.seen().written).into_response()
+}
+
+/// Serves the output folder as the published site is served, on this
+/// computer. The one before ends: the redirects may be others.
+async fn preview(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    let failed =
+        |message: String| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "preview", message);
+    let app = typeset_server::preview_app(&panel.root.join(DEFAULT_OUT_DIR)).map_err(failed)?;
+    let mut shown = panel.shown.lock().await;
+    let mut port = 0;
+    if let Some(before) = shown.take() {
+        before.task.abort();
+        let _ = before.task.await;
+        // An open tab goes on at the same address.
+        port = before
+            .url
+            .rsplit(':')
+            .next()
+            .and_then(|it| it.trim_end_matches('/').parse().ok())
+            .unwrap_or(0);
+    }
+    let here = std::net::Ipv4Addr::LOCALHOST;
+    let listener = match tokio::net::TcpListener::bind((here, port)).await {
+        Ok(listener) => Ok(listener),
+        Err(_) => tokio::net::TcpListener::bind((here, 0)).await,
+    };
+    let listener = listener.map_err(|err| failed(err.to_string()))?;
+    let address = listener
+        .local_addr()
+        .map_err(|err| failed(err.to_string()))?;
+    let url = format!("http://{address}/");
+    let task = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    *shown = Some(panel::Shown {
+        url: url.clone(),
+        task,
+    });
+    Ok(Json(serde_json::json!({ "url": url })).into_response())
+}
+
+async fn examine(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    let found = blocking(move || {
+        let mut options = panel.published.clone();
+        options.offline = true;
+        typeset_site::doctor::examine(&panel.root, &options, std::path::Path::new(DEFAULT_OUT_DIR))
+    })
+    .await?;
+    Ok(Json(found).into_response())
+}
+
+/// What `f` says of the repository, off the server's threads.
+async fn with_git<T: Serialize + Send + 'static>(
+    f: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<Response, ApiError> {
+    let done = blocking(f)
+        .await?
+        .map_err(|message| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "git", message))?;
+    Ok(Json(done).into_response())
+}
+
+async fn publication(State(panel): State<Arc<Panel>>) -> Response {
+    Json(panel.press.now()).into_response()
+}
+
+async fn start_publishing(
+    State(panel): State<Arc<Panel>>,
+    order: Result<Json<publish::Order>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(order) = order?;
+    with_git(move || publish::start(&panel, order)).await
+}
+
+async fn pull(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    with_git(move || git::pull(&panel.root)).await
+}
+
+/// A file, and a commit it is compared to or taken from.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OfFile {
+    path: String,
+    /// Where it was then.
+    from: Option<String>,
+    /// None: as it is published.
+    of: Option<String>,
+}
+
+impl OfFile {
+    fn checked(it: Result<Json<Self>, JsonRejection>) -> Result<Self, ApiError> {
+        let Json(it) = it?;
+        for path in [Some(&it.path), it.from.as_ref()].into_iter().flatten() {
+            is_inside(path)?;
+        }
+        if it.of.as_ref().is_some_and(|id| !git::is_id(id)) {
+            return Err(no_commit());
+        }
+        Ok(it)
+    }
+}
+
+/// Git tells of files the panel does not open; all are in the site.
+fn is_inside(path: &str) -> Result<(), ApiError> {
+    let mut parts = std::path::Path::new(path).components();
+    if !path.is_empty() && parts.all(|part| matches!(part, std::path::Component::Normal(_))) {
+        return Ok(());
+    }
+    let message = "the path is not inside the site";
+    Err(ApiError::new(StatusCode::BAD_REQUEST, "path", message))
+}
+
+fn no_commit() -> ApiError {
+    ApiError::new(StatusCode::BAD_REQUEST, "git", "no such commit")
+}
+
+async fn difference(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<OfFile>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let it = OfFile::checked(it)?;
+    with_git(move || git::difference(&panel.root, &it.path, it.from.as_deref(), it.of.as_deref()))
+        .await
+}
+
+async fn history(
+    State(panel): State<Arc<Panel>>,
+    Path(path): Path<String>,
+) -> Result<Response, ApiError> {
+    is_inside(&path)?;
+    with_git(move || git::history(&panel.root, &path)).await
+}
+
+async fn release(
+    State(panel): State<Arc<Panel>>,
+    Path(id): Path<String>,
+) -> Result<Response, ApiError> {
+    if !git::is_id(&id) {
+        return Err(no_commit());
+    }
+    with_git(move || git::files_of(&panel.root, &id)).await
+}
+
+async fn version(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<OfFile>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let it = OfFile::checked(it)?;
+    let path = SitePath::new(&it.path)?;
+    let files = blocking(move || {
+        let from = it.from.as_deref().unwrap_or(&it.path);
+        let text = git::text_of(&panel.root, from, it.of.as_deref())
+            .map_err(|message| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "git", message))?;
+        let mut changes = Changes::new(&panel.files);
+        changes.set(&path, Some(text))?;
+        Ok::<_, ApiError>(changes.make()?)
+    })
+    .await??;
+    Ok(Json(serde_json::json!({ "files": files })).into_response())
+}
+
+async fn open_server(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    with_git(move || publish::server(&panel.root)).await
+}
+
+async fn keep_server(
+    State(panel): State<Arc<Panel>>,
+    server: Result<Json<Option<publish::Server>>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(server) = server?;
+    with_git(move || publish::keep_server(&panel.root, server)).await
 }
 
 async fn prefer(

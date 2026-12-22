@@ -59,7 +59,7 @@ mod drafts;
 mod preview;
 
 pub use drafts::{Drafts, Shown};
-pub use preview::{PreviewOptions, preview};
+pub use preview::{PreviewOptions, preview, preview_app};
 
 /// The path of the live reload events.
 const EVENTS_PATH: &str = "/__typeset/events";

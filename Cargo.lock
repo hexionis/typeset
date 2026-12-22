@@ -6589,6 +6589,7 @@ dependencies = [
  "typeset-server",
  "typeset-site",
  "typeset-typst",
+ "ureq",
  "url",
 ]
 

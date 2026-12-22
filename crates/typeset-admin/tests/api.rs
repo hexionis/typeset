@@ -1541,3 +1541,258 @@ fn packages_are_listed() {
     let add = panel.api("POST", "packages", &json!({ "add": ["c"] }));
     assert_eq!(add.error(), (422, "install".into()));
 }
+
+/// `git <args>` in `dir`, with nobody's settings.
+fn git(dir: &Path, args: &[&str]) -> String {
+    let output = std::process::Command::new("git")
+        .args(args)
+        .current_dir(dir)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "git {args:?}: {said}");
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}
+
+/// Puts the site into a repository that is published to a folder beside it.
+fn published(panel: &Panel) -> tempfile::TempDir {
+    let there = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = panel.root();
+    git(there.path(), &["init", "-q", "--bare", "-b", "main"]);
+    fs::write(root.join(".gitignore"), "/.typeset/\n/dist/\n").unwrap();
+    git(root, &["init", "-q", "-b", "main"]);
+    git(root, &["config", "user.name", "Test"]);
+    git(root, &["config", "user.email", "test@example.com"]);
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-qm", "First"]);
+    let url = there.path().to_str().unwrap();
+    git(root, &["remote", "add", "origin", url]);
+    git(root, &["push", "-q", "-u", "origin", "main"]);
+    there
+}
+
+impl Panel {
+    /// Publishes, and gives how it went once it ended.
+    fn publish(&self, order: &Value) -> Value {
+        let begun = self.api("POST", "publish", order);
+        assert_eq!(begun.status, 200, "{}", begun.body);
+        for _ in 0..600 {
+            let now = self.api("GET", "publish", &Value::Null).json();
+            if now["running"] == false {
+                return now;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        panic!("it is still being published");
+    }
+}
+
+#[test]
+fn only_what_is_chosen_is_published_and_only_if_it_builds() {
+    let panel = Panel::start(&[
+        ("content/index.typ", "Home"),
+        ("content/a.typ", "One two three"),
+        ("content/b.typ", "B"),
+    ]);
+    let there = published(&panel);
+    let write = |path: &str, text: &str| fs::write(panel.root().join(path), text).unwrap();
+    write("content/a.typ", "One TWO three");
+    write("content/b.typ", "#nothing-there");
+    write("content/c.typ", "= New");
+    // Something of the owner's that waits in git's index stays there.
+    write("notes.txt", "x");
+    git(panel.root(), &["add", "notes.txt"]);
+
+    let body = json!({ "path": "content/a.typ", "from": null, "of": null });
+    let found = panel.api("POST", "difference", &body).json();
+    let line = json!([[" ", "One "], ["-", "two"], ["+", "TWO"], [" ", " three"]]);
+    assert_eq!(found["hunks"][0][0]["pieces"], line);
+
+    // A page with an error stops it, and nothing has changed.
+    let head = git(panel.root(), &["rev-parse", "HEAD"]);
+    let order = json!({ "files": ["content/a.typ", "content/b.typ"], "note": "All" });
+    let ended = panel.publish(&order);
+    assert_eq!(ended["failed"]["code"], "errors", "{ended:#}");
+    let file = &ended["failed"]["errors"][0]["location"]["file"];
+    assert_eq!(file, "content/b.typ", "{ended:#}");
+    assert_eq!(git(panel.root(), &["rev-parse", "HEAD"]), head);
+
+    let order = json!({ "files": ["content/a.typ", "content/c.typ"], "note": "A and c" });
+    let ended = panel.publish(&order);
+    assert_eq!(ended["failed"], Value::Null, "{ended:#}");
+    assert_eq!(ended["sent"], "origin/main");
+    assert_eq!(ended["pages"], 4);
+    let log = git(
+        there.path(),
+        &["log", "-1", "--format=%s", "--name-only", "main"],
+    );
+    assert_eq!(log, "A and c\n\ncontent/a.typ\ncontent/c.typ");
+    let status = git(panel.root(), &["status", "--porcelain"]);
+    assert_eq!(status, "M content/b.typ\nA  notes.txt");
+    let none = json!({ "files": ["content/a.typ"], "note": "x" });
+    assert_eq!(panel.api("POST", "publish", &none).error().0, 422);
+
+    // The page as it was, which is a change to be undone or published.
+    let history = panel
+        .api("GET", "history/content/a.typ", &Value::Null)
+        .json();
+    assert_eq!(history[0]["note"], "A and c");
+    let body = json!({ "path": "content/a.typ", "from": null, "of": history[1]["id"] });
+    let made = panel.api("POST", "version", &body).json();
+    assert_eq!(panel.read("content/a.typ"), "One two three");
+    assert_eq!(panel.api("POST", "undo", &made).status, 200);
+    assert_eq!(panel.read("content/a.typ"), "One TWO three");
+
+    // The site as it was; the files of this computer stay.
+    let ended = panel.publish(&json!({ "back_to": head, "note": "Back" }));
+    assert_eq!(ended["failed"], Value::Null, "{ended:#}");
+    assert_eq!(
+        git(there.path(), &["show", "main:content/a.typ"]),
+        "One two three"
+    );
+    assert_eq!(panel.read("content/a.typ"), "One TWO three");
+    assert_eq!(panel.read("content/c.typ"), "= New");
+    let files = git(there.path(), &["ls-tree", "-r", "--name-only", "main"]);
+    assert!(
+        !files.contains("content/c.typ") && !files.contains(".typeset"),
+        "{files}"
+    );
+}
+
+#[test]
+fn what_others_published_comes_first() {
+    let panel = Panel::start(&[("content/index.typ", "Home"), ("content/a.typ", "A")]);
+    let there = published(&panel);
+    let other = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    git(
+        other.path(),
+        &["clone", "-q", there.path().to_str().unwrap(), "."],
+    );
+    git(other.path(), &["config", "user.name", "Other"]);
+    git(other.path(), &["config", "user.email", "other@example.com"]);
+    fs::write(other.path().join("content/theirs.typ"), "T").unwrap();
+    git(other.path(), &["add", "-A"]);
+    git(other.path(), &["commit", "-qm", "Theirs"]);
+    git(other.path(), &["push", "-q"]);
+
+    fs::write(panel.root().join("content/a.typ"), "Mine").unwrap();
+    let order = json!({ "files": ["content/a.typ"], "note": "Mine" });
+    assert_eq!(panel.publish(&order)["failed"]["code"], "behind");
+    assert_eq!(panel.api("POST", "pull", &json!({})).status, 200);
+    assert_eq!(panel.read("content/theirs.typ"), "T");
+    assert_eq!(panel.read("content/a.typ"), "Mine");
+    assert_eq!(panel.publish(&order)["failed"], Value::Null);
+
+    // The same line on both sides: nothing changes here.
+    fs::write(other.path().join("content/index.typ"), "Theirs").unwrap();
+    git(other.path(), &["pull", "-q"]);
+    git(other.path(), &["commit", "-qam", "Theirs too"]);
+    git(other.path(), &["push", "-q"]);
+    fs::write(panel.root().join("content/index.typ"), "Mine too").unwrap();
+    assert_eq!(
+        panel.api("POST", "pull", &json!({})).error(),
+        (422, "git".into())
+    );
+    assert_eq!(panel.read("content/index.typ"), "Mine too");
+}
+
+#[test]
+fn the_server_is_told_and_its_address_is_kept_secret() {
+    let panel = Panel::start(&[("content/index.typ", "Home")]);
+    let _there = published(&panel);
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/deploy?uuid=hidden", server.local_addr().unwrap());
+    let told = std::thread::spawn(move || {
+        // The first time it is out of order.
+        let (mut stream, _) = server.accept().unwrap();
+        let _ = stream.read(&mut [0; 2048]).unwrap();
+        stream
+            .write_all(b"HTTP/1.1 503 Busy\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            .unwrap();
+        let (mut stream, _) = server.accept().unwrap();
+        let mut request = vec![0; 2048];
+        let length = stream.read(&mut request).unwrap();
+        stream
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            .unwrap();
+        String::from_utf8_lossy(&request[..length]).into_owned()
+    });
+    let bad = json!({ "url": "file:///etc/passwd", "token": null });
+    assert_eq!(panel.api("PUT", "server", &bad).status, 422);
+    let kept = panel.api("PUT", "server", &json!({ "url": url, "token": "t0ken" }));
+    assert_eq!(
+        kept.json(),
+        json!({ "host": "127.0.0.1", "has_token": true, "fixed": false })
+    );
+    let shown = panel.api("GET", "server", &Value::Null).body;
+    assert!(
+        !shown.contains("hidden") && !shown.contains("t0ken"),
+        "{shown}"
+    );
+    fs::write(panel.root().join("content/index.typ"), "Home 2").unwrap();
+    let ended = panel.publish(&json!({ "files": ["content/index.typ"], "note": "Two" }));
+    assert_eq!(ended["failed"]["code"], "told", "{ended:#}");
+    let ended = panel.publish(&json!({ "files": [] }));
+    assert_eq!(ended["told"], true, "{ended:#}");
+    let request = told.join().unwrap();
+    assert!(
+        request.starts_with("POST /deploy?uuid=hidden "),
+        "{request}"
+    );
+    assert!(
+        request
+            .to_lowercase()
+            .contains("authorization: bearer t0ken"),
+        "{request}"
+    );
+    assert!(git(panel.root(), &["status", "--porcelain", "--ignored"]).contains(".typeset/"));
+}
+
+#[test]
+fn the_site_is_written_and_shown_as_it_is_published() {
+    let panel = Panel::start(&[
+        ("content/index.typ", "Home"),
+        (
+            "content/d.typ",
+            "#metadata((title: \"D\", draft: true))<frontmatter>\nDraft",
+        ),
+    ]);
+    assert_eq!(panel.api("GET", "report", &Value::Null).json(), Value::Null);
+    assert_eq!(panel.api("POST", "preview", &json!({})).status, 422);
+    let report = panel.api("POST", "build", &json!({})).json();
+    assert_eq!(report["pages"], 1, "{report:#}");
+    assert_eq!(
+        report["pages_by_size"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|it| it["url"] == "/")
+            .count(),
+        1
+    );
+    let url = panel.api("POST", "preview", &json!({})).json()["url"].clone();
+    let again = panel.api("POST", "preview", &json!({})).json()["url"].clone();
+    assert_eq!(url, again);
+    let host = url
+        .as_str()
+        .unwrap()
+        .trim_start_matches("http://")
+        .trim_end_matches('/');
+    let mut stream = TcpStream::connect(host).unwrap();
+    write!(
+        stream,
+        "GET / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"
+    )
+    .unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).unwrap();
+    assert!(answer.contains("Home"), "{answer}");
+    let found = panel.api("GET", "doctor", &Value::Null).json();
+    assert_eq!(found[0]["topic"], "site");
+
+    // With an error nothing is written; the check says what it is.
+    fs::write(panel.root().join("content/index.typ"), "#nope").unwrap();
+    assert_eq!(panel.api("POST", "build", &json!({})).json(), Value::Null);
+    assert_eq!(panel.api("GET", "report", &Value::Null).json()["pages"], 1);
+}

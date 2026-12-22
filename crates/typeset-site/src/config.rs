@@ -32,6 +32,10 @@ pub const VAR_PREFIX: &str = "TYPESET_";
 /// The variable that chooses the profile; it is not a configuration key.
 const ENV_VAR: &str = "TYPESET_ENV";
 
+/// The variable with the address the panel tells of a new version: a secret,
+/// so not a configuration key either.
+pub const DEPLOY_VAR: &str = "TYPESET_DEPLOY_HOOK";
+
 /// The profiles of typeset's own commands (`typeset build`, `typeset dev`): they can be
 /// chosen with `--env` or `TYPESET_ENV` even when `site.toml` does not define
 /// them.
@@ -690,7 +694,7 @@ impl Config {
         let mut vars: Vec<(&str, &str, &str)> = options
             .vars
             .iter()
-            .filter(|(name, _)| name != ENV_VAR)
+            .filter(|(name, _)| name != ENV_VAR && name != DEPLOY_VAR)
             .filter_map(|(name, value)| {
                 let rest = name.strip_prefix(VAR_PREFIX)?;
                 Some((rest, name.as_str(), value.as_str()))

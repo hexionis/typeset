@@ -44,25 +44,31 @@ struct Preview {
     redirects: Arc<HashMap<String, String>>,
 }
 
-/// Serves `options.dir` until Ctrl+C; `listening` gets the server's URL.
-pub fn preview(options: PreviewOptions, listening: impl FnOnce(&str)) -> Result<(), String> {
-    let dir = std::fs::canonicalize(&options.dir)
-        .map_err(|err| format!("cannot open `{}`: {err}", options.dir.display()))?;
+/// Serves the built site in `dir`, at an address of its own.
+pub fn preview_app(dir: &Path) -> Result<Router, String> {
+    let dir = std::fs::canonicalize(dir)
+        .map_err(|err| format!("cannot open `{}`: {err}", dir.display()))?;
     let redirects = match std::fs::read_to_string(dir.join(CADDY_FILE)) {
         Ok(text) => parse_redirects(&text),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => HashMap::new(),
         Err(err) => return Err(format!("cannot read `{CADDY_FILE}`: {err}")),
     };
+    let state = Preview {
+        dir: dir.into(),
+        redirects: Arc::new(redirects),
+    };
+    Ok(Router::new().fallback(get(serve)).with_state(state))
+}
+
+/// Serves `options.dir` until Ctrl+C; `listening` gets the server's URL.
+pub fn preview(options: PreviewOptions, listening: impl FnOnce(&str)) -> Result<(), String> {
+    let app = preview_app(&options.dir)?;
     let listener = TcpListener::bind(options.address)
         .map_err(|err| format!("cannot listen at {}: {err}", options.address))?;
     let address = listener
         .local_addr()
         .map_err(|err| format!("cannot read the server address: {err}"))?;
     let url = format!("http://{address}/");
-    let state = Preview {
-        dir: dir.into(),
-        redirects: Arc::new(redirects),
-    };
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -74,7 +80,6 @@ pub fn preview(options: PreviewOptions, listening: impl FnOnce(&str)) -> Result<
             .map_err(|err| format!("cannot start the server: {err}"))?;
         let listener = tokio::net::TcpListener::from_std(listener)
             .map_err(|err| format!("cannot start the server: {err}"))?;
-        let app = Router::new().fallback(get(serve)).with_state(state);
         listening(&url);
         axum::serve(listener, app)
             .with_graceful_shutdown(async {

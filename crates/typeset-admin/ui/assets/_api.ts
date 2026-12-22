@@ -162,6 +162,8 @@ export interface Git {
   branch: string | null;
   /** The remote branch it is published to. */
   upstream: string | null;
+  /** The remote repositories it knows. */
+  remotes: string[];
   ahead: number;
   behind: number;
   /** What differs from there; without one, from the last commit. */
@@ -174,6 +176,8 @@ export interface Change {
   path: string;
   kind: "added" | "modified" | "deleted" | "renamed";
   from: string | null;
+  /** All of it is in a commit already. */
+  committed: boolean;
 }
 
 /** A text file; `hash` says which version of it this is. */
@@ -467,6 +471,93 @@ export const writeData = (
     dry,
   });
 
+// ---- Publishing (`src/publish.rs`, `src/git.rs`). ----
+
+export interface Publication {
+  running: boolean;
+  at: number;
+  files: number;
+  note: string | null;
+  /** How long each step that ended took: check, commit, send, tell. */
+  ms: number[];
+  pages: number;
+  commit: string | null;
+  sent: string | null;
+  told: boolean;
+  failed: {
+    code: "behind" | "offline" | "errors" | "git" | "told";
+    message: string;
+    errors: Diagnostic[];
+  } | null;
+}
+
+export const publication = () => request<Publication>("GET", "publish");
+
+/** Publishes files, or the site as it was in a commit. */
+export const publish = (order: { files?: string[]; back_to?: string; note: string }) =>
+  request<Publication>("POST", "publish", order);
+
+export const pull = () => request<null>("POST", "pull");
+
+export interface Difference {
+  hunks: { line: number; pieces: [kind: " " | "-" | "+", text: string][] }[][];
+  binary: boolean;
+  cut: boolean;
+}
+
+/** How a file differs from what is published, or from a commit. */
+export const difference = (path: string, from: string | null, of: string | null) =>
+  request<Difference>("POST", "difference", { path, from, of });
+
+export interface Version {
+  id: string;
+  at: number;
+  note: string;
+  /** Where the file was then. */
+  path: string;
+  gone: boolean;
+}
+
+export const history = (path: string) =>
+  request<Version[]>("GET", `history/${encoded(path)}`);
+
+/** The files a commit changed. */
+export const releaseFiles = (id: string) => request<string[]>("GET", `release/${id}`);
+
+/** Writes a file as it is published, or as it was in a commit. */
+export const toVersion = async (path: string, from: string | null, of: string | null) =>
+  (await request<{ files: Edited[] }>("POST", "version", { path, from, of })).files;
+
+/** What is told of a new version. */
+export interface Server {
+  host: string | null;
+  has_token: boolean;
+  fixed: boolean;
+}
+
+export const server = () => request<Server>("GET", "server");
+export const keepServer = (to: { url: string; token: string | null } | null) =>
+  request<Server>("PUT", "server", to);
+
+/** The site as it was last written to its folder. */
+export interface Report {
+  at: number;
+  ms: number;
+  pages: number;
+  files: number;
+  bytes: number;
+  pages_by_size: { url: string; html: number; scripts: number }[];
+  largest: [path: string, bytes: number][];
+}
+
+export const report = () => request<Report | null>("GET", "report");
+/** `null` if it has errors. */
+export const build = () => request<Report | null>("POST", "build");
+export const preview = async () => (await request<{ url: string }>("POST", "preview")).url;
+
+export const doctor = () =>
+  request<{ level: "ok" | "warning" | "error"; topic: string; message: string }[]>("GET", "doctor");
+
 // ---- Settings (`src/settings.rs`), themes and packages. ----
 
 /** What is written, or would be; `files` is `null` if nothing was. */
@@ -672,6 +763,8 @@ export interface News {
   build(builds: Builds): void;
   /** Files of the site changed, whoever changed them. */
   changed(paths: string[]): void;
+  /** The site is being published, or was. */
+  published(publication: Publication): void;
   /** Whether the panel's program can be reached; `false` with `gone` once
       it refuses: it was started again, and this page is of the time before. */
   connected(connected: boolean, gone?: boolean): void;
@@ -686,5 +779,6 @@ export function listen(news: News): () => void {
   );
   events.addEventListener("build", (event) => news.build(JSON.parse(event.data)));
   events.addEventListener("changed", (event) => news.changed(JSON.parse(event.data)));
+  events.addEventListener("published", (event) => news.published(JSON.parse(event.data)));
   return () => events.close();
 }

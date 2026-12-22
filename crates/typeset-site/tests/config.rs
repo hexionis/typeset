@@ -114,6 +114,8 @@ fn precedence_option_over_variable_over_profile() {
         ("TYPESET_TITLE".into(), "From variable".into()),
         ("TYPESET_BUILD__SEARCH".into(), "false".into()),
         ("TYPESET_BASE_URL".into(), "https://var.example.com".into()),
+        // The panel's, not a setting.
+        ("TYPESET_DEPLOY_HOOK".into(), "https://x.example.com".into()),
         ("HOME".into(), "/home/x".into()),
     ];
     options.overrides = vec![Override {

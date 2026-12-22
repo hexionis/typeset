@@ -872,3 +872,117 @@ fn settings_and_the_theme_are_seen_before_they_are_saved() {
     page.wait("document.querySelector('.rows-of').textContent.includes('ran, ')");
     assert!(server.interrupt(Duration::from_secs(5)));
 }
+
+/// `git <args>` in `dir`, with nobody's settings.
+fn git(dir: &Path, args: &[&str]) -> String {
+    let output = std::process::Command::new("git")
+        .args(args)
+        .current_dir(dir)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "git {args:?}: {said}");
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}
+
+/// What changed is seen, chosen and published; an error stops it; an earlier
+/// release and an earlier version of a page come back.
+#[test]
+fn changes_are_published_and_an_earlier_release_comes_back() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let page_of =
+        |title: &str, text: &str| format!("#metadata((title: \"{title}\"))<frontmatter>\n{text}\n");
+    let dir = site(&[
+        ("content/index.typ", &page_of("Home", "One two three")),
+        ("content/other.typ", &page_of("Other", "Words")),
+        (".gitignore", "/dist/\n/.typeset/\n"),
+    ]);
+    let root = dir.path();
+    let there = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    git(there.path(), &["init", "-q", "--bare", "-b", "main"]);
+    git(root, &["init", "-q", "-b", "main"]);
+    git(root, &["config", "user.name", "Test"]);
+    git(root, &["config", "user.email", "test@example.com"]);
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-qm", "First"]);
+    let url = there.path().to_str().unwrap();
+    git(root, &["remote", "add", "origin", url]);
+    git(root, &["push", "-qu", "origin", "main"]);
+    write(root, "content/index.typ", &page_of("Home", "One TWO three"));
+    write(
+        root,
+        "content/other.typ",
+        &page_of("Other", "#nothing-there"),
+    );
+
+    let (mut server, link) = Server::admin(root);
+    let mut page = Page::open(&browser);
+    page.goto(&link);
+    page.wait("document.querySelector('.top a[href=\"/publish\"]')");
+    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    page.eval("document.querySelector('.top a[href=\"/publish\"]').click()");
+
+    // The page with an error is not chosen by itself.
+    page.wait("document.querySelectorAll('.file').length === 2");
+    page.wait("document.querySelector('.file.off .is-red')");
+    page.eval("document.querySelector('.file:not(.off) .name').click()");
+    page.wait("document.querySelector('.words .del')?.textContent.trim() === 'two'");
+    page.wait("document.querySelector('.words .ins')?.textContent.trim() === 'TWO'");
+    page.wait("document.querySelector('.steps textarea').value === 'Corrections in Home'");
+
+    // Chosen all the same, it stops the publication.
+    page.eval("document.querySelector('.file.off input').click()");
+    click(&mut page, ".route .btn", "Publish two changes");
+    page.wait("document.querySelector('.went-wrong a[href^=\"/edit/content/other.typ#\"]')");
+    assert_eq!(git(root, &["log", "--format=%s"]), "First");
+
+    page.eval("document.querySelectorAll('.file input')[1].click()");
+    fill(&mut page, ".steps textarea", "Two is louder");
+    click(&mut page, ".route .btn", "Publish one change");
+    page.wait("document.querySelectorAll('.steps .done').length === 3");
+    page.wait("document.querySelector('.past li .name b').textContent === 'Two is louder'");
+    let log = |dir: &Path| git(dir, &["log", "--format=%s", "main"]);
+    assert_eq!(log(there.path()), "Two is louder\nFirst");
+
+    // Back to the first; the files of this computer stay.
+    click(&mut page, ".past .act", "Go back to this one: First");
+    page.wait("document.querySelector('dialog')");
+    click(&mut page, "dialog .btn", "Go back and publish");
+    page.wait("document.querySelector('.past li .name b').textContent === 'Back to: First'");
+    let published = git(there.path(), &["show", "main:content/index.typ"]);
+    assert!(published.contains("One two three"), "{published}");
+    let here = || fs::read_to_string(root.join("content/index.typ")).unwrap();
+    assert!(here().contains("One TWO three"));
+    page.wait("document.querySelectorAll('.file.off').length === 2");
+
+    // One page as it was, and undone. Its row is still open.
+    click(&mut page, ".inside-file .act", "Its history");
+    page.wait("document.querySelectorAll('.narrow-list > li').length === 3");
+    click(&mut page, ".narrow-list .act", "Make it as it was: First");
+    page.wait("document.querySelector('dialog')");
+    click(&mut page, "dialog .btn", "Do it");
+    let becomes = |text: &str| {
+        let start = std::time::Instant::now();
+        while !here().contains(text) {
+            assert!(start.elapsed() < Duration::from_secs(20), "{}", here());
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    becomes("One two three");
+    click(&mut page, ".toast button", "Undo");
+    becomes("One TWO three");
+
+    // The site is built, with a report.
+    write(root, "content/other.typ", &page_of("Other", "Words"));
+    page.eval("history.back()");
+    page.wait("document.querySelector('.tabs a[href=\"/publish/build\"]')");
+    page.eval("document.querySelector('.tabs a[href=\"/publish/build\"]').click()");
+    page.wait("document.querySelector('.content .btn.first')");
+    click(&mut page, ".content .btn", "Build");
+    page.wait("document.querySelector('.two li .mono')");
+    assert!(root.join("dist/index.html").exists());
+    assert!(server.interrupt(Duration::from_secs(5)));
+}

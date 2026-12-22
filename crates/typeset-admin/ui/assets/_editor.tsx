@@ -998,6 +998,9 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
             />{" "}
             {t("otomatik kaydet", "save automatically")}
           </label>
+          <a class="act wide-only" href={`/publish/history/${encodeURI(page.path)}`}>
+            {t("geçmişi", "its history")}
+          </a>
           {remarks.length > 0 && (
             <button
               type="button"
