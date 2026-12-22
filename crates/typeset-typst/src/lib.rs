@@ -24,7 +24,7 @@ mod world;
 pub mod writing;
 
 pub use collation::Collation;
-pub use convert::{DATA_ID_PREFIX, LINE_ATTR, MISSING_ALT, SCRIPT_ATTR, script_json};
+pub use convert::{DATA_ID_PREFIX, LINE_ATTR, MISSING_ALT, PLACE_ATTR, SCRIPT_ATTR, script_json};
 pub use diag::{
     Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,
 };

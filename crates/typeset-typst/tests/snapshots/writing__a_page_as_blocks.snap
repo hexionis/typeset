@@ -17,20 +17,26 @@ expression: blocks
     "fields": []
   },
   {
+    "kind": "rule",
+    "start": 69,
+    "end": 98,
+    "fields": []
+  },
+  {
     "kind": "comment",
-    "start": 70,
-    "end": 90,
+    "start": 100,
+    "end": 120,
     "fields": []
   },
   {
     "kind": "heading",
-    "start": 92,
-    "end": 117,
+    "start": 122,
+    "end": 147,
     "level": 1,
     "fields": [
       {
-        "start": 94,
-        "end": 109,
+        "start": 124,
+        "end": 139,
         "runs": [
           {
             "text": "Head "
@@ -47,12 +53,12 @@ expression: blocks
   },
   {
     "kind": "text",
-    "start": 119,
-    "end": 239,
+    "start": 149,
+    "end": 269,
     "fields": [
       {
-        "start": 119,
-        "end": 239,
+        "start": 149,
+        "end": 269,
         "runs": [
           {
             "text": "Plain words – with "
@@ -97,8 +103,8 @@ expression: blocks
           {
             "atom": "$x^2$",
             "at": [
-              211,
-              216
+              241,
+              246
             ]
           },
           {
@@ -107,8 +113,8 @@ expression: blocks
           {
             "atom": "#footnote[a note]",
             "at": [
-              221,
-              238
+              251,
+              268
             ]
           },
           {
@@ -120,12 +126,12 @@ expression: blocks
   },
   {
     "kind": "text",
-    "start": 241,
-    "end": 440,
+    "start": 271,
+    "end": 470,
     "fields": [
       {
-        "start": 241,
-        "end": 440,
+        "start": 271,
+        "end": 470,
         "runs": [
           {
             "text": "A "
@@ -217,12 +223,12 @@ expression: blocks
   },
   {
     "kind": "text",
-    "start": 442,
-    "end": 566,
+    "start": 472,
+    "end": 596,
     "fields": [
       {
-        "start": 442,
-        "end": 566,
+        "start": 472,
+        "end": 596,
         "runs": [
           {
             "text": "See "
@@ -257,8 +263,8 @@ expression: blocks
           {
             "atom": "@first",
             "at": [
-              526,
-              532
+              556,
+              562
             ]
           },
           {
@@ -267,8 +273,8 @@ expression: blocks
           {
             "atom": "\\",
             "at": [
-              534,
-              535
+              564,
+              565
             ]
           },
           {
@@ -277,8 +283,8 @@ expression: blocks
           {
             "atom": "#unknown(1)[kept]",
             "at": [
-              548,
-              565
+              578,
+              595
             ]
           },
           {
@@ -290,14 +296,14 @@ expression: blocks
   },
   {
     "kind": "list",
-    "start": 568,
-    "end": 613,
+    "start": 598,
+    "end": 650,
     "fields": [
       {
-        "start": 570,
-        "end": 573,
+        "start": 600,
+        "end": 603,
         "item": {
-          "start": 568,
+          "start": 598,
           "depth": 0,
           "ordered": false
         },
@@ -308,10 +314,10 @@ expression: blocks
         ]
       },
       {
-        "start": 576,
-        "end": 579,
+        "start": 606,
+        "end": 609,
         "item": {
-          "start": 574,
+          "start": 604,
           "depth": 0,
           "ordered": false
         },
@@ -322,8 +328,8 @@ expression: blocks
         ]
       },
       {
-        "start": 583,
-        "end": 595,
+        "start": 613,
+        "end": 625,
         "runs": [
           {
             "text": "More of two."
@@ -331,10 +337,10 @@ expression: blocks
         ]
       },
       {
-        "start": 600,
-        "end": 605,
+        "start": 630,
+        "end": 635,
         "item": {
-          "start": 598,
+          "start": 628,
           "depth": 1,
           "ordered": true
         },
@@ -345,16 +351,22 @@ expression: blocks
         ]
       },
       {
-        "start": 608,
-        "end": 613,
+        "start": 638,
+        "end": 650,
         "item": {
-          "start": 606,
+          "start": 636,
           "depth": 0,
           "ordered": false
         },
         "runs": [
           {
-            "text": "Three"
+            "text": "Three",
+            "marks": {
+              "strong": true
+            }
+          },
+          {
+            "text": " four"
           }
         ]
       }
@@ -362,12 +374,12 @@ expression: blocks
   },
   {
     "kind": "terms",
-    "start": 615,
-    "end": 653,
+    "start": 652,
+    "end": 690,
     "fields": [
       {
-        "start": 617,
-        "end": 621,
+        "start": 654,
+        "end": 658,
         "runs": [
           {
             "text": "Term"
@@ -375,8 +387,8 @@ expression: blocks
         ]
       },
       {
-        "start": 623,
-        "end": 637,
+        "start": 660,
+        "end": 674,
         "runs": [
           {
             "text": "What it means."
@@ -384,8 +396,8 @@ expression: blocks
         ]
       },
       {
-        "start": 640,
-        "end": 645,
+        "start": 677,
+        "end": 682,
         "runs": [
           {
             "text": "Other"
@@ -393,8 +405,8 @@ expression: blocks
         ]
       },
       {
-        "start": 647,
-        "end": 653,
+        "start": 684,
+        "end": 690,
         "runs": [
           {
             "text": "Too",
@@ -411,13 +423,13 @@ expression: blocks
   },
   {
     "kind": "quote",
-    "start": 655,
-    "end": 697,
+    "start": 692,
+    "end": 734,
     "name": "quote",
     "fields": [
       {
-        "start": 678,
-        "end": 684,
+        "start": 715,
+        "end": 721,
         "runs": [
           {
             "text": "First."
@@ -425,8 +437,8 @@ expression: blocks
         ]
       },
       {
-        "start": 688,
-        "end": 695,
+        "start": 725,
+        "end": 732,
         "runs": [
           {
             "text": "Second."
@@ -437,27 +449,27 @@ expression: blocks
   },
   {
     "kind": "code",
-    "start": 699,
-    "end": 723,
+    "start": 736,
+    "end": 760,
     "fields": []
   },
   {
     "kind": "math",
-    "start": 725,
-    "end": 739,
+    "start": 762,
+    "end": 776,
     "fields": []
   },
   {
     "kind": "typst",
-    "start": 741,
-    "end": 786,
+    "start": 778,
+    "end": 823,
     "name": "figure",
     "fields": []
   },
   {
     "kind": "typst",
-    "start": 788,
-    "end": 816,
+    "start": 825,
+    "end": 853,
     "name": "table",
     "fields": []
   }

@@ -39,13 +39,13 @@ use ecow::EcoString;
 use typeset_html::{AttrName, Node};
 use typst_library::diag::{SourceResult, bail};
 use typst_library::engine::Engine;
-use typst_library::foundations::{Content, ShowSet, StyleChain, Styles};
+use typst_library::foundations::{Content, SequenceElem, ShowSet, StyleChain, StyledElem, Styles};
 use typst_library::introspection::{
     ElementIntrospectorBuilder, Location, Locator, SplitLocator, TagElem,
 };
 use typst_library::model::DocumentInfo;
 use typst_library::routines::{Arenas, FragmentKind, Pair, RealizationKind};
-use typst_library::text::SmartQuoter;
+use typst_library::text::{SmartQuoteElem, SmartQuoter, SpaceElem, TextElem};
 use typst_library::{World, WorldExt};
 use typst_syntax::{DiagSpan, Span};
 
@@ -116,6 +116,25 @@ pub(crate) fn document<const MATHML: bool, const LINES: bool>(
 /// The attribute with the line of the page's file a block comes from, on
 /// pages whose text is not saved ([`crate::Environment::set_unsaved`]).
 pub const LINE_ATTR: &str = "data-typeset-line";
+
+/// The attribute with the place an element comes from, on the same pages:
+/// how many UTF-16 units of the page's file are before it.
+pub const PLACE_ATTR: &str = "data-typeset-at";
+
+/// The first place in the text that `content` comes from: what is made of
+/// several things has none itself.
+fn first_span(content: &Content) -> Span {
+    let inner = if !content.span().is_detached() {
+        None
+    } else if let Some(sequence) = content.to_packed::<SequenceElem>() {
+        let mut spans = sequence.children.iter().map(first_span);
+        spans.find(|span| !span.is_detached())
+    } else {
+        let styled = content.to_packed::<StyledElem>();
+        styled.map(|styled| first_span(&styled.child))
+    };
+    inner.unwrap_or(content.span())
+}
 
 /// How a nested body is realized.
 #[derive(Clone, Copy)]
@@ -285,8 +304,12 @@ impl Converter<'_, '_> {
             Err(errors) if self.too_deep => return Err(errors),
             Ok(true) => {
                 self.label_anchor(content, out, start);
-                if self.lines && !self.inline {
-                    self.mark_line(content.span(), &mut out[start..]);
+                // Words stay one text, whatever they are made of.
+                let is_words = content.is::<TextElem>()
+                    || content.is::<SpaceElem>()
+                    || content.is::<SmartQuoteElem>();
+                if self.lines && !is_words {
+                    self.mark_place(content.span(), &mut out[start..], !self.inline);
                 }
             }
             Ok(false) => {
@@ -306,22 +329,29 @@ impl Converter<'_, '_> {
         Ok(())
     }
 
-    /// Writes the line of the page's file that `span` is on to `nodes`, unless
-    /// they know a line of their own.
-    fn mark_line(&self, span: Span, nodes: &mut [Node]) {
-        let line = || {
+    /// Writes where in the page's file `span` is to `nodes`, and for blocks
+    /// its line, unless they know a place of their own.
+    fn mark_place(&self, span: Span, nodes: &mut [Node], is_block: bool) {
+        let place = || {
             let id = span.id().filter(|&id| id == self.engine.world.main())?;
             let source = self.engine.world.source(id).ok()?;
             let start = self.engine.world.range(DiagSpan::from(span))?.start;
-            Some(source.lines().byte_to_line(start)? + 1)
+            let lines = source.lines();
+            Some((lines.byte_to_line(start)? + 1, lines.byte_to_utf16(start)?))
         };
-        let Some(line) = line() else { return };
+        let Some((line, at)) = place() else { return };
         for node in nodes {
-            if let Node::Element(element) = node
-                && element.get_attr(LINE_ATTR).is_none()
-            {
-                let name = AttrName::new(LINE_ATTR).expect("valid name");
-                element.set_attr(name, line.to_string());
+            if let Node::Element(element) = node {
+                let mut mark = |name: &str, value: usize| {
+                    if element.get_attr(name).is_none() {
+                        let name = AttrName::new(name).expect("valid name");
+                        element.set_attr(name, value.to_string());
+                    }
+                };
+                if is_block {
+                    mark(LINE_ATTR, line);
+                }
+                mark(PLACE_ATTR, at);
             }
         }
     }

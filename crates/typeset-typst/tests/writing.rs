@@ -6,11 +6,14 @@
 
 mod generate;
 
+use std::path::Path;
+
 use generate::{damaged, page};
 use proptest::prelude::*;
 use typeset_typst::writing::{
     Block, BlockKind, Change, Edit, Marks, Part, PartKind, Refused, Run, blocks, change,
 };
+use typeset_typst::{Environment, EnvironmentOptions};
 
 /// The byte of a place in UTF-16 units.
 fn byte(text: &str, place: usize) -> usize {
@@ -213,6 +216,57 @@ fn a_page_as_blocks() {
     let text = include_str!("writing/page.typ");
     let blocks = serde_json::to_string_pretty(&blocks(text)).unwrap();
     insta::assert_snapshot!(blocks);
+}
+
+/// Everything that can be written in is found on the page, and so is what
+/// the compiler made of the formulas and commands among the words.
+#[test]
+fn the_page_says_where_its_parts_are() {
+    let text = include_str!("writing/page.typ")
+        .replace(", #unknown(1)[kept]", "")
+        .replace("image(\"a.png\")", "[]");
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("main.typ"), "").unwrap();
+    let mut environment = Environment::new(&EnvironmentOptions::new(dir.path())).unwrap();
+    environment.set_unsaved(Path::new("main.typ"), text.clone());
+    let page = environment.compile_page(Path::new("main.typ")).output;
+    let html = typeset_html::serialize(&page.unwrap().body);
+    let places: Vec<(String, usize)> = scraper::Html::parse_fragment(&html)
+        .select(&scraper::Selector::parse("[data-typeset-at]").unwrap())
+        .map(|it| {
+            let at = it.attr("data-typeset-at").unwrap().parse().unwrap();
+            (it.value().name().to_owned(), at)
+        })
+        .collect();
+    let is_there = |start: usize, end: usize, names: &[&str]| {
+        let mut places = places.iter();
+        places.any(|(name, at)| (start..end).contains(at) && names.contains(&name.as_str()))
+    };
+    let mut missing = Vec::new();
+    for block in blocks(&text) {
+        for field in &block.fields {
+            let names = ["p", "h2", "li", "dt", "dd"];
+            // The sign of a heading belongs to it.
+            let start = match block.kind {
+                BlockKind::Heading => block.start,
+                _ => field.start,
+            };
+            if !is_there(start, field.end, &names) {
+                missing.push(format!("{:?} at {start}", field.runs));
+            }
+            for run in &field.runs {
+                let Some((start, end)) = run.at else { continue };
+                if run.atom.as_deref() == Some("\\") {
+                    continue;
+                }
+                let names = ["math", "sup", "a", "span"];
+                if !is_there(start, end, &names) {
+                    missing.push(format!("{:?} at {start}", run.atom));
+                }
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{missing:#?}\n{places:?}");
 }
 
 #[test]

@@ -46,14 +46,14 @@ fn an_unsaved_text_is_compiled_with_its_lines() {
         typeset_html::serialize(&page.body)
     };
     insta::assert_snapshot!(html("main.typ"), @r#"
-    <h2 id="title" data-typeset-line="1">Title</h2>
-    <p data-typeset-line="3">One line</p>
-    <ul data-typeset-line="6">
-    <li data-typeset-line="6">a</li>
-    <li data-typeset-line="7">b</li>
+    <h2 id="title" data-typeset-line="1" data-typeset-at="0">Title</h2>
+    <p data-typeset-line="3" data-typeset-at="9">One line</p>
+    <ul data-typeset-line="6" data-typeset-at="19">
+    <li data-typeset-line="6" data-typeset-at="21">a</li>
+    <li data-typeset-line="7" data-typeset-at="25">b</li>
     </ul>
-    <ol data-typeset-line="9">
-    <li data-typeset-line="9">c</li>
+    <ol data-typeset-line="9" data-typeset-at="28">
+    <li data-typeset-line="9" data-typeset-at="30">c</li>
     </ol>
     "#);
     assert!(html("other.typ").contains("<li>a</li>"));

@@ -1,5 +1,6 @@
 #metadata((title: "Everything")) <frontmatter>
 #set text(lang: "tr")
+#set heading(numbering: "1.")
 
 // A note to myself.
 
@@ -19,7 +20,7 @@ A new line, #unknown(1)[kept].
 
   More of two.
   + Inner
-- Three
+- *Three* four
 
 / Term: What it means.
 / Other: *Too*.

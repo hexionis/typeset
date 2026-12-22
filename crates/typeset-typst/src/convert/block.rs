@@ -25,7 +25,7 @@ use typst_utils::Numeric;
 
 use super::inline::raw_text;
 use super::style::{BoxLook, padding, rel};
-use super::{Converter, Mode};
+use super::{Converter, Mode, first_span};
 use crate::highlight::CODE_CLASS;
 
 impl Converter<'_, '_> {
@@ -77,7 +77,7 @@ impl Converter<'_, '_> {
                 let children = self.list_item(locator, &body, tight, styles)?;
                 let mut li = [Element::new("li").children(children).into()];
                 if self.lines {
-                    self.mark_line(item.body.span(), &mut li);
+                    self.mark_place(first_span(&item.body), &mut li, true);
                 }
                 ul = ul.children(li);
             }
@@ -95,9 +95,13 @@ impl Converter<'_, '_> {
                     Mode::Fragment,
                 )?;
                 let description = self.list_item(locator, &item.description, tight, styles)?;
-                dl = dl
-                    .child(Element::new("dt").children(term))
-                    .child(Element::new("dd").children(description));
+                let mut dt = [Element::new("dt").children(term).into()];
+                let mut dd = [Element::new("dd").children(description).into()];
+                if self.lines {
+                    self.mark_place(first_span(&item.term), &mut dt, true);
+                    self.mark_place(first_span(&item.description), &mut dd, true);
+                }
+                dl = dl.children(dt).children(dd);
             }
             out.push(dl.into());
         } else if let Some(elem) = content.to_packed::<RawElem>()
@@ -414,7 +418,7 @@ impl Converter<'_, '_> {
             let children = self.list_item(locator, &body, tight, styles)?;
             let mut li = [li.children(children).into()];
             if self.lines {
-                self.mark_line(item.body.span(), &mut li);
+                self.mark_place(first_span(&item.body), &mut li, true);
             }
             ol = ol.children(li);
             number = if reversed {
