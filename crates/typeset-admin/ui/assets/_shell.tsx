@@ -34,10 +34,10 @@ export function Shell({ children }: { children: ComponentChildren }) {
         </a>
         <button
           class="find"
-          aria-label={t("Bul ya da yap (Ctrl K)", "Find or do (Ctrl K)")}
+          aria-label={t("Bul ya da yap Ctrl K", "Find or do Ctrl K")}
           onClick={() => set({ dialog: "find" })}
         >
-          <span>{t("Bul ya da yap", "Find or do")}</span>
+          <span>{t("Bul ya da yap", "Find or do")}</span>{" "}
           <kbd>Ctrl K</kbd>
         </button>
         <PublishLink />
@@ -183,7 +183,7 @@ function Slug() {
               class="part"
               lang={code}
               aria-pressed={lang === code}
-              aria-label={code === "tr" ? "Türkçe" : "English"}
+              aria-label={code === "tr" ? "TR, Türkçe" : "EN, English"}
               onClick={() => prefer({ lang: code })}
             >
               {code.toUpperCase()}

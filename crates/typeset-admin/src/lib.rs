@@ -88,6 +88,16 @@ impl Admin {
         &self.link
     }
 
+    /// A link that opens the panel once, for starting the browser with.
+    pub fn link_once(&self) -> String {
+        let address = self.link.split('?').next().unwrap_or_default();
+        format!(
+            "{address}?{}={}",
+            ui::KEY_PARAMETER,
+            self.panel.access.once()
+        )
+    }
+
     /// Serves the panel and the site until Ctrl+C.
     pub fn run(self, report: Reporter) -> Result<(), String> {
         let app = api::app(self.panel.clone());

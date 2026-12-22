@@ -41,8 +41,6 @@ enum Command {
     Dev(dev::DevArgs),
     /// Open the admin panel: the site's pages, files and settings in the
     /// web browser, with a live preview.
-    // Hidden until the panel is finished (phase 19).
-    #[command(hide = true)]
     Admin(admin::AdminArgs),
     /// Build the site into the output folder (`dist/`).
     Build(site_cmd::BuildArgs),

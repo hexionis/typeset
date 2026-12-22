@@ -77,6 +77,8 @@ typeset dev --open
 - Compilation errors appear in an in-browser overlay with file, line, and hints while the last good version stays served.
 - Drafts and future-dated pages are visible (`development` profile) and hidden in production builds.
 
+Prefer to work in the browser instead of a text editor? Run `typeset admin` ([Admin Panel](admin.md)).
+
 ## Creating pages and collections
 
 ```sh

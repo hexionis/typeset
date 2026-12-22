@@ -323,9 +323,7 @@ fn content_is_found_moved_tagged_scheduled_translated_and_deleted() {
     assert!(read("content/index.typ").contains("/notes/first/"));
 
     // A translation is started where it is missing.
-    page.eval(
-        "document.querySelector('.matrix [aria-label^=\"Start the translation: First\"]').click()",
-    );
+    page.eval("document.querySelector('.matrix [aria-label*=\"Start: First\"]').click()");
     page.wait("document.querySelectorAll('.matrix .there').length === 4");
 
     // In the calendar a page goes to another day.
@@ -414,6 +412,14 @@ fn a_page_is_written_with_its_preview_details_and_corrections() {
         (
             first,
             "#metadata((\n  title: \"First\", // stays\n  tags: (\"rust\",),\n))<frontmatter>\n\n= Part\n\nSome words.\n",
+        ),
+        (
+            "content/days/_collection.toml",
+            "[schema]\ndate = { type = \"datetime\" }\n",
+        ),
+        (
+            "content/days/day.typ",
+            "#metadata((title: \"A day\", date: datetime(year: 2026, month: 3, day: 4)))<frontmatter>\n",
         ),
     ]);
     write(dir.path(), "site.toml", TWO_LANGUAGES);
@@ -520,6 +526,14 @@ fn a_page_is_written_with_its_preview_details_and_corrections() {
     page.wait("document.querySelector('.cm-content')?.textContent.includes('Unsaved.')");
     press(&mut page, "s", "ctrlKey: true");
     wait_for_file("Unsaved.");
+
+    // A date without a time is shown where one with a time is asked for.
+    page.eval("document.querySelector('.crumb a').click()");
+    click(&mut page, ".rows .name", "A day");
+    page.wait("document.querySelector('.details input[type=date]')?.value === '2026-03-04'");
+    page.eval("document.querySelector('.crumb a').click()");
+    click(&mut page, ".rows .name", "Theirs");
+    page.wait("document.querySelector('.big input')?.value === 'Theirs'");
 
     // A phone shows one of the three, and nothing sticks out.
     page.resize(390, 844);
@@ -1032,6 +1046,7 @@ fn everything_is_found_from_one_field_and_by_keys() {
     press(&mut page, "Enter", "");
     page.wait("location.pathname === '/edit/content/other.typ'");
     page.wait("document.querySelector('.cm-activeLine')?.textContent.startsWith('A lantern')");
+    page.wait("document.querySelector('.cm-focused')");
 
     // A setting: its field has the focus.
     find(&mut page, "avif quality");

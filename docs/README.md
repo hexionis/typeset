@@ -13,9 +13,10 @@
 6. [Etkileşimli parçalar](islands.md): sayfaya yerleşen bileşenler (`island()`; TypeScript, Preact, React, Solid, Vue, Svelte, Web Components), ne zaman yüklenecekleri.
 7. [Yayına almak](deploy.md): `dist/` klasörü, Docker ve Caddy, Coolify, ağsız derleme.
 8. [Komutlar](commands.md): her komut ve seçenekleri.
-9. [Typeset'i genişletmek](extending.md): derleme kancaları (kabuk betiği ya da TypeScript), şablonları genişletmek, hangi ihtiyaca hangi yol.
-10. [Açık yüzey](reference/surface.md): sitelerin ve temaların güvenebileceği her şeyin listesi (kararlı / iç).
-11. [Uyumluluk politikası](compatibility.md): 1.0+ SemVer sözü, Typst yükseltmeleri ve desteklenen platformlar.
+9. [Yönetim paneli](admin.md): siteyi tarayıcıdan yönetmek; yazmak, görseller, ayarlar, yayımlamak, kısayollar, güvenlik.
+10. [Typeset'i genişletmek](extending.md): derleme kancaları (kabuk betiği ya da TypeScript), şablonları genişletmek, hangi ihtiyaca hangi yol.
+11. [Açık yüzey](reference/surface.md): sitelerin ve temaların güvenebileceği her şeyin listesi (kararlı / iç).
+12. [Uyumluluk politikası](compatibility.md): 1.0+ SemVer sözü, Typst yükseltmeleri ve desteklenen platformlar.
 
 Örnek olarak [`examples/showcase/`](../examples/showcase/) sitesine (hangi özelliğin nerede olduğu [README'sinde](../examples/showcase/README.md) yazılıdır) ve Typeset'in hazır `docs` temasıyla üretilmiş iki dilli belge sitesi [`examples/docs/`](../examples/docs/) örneğine bakın.
 

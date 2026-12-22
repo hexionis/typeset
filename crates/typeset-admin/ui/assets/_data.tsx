@@ -17,7 +17,7 @@ import {
 } from "./_api";
 import { useWriting } from "./_draft";
 import { inWords } from "./_errors";
-import { Control, dated, inLanguage, nameOf } from "./_form";
+import { Control, DateInput, dated, inLanguage, nameOf } from "./_form";
 import { Pop, Said, useFlip } from "./_parts";
 import { editing, type Facts, titleOf, useFacts } from "./_site";
 import { explain, t, useStore } from "./_store";
@@ -292,16 +292,18 @@ export function TextOf({
         aria-label={t("Dosyanın kendisi", "The file itself")}
         onInput={(event) => set(event.currentTarget.value)}
       />
-      <ul class="problems" role="status">
-        {problems.map((it) => (
-          <li key={it.path.join(".") + it.message}>
-            {it.line !== null && <b>{t(`${it.line}. satır`, `Line ${it.line}`)} </b>}
-            <span lang="en">
-              <Said text={it.message} />
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div role="status">
+        <ul class="problems">
+          {problems.map((it) => (
+            <li key={it.path.join(".") + it.message}>
+              {it.line !== null && <b>{t(`${it.line}. satır`, `Line ${it.line}`)} </b>}
+              <span lang="en">
+                <Said text={it.message} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </>
   );
 }
@@ -601,7 +603,7 @@ function Table({
                             type="button"
                             class={`cell-in more ${isBad ? "bad" : ""}`}
                             data-cell={`${i}/${field.name}`}
-                            aria-label={label}
+                            aria-label={`${label}: ${summary(row[field.name]) || t("boş", "empty")}`}
                             aria-expanded={isOpen}
                             onClick={() => setOpen(isOpen ? undefined : key)}
                           >
@@ -690,23 +692,25 @@ function Table({
           })}
         </table>
       </div>
-      <ul class="problems" role="status">
-        {problems.map((it) => {
-          const i = Number(it.path[0]);
-          const field = fields.find((field) => field.name === it.path[1]);
-          return (
-            <li key={it.path.join(".") + it.message}>
-              {it.path.length > 0 && (
-                <button type="button" class="act" onClick={() => focus(i, field?.name)}>
-                  {t(`${i + 1}. satır`, `Row ${i + 1}`)}
-                  {field && `, ${nameOf(field, around.facts)}`}
-                </button>
-              )}{" "}
-              <Wrong it={it} field={field} value={rows[i]?.[field?.name ?? ""]} />
-            </li>
-          );
-        })}
-      </ul>
+      <div role="status">
+        <ul class="problems">
+          {problems.map((it) => {
+            const i = Number(it.path[0]);
+            const field = fields.find((field) => field.name === it.path[1]);
+            return (
+              <li key={it.path.join(".") + it.message}>
+                {it.path.length > 0 && (
+                  <button type="button" class="act" onClick={() => focus(i, field?.name)}>
+                    {t(`${i + 1}. satır`, `Row ${i + 1}`)}
+                    {field && `, ${nameOf(field, around.facts)}`}
+                  </button>
+                )}{" "}
+                <Wrong it={it} field={field} value={rows[i]?.[field?.name ?? ""]} />
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       {(list.max === null || rows.length < list.max) && fields.length > 0 && (
         <p>
           <button type="button" class="btn" onClick={() => add()}>
@@ -803,17 +807,15 @@ function Cell({
         />
       );
     case "date":
-    case "datetime": {
-      const hasTime = field.type === "datetime" || text.includes("T");
+    case "datetime":
       return (
-        <input
+        <DateInput
           {...same}
-          type={hasTime ? "datetime-local" : "date"}
-          value={hasTime ? text.slice(0, 16) : text}
-          onInput={(event) => set(event.currentTarget.value || null)}
+          wantsTime={field.type === "datetime"}
+          text={text}
+          set={(date) => set(date || null)}
         />
       );
-    }
     default:
       return (
         <input

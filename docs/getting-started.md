@@ -78,6 +78,8 @@ typeset dev --open
 - Taslaklar ve ileri tarihli yazılar burada görünür (`site.toml`'daki `[env.development]` ayarı), yayında görünmez.
 - Durdurmak için terminalde `Ctrl+C`.
 
+Terminal yerine tarayıcıdan çalışmak isterseniz: `typeset admin` ([Yönetim paneli](admin.md)).
+
 ## Yeni sayfa
 
 ```sh

@@ -6,6 +6,7 @@ Typst (`.typ`) ile yazılmış sayfalardan hızlı, erişilebilir ve arama motor
 typeset create sitem --lang tr  # yeni site
 cd sitem
 typeset dev --open              # yazarken tarayıcıda canlı önizleme
+typeset admin                   # ya da her şeyi tarayıcıdan yönetin
 typeset build                   # yayına hazır site: dist/
 ```
 
@@ -22,9 +23,12 @@ typeset build                   # yayına hazır site: dist/
 - **Yazarken rahatlık:**
   - `typeset dev`: kaydettiğiniz anda tarayıcı yenilenir (yalnızca CSS değiştiyse sayfa yenilenmeden stil değişir), hatalar sayfanın üstünde gösterilir.
   - Kırık bağlantılar ve erişilebilirlik sorunları (eksik `alt`, atlanan başlık düzeyi) her derlemede raporlanır.
+- **Yönetim paneli:** `typeset admin` siteyi tarayıcıdan yönetir: yazıları canlı önizlemeyle yazmak, görseller, menüler, tema ve ayarlar, tek düğmeyle yayımlamak. Sitenin dosyalarını değiştirir; hesap, veritabanı ya da internet bağlantısı istemez. Ayrıntı: [Yönetim paneli](docs/admin.md).
 - **Temalar:** iki hazır tema (blog ve belge sitesi), ayarlarıyla; git'ten kurulan ve güncellenen, kendi yazdığınız ya da genişlettiğiniz temalar.
 - **Typst'in tamamı:** Typst Universe paketleri (`#import "@preview/..."`), kendi Typst yardımcılarınız, `@typeset/web` ile site verisine erişim (sayfa listeleri, terimler, sayfalar arası bağlantılar).
 - **Yayın:** Hazır `Dockerfile` ve Caddy ayarı ile Coolify gibi Docker tabanlı ortamlara tek adımda yayın.
+
+![Yönetim panelinin düzenleyicisi: solda yazı, sağda canlı önizleme](docs/images/admin-editor.png)
 
 Her özelliği bir arada gösteren örnek site [`examples/showcase/`](examples/showcase/), Typeset'in kendi `docs` temasıyla üretilmiş iki dilli belge sitesi ise [`examples/docs/`](examples/docs/) klasöründedir.
 
@@ -51,6 +55,7 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir ([English documentat
 | Şablonlar, CSS ve varlıklar | [Şablonlar ve temalar](docs/templates.md) |
 | TypeScript betikleri, npm paketleri | [TypeScript betikleri](docs/scripts.md) |
 | Etkileşimli parçalar: Preact, React, Solid, Vue, Svelte, Web Components | [Etkileşimli parçalar](docs/islands.md) |
+| Siteyi tarayıcıdan yönetmek: `typeset admin` | [Yönetim paneli](docs/admin.md) |
 | Derleme kancaları ve genişletme | [Typeset'i genişletmek](docs/extending.md) |
 | Açık yüzey ve uyumluluk politikası | [Açık yüzey](docs/reference/surface.md), [Uyumluluk](docs/compatibility.md) |
 | Docker, Caddy, Coolify, çevrimdışı derleme | [Yayına almak](docs/deploy.md) |

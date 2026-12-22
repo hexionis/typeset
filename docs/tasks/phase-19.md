@@ -238,11 +238,20 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 ### 19.11 Belgeler ve yerel panelin kapanışı
 
-- [ ] `docs/admin.md` (yeni): açmak, ekranlar, düzenleyici, medya, yayımlama, güvenlik (neden yerel, anahtar), kısayollar.
-- [ ] `docs/commands.md`: `typeset admin`.
-- [ ] `docs/reference/surface.md`: `typeset admin` ve `TYPESET_DEPLOY_HOOK`. Panel API'si **iç** kabul edilir; kararlı değildir.
-- [ ] README'ye kısa tanıtım ve ekran görüntüsü.
-- [ ] `typeset admin` `--help`'te görünür olur (o zamana kadar gizlidir; `tests/surface.rs` anlık görüntüsü).
+- [x] `docs/admin.md` (yeni): açmak, ekranlar, düzenleyici, medya, yayımlama, güvenlik (neden yerel, anahtar), kısayollar.
+- [x] `docs/commands.md`: `typeset admin`.
+- [x] `docs/reference/surface.md`: `typeset admin` ve `TYPESET_DEPLOY_HOOK`. Panel API'si **iç** kabul edilir; kararlı değildir.
+- [x] README'ye kısa tanıtım ve ekran görüntüsü.
+- [x] `typeset admin` `--help`'te görünür olur (o zamana kadar gizlidir; `tests/surface.rs` anlık görüntüsü).
+
+**Yapılan:** `docs/admin.md` ve İngilizcesi, komut ve açık yüzey belgeleri, README, CHANGELOG, SECURITY; `typeset admin` artık `--help`'tedir. Kapanış denetiminde bulunan kusurlar düzeltildi:
+
+- **Güvenlik:** `difference`, git'in dışarıda bıraktığı dosyaları da (gizli dağıtım adresi, `.env`, dışarı çıkan bağ) gösterebiliyordu. Artık yalnızca yayımlanabilecek dosyaları gösterir. Tarayıcı bir kez geçen ayrı bir anahtarla açılır: bir programın neyle başlatıldığını bilgisayardaki başkaları da görebilir. Adı gizli bilgi taşıdığını söyleyen dosyalar (`.env`, `*.key`, `*.pem`) yayım için kendiliğinden seçilmez.
+- **Düzenleyici:** Saatsiz tarih, şemadaki `datetime` alanında boş görünüyordu. Form isteği bir kez başarısız olursa alanlar kayboluyordu; yeniden istenir.
+- **Erişilebilirlik:** axe-core 4.14.1 (WCAG 2.2 AA ve iyi uygulamalar), 13 ekran; açık renkte 1440 px ve koyuda 390 px. Bulunanlar düzeltildi, sonunda bulgu kalmadı. Denetim elle çalıştırıldı, kalıcı test değildir.
+- **Hız** (yayın derlemesi, örnek site): LCP masaüstünde en çok 112 ms, 4 kat yavaşlatılmış telefonda 388 ms; kısayolların tepkisi en çok 32 ms. Düzenleyicinin açılışındaki kayma 0,148'den 0,031–0,039'a indi, öteki ekranlar en çok 0,013.
+- **Programın boyutu:** 102,87 → 108,10 MB. +5,2 MB, +2 MB'lık hedefin üstündedir; arayüzün kendisi 1,1 MB'tır, kalanı 1.0'dan beri eklenen koddur.
+- Panelden gerçek GitHub'a ve Coolify'a yayım denenmedi; ikisi de yerel taklitleriyle denendi.
 
 ### 19.12 Sunucu kipi
 
@@ -264,8 +273,8 @@ Aynı panel, sitenin deposunun bir kopyasının durduğu sunucuda; tarayıcıdan
 
 ## Testler
 
-- [ ] API testleri (`crates/typeset-admin/tests/`):
-  - Her uç nokta.
+- [x] API testleri (`crates/typeset-admin/tests/`):
+  - Her uç nokta (`find` ve `release` Chromium testlerinde; `packages/latest` ağ istediği için denenmez).
   - Yol hapsi: `../`, sembolik bağ, `.git/`.
   - Anahtar ve `Origin` denetimi.
   - Çakışma algılama.
@@ -273,15 +282,15 @@ Aynı panel, sitenin deposunun bir kopyasının durduğu sunucuda; tarayıcıdan
   - TOML yorumlarının korunması.
   - Taşımada `aliases` ve bağlantı güncellemesi.
 - [ ] Arayüz birim testleri: bileşenler ve form üretimi (şemadan).
-- [ ] Chromium uçtan uca testleri (mevcut Chromium düzeniyle):
+- [ ] Chromium uçtan uca testleri (mevcut Chromium düzeniyle; ilk dördü var, son ikisi kalıcı test değil):
   - Yeni yazı → düzenle → önizleme güncellenir → kaydet → derle.
   - Medya yükle ve sayfaya ekle.
   - Ayarı değiştir → site yenilenir.
   - Commit akışı (yerel geçici git deposunda, ağsız).
   - Panelde erişilebilirlik denetimi (axe-core kuralları ya da mevcut `a11y.rs`).
   - Klavyeyle bütün ana akışlar.
-- [ ] Hız testi: 5.000 sayfalık sitede açılış ve arama süresi.
-- [ ] Güvenlik denetimi: OWASP ASVS'nin yerel uygulama için geçerli maddeleri gözden geçirilir; sonuç `docs/admin.md`'nin güvenlik bölümüne yazılır.
+- [x] Hız testi: 5.000 sayfalık sitede açılış ve arama süresi.
+- [ ] Güvenlik denetimi: OWASP ASVS'nin yerel uygulama için geçerli maddeleri gözden geçirilir; sonuç `docs/admin.md`'nin güvenlik bölümüne yazılır. (19.11'de erişim, oturum, dosya ve git kodu gözden geçirildi; ASVS madde madde 19.12'de.)
 
 ## Çıkış kriteri
 

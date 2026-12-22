@@ -10,6 +10,7 @@ Usage: typeset <COMMAND>
 Commands:
   create   Create a new site
   dev      Serve the site locally and rebuild it whenever a file changes
+  admin    Open the admin panel: the site's pages, files and settings in the web browser, with a live preview
   build    Build the site into the output folder (`dist/`)
   check    Compile every page of the site and report problems, without writing anything
   preview  Serve the built site (`dist/`) as it is deployed: redirects and 404 pages like the Caddy server
@@ -66,6 +67,31 @@ Options:
       --host <HOST>          The address to listen on. The default only accepts this computer [default: 127.0.0.1]
       --open                 Open the site in the web browser
   -h, --help                 Print help
+
+=== typeset admin --help ===
+Open the admin panel: the site's pages, files and settings in the web browser, with a live preview
+
+Usage: typeset admin [OPTIONS]
+
+Options:
+      --root <ROOT>            The site folder (with `site.toml`). Defaults to the current directory
+      --env <ENV>              Configuration profile: `[env.<name>]` in `site.toml`. Defaults to `TYPESET_ENV`, then `production` (`development` for `typeset dev`)
+      --drafts                 Include drafts (`draft: true`)
+      --future                 Include pages dated in the future
+      --base-url <BASE_URL>    Publish at this URL instead of `base_url` from `site.toml`
+      --offline                Never download packages
+      --system-fonts           Also use fonts installed on this system (makes output machine-dependent)
+  -j, --jobs <JOBS>            How many pages to compile at once. Defaults to the number of CPU cores
+      --no-cache               Compile every page, without the page cache in `.typeset/cache/`
+      --no-hooks               Do not run the build hooks of `[hooks]` in `site.toml`
+      --strict                 Fail on warnings too, not only on errors (for CI)
+      --timings                Show how long each phase and the slowest pages took
+      --report                 Show how much JavaScript the pages load, gzipped, the heaviest first
+      --format <FORMAT>        How to report: `human` (on stderr) or `json` (one object on stdout) [default: human] [possible values: human, json]
+      --port <PORT>            The port of the panel [default: 1112, or a free one if it is taken]
+      --site-port <SITE_PORT>  The port of the site, which the panel shows as a preview [default: 1111, or a free one if it is taken]
+      --no-open                Do not open the panel in the web browser
+  -h, --help                   Print help
 
 === typeset build --help ===
 Build the site into the output folder (`dist/`)

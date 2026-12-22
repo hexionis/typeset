@@ -2,7 +2,7 @@
 // `#metadata` block of the text, and what is written there shows here.
 
 import type { ComponentChildren } from "preact";
-import { useEffect, useId, useState } from "preact/hooks";
+import { useEffect, useId, useRef, useState } from "preact/hooks";
 
 import { type FormField, type Input, type Page, thumbnail } from "./_api";
 import type { Remark } from "./_margin";
@@ -325,19 +325,16 @@ export function Control(props: ControlProps) {
         </span>
       );
     case "date":
-    case "datetime": {
-      const text = textOf(value);
-      const hasTime = input.type === "datetime" || text.includes("T");
+    case "datetime":
       return (
-        <input
+        <DateInput
           id={id}
           aria-label={label}
-          type={hasTime ? "datetime-local" : "date"}
-          value={hasTime ? text.slice(0, 16) : text}
-          onInput={({ currentTarget: { value: date } }) => set(date ? { $date: date } : null)}
+          wantsTime={input.type === "datetime"}
+          text={textOf(value)}
+          set={(date) => set(date ? { $date: date } : null)}
         />
       );
-    }
     case "enum":
     case "item":
       return input.options.length <= 4 ? (
@@ -480,6 +477,35 @@ export function Control(props: ControlProps) {
       );
     }
   }
+}
+
+/**
+ * A date, with a time if it has one; an empty one gets a time if it
+ * `wantsTime`. (An input for both would show a date without a time as empty.)
+ */
+export function DateInput({
+  wantsTime,
+  text,
+  set,
+  ...rest
+}: {
+  wantsTime: boolean;
+  text: string;
+  set: (date: string) => void;
+  id?: string;
+  "aria-label"?: string;
+}) {
+  // Kept while the date is half written, which reads as empty.
+  const hasTime = useRef(wantsTime);
+  if (text) hasTime.current = text.includes("T");
+  return (
+    <input
+      {...rest}
+      type={hasTime.current ? "datetime-local" : "date"}
+      value={text.slice(0, 16)}
+      onInput={(event) => set(event.currentTarget.value)}
+    />
+  );
 }
 
 /** A value as it was read, to be written again: its dates as dates. */

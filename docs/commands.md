@@ -6,7 +6,7 @@ Komutlar gruplara ayrılır:
 
 | Grup | Komutlar |
 |---|---|
-| Sitenin yaşamı | `create`, `dev`, `build`, `check`, `preview` |
+| Sitenin yaşamı | `create`, `dev`, `admin`, `build`, `check`, `preview` |
 | İçerik | `new page`, `new collection` |
 | Paketler | `add`, `remove`, `install`, `vendor` |
 | Bakım | `info`, `doctor`, `clean` |
@@ -40,6 +40,18 @@ Siteyi bilgisayarınızda sunar. Her kayıtta yeniden derler, tarayıcıyı yeni
 | `--open` | Tarayıcıda açar |
 
 Derleme seçeneklerinin çoğu (`--drafts`, `--future`, `--env`, `--offline`, `-j`) burada da geçerlidir.
+
+## `typeset admin`
+
+[Yönetim panelini](admin.md) tarayıcıda açar: yazılar, görseller, ayarlar ve yayımlama, canlı önizlemeyle. Siteyi de `typeset dev` gibi sunar. Panel yalnızca bu bilgisayardan ve terminalde yazan bağlantıyla açılır.
+
+| Seçenek | Ne yapar |
+|---|---|
+| `--port 1112` | Panelin portu (varsayılan 1112; doluysa boş bir port) |
+| `--site-port 1111` | Sitenin portu (varsayılan 1111; doluysa boş bir port) |
+| `--no-open` | Tarayıcıyı açmaz, yalnızca bağlantıyı yazar |
+
+`--env`, `--offline`, `--no-hooks`, `-j` gibi derleme seçenekleri burada da geçerlidir (`--base-url` hariç). `--env` verilmezse önizleme `development`, denetim ve yayımlama `production` profilini kullanır.
 
 ## `typeset build`
 

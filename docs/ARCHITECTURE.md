@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.98
+- **Sürüm:** 0.99
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -574,7 +574,7 @@ sequenceDiagram
 typeset create <klasör> [--lang tr]     Yeni site iskeleti (Türkçe ya da İngilizce örnek metinler)
 typeset build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [--no-cache] [-j N] [--strict] [--timings] [--format human|json]
 typeset dev [--port 1111] [--host 127.0.0.1] [--open] [--root] [--env] [--drafts] [--future] [--offline] [-j N]
-typeset admin [--port 1112] [--site-port 1111] [--no-open] [dev ile aynı seçenekler, --host hariç]   Yönetim paneli (KR-16, §7.8); Faz 19 bitene kadar --help'te gizli
+typeset admin [--port 1112] [--site-port 1111] [--no-open] [dev ile aynı seçenekler, --host hariç]   Yönetim paneli (KR-16, §7.8)
 typeset check [build ile aynı seçenekler, --out hariç] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 typeset new page <yol> [--root]         Frontmatter'lı yeni sayfa (taslak)
 typeset new collection <yol> [--root]   Yeni koleksiyon (_collection.toml + listeleyen index.typ)
@@ -1540,3 +1540,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.96 | 22.12.2026 | 19.8: panelde ayarlar, tema, npm paketleri ve kancalar; `settings_form.rs`, kaydedilmemiş ayarlarla önizleme |
 | 0.97 | 22.12.2026 | 19.9: panelden derleme, denetim ve yayımlama (`publish.rs`, `git.rs`); `doctor` denetimleri `typeset-site`'ta; `TYPESET_DEPLOY_HOOK` |
 | 0.98 | 22.12.2026 | 19.10: panelde hızlı arama (`find.rs`), ekran kısayolları, son açılanlar, bildirimler |
+| 0.99 | 22.12.2026 | 19.11: `typeset admin` `--help`'te görünür, belgeleri yazıldı; tarayıcı tek kullanımlık anahtarla açılır; `difference` yalnızca git'in yayımlayacağı dosyaları gösterir |

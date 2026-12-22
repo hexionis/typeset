@@ -17,6 +17,7 @@ Ayrıntı: [Komutlar](../commands.md).
 |---|---|---|
 | `typeset create <klasör> [--lang] [--theme]` | Yeni site | kararlı |
 | `typeset dev` | Yerel sunucu, canlı yenileme | kararlı |
+| `typeset admin [--port] [--site-port] [--no-open]` | [Yönetim paneli](../admin.md) | kararlı |
 | `typeset build` | Siteyi `dist/`'e derler | kararlı |
 | `typeset check` | Derler, yazmaz | kararlı |
 | `typeset preview` | `dist/`'i yayındaki gibi sunar | kararlı |
@@ -29,6 +30,7 @@ Ayrıntı: [Komutlar](../commands.md).
 | `typeset doctor`, `typeset clean` | Denetim, temizlik | kararlı |
 | `typeset util render`, `typeset util highlight-css` | Araçlar | kararlı |
 | `--format json` çıktısının alanları | Makinenin okuyacağı çıktı | kararlı |
+| Yönetim panelinin ekranları ve API'si (`/api/v1/`) | Tarayıcıdaki panel | iç |
 | İnsan için yazılan mesajların metni | Hata ve uyarı cümleleri | iç |
 
 ## Çıkış kodları
@@ -45,6 +47,7 @@ Ayrıntı: [Komutlar](../commands.md).
 |---|---|---|
 | `TYPESET_ENV` | Varsayılan profil | kararlı |
 | `TYPESET_<AYAR>` | `site.toml` ayarı (`TYPESET_BUILD__MINIFY`) | kararlı |
+| `TYPESET_DEPLOY_HOOK` | Panelin yayımdan sonra haber verdiği adres; ayar sayılmaz | kararlı |
 | `SOURCE_DATE_EPOCH` | Sabit derleme anı | kararlı |
 | `NO_COLOR` | Renksiz çıktı | kararlı |
 

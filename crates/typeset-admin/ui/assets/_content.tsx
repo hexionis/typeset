@@ -502,7 +502,9 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
                     </span>
                   );
                 })}
-                <span role="columnheader" aria-label={t("İşlemler", "Actions")} />
+                <span role="columnheader">
+                  <span class="sr">{t("İşlemler", "Actions")}</span>
+                </span>
               </div>
             </div>
             <Rows count={pages.length} height={[46, 88]} also={at}>

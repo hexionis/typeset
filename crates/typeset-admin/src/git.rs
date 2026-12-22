@@ -556,8 +556,21 @@ pub(crate) fn difference(
             run(root, &args)?
         }
         _ => {
-            // Git does not know it: all of it is new.
-            let Ok(data) = std::fs::read(root.join(path)) else {
+            // All of it is new. Only what git would take: not what it is told
+            // to leave out, which can be secret, and not where a link goes.
+            let others = ["--literal-pathspecs", "ls-files", "-z", "--others"];
+            let others = [&others[..], &["--exclude-standard", "--", path]].concat();
+            let is_new = run(root, &others)?
+                .split_terminator('\0')
+                .any(|it| it == path);
+            let file = root.join(path);
+            if !(is_new || known.is_ok())
+                || path.starts_with(".typeset/")
+                || !file.symlink_metadata().is_ok_and(|it| it.is_file())
+            {
+                return Ok(Difference::default());
+            }
+            let Ok(data) = std::fs::read(file) else {
                 return Ok(Difference::default());
             };
             return Ok(all_new(&data));

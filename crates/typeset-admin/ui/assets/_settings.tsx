@@ -249,14 +249,16 @@ function Site({
   return (
     <Page nav={nav} bar={bar}>
       {rest.length > 0 && (
-        <ul class="problems" role="alert">
-          {rest.map((it) => (
-            <li key={it.message}>
-              {it.line !== null && <b>{t(`${it.line}. satır`, `Line ${it.line}`)} </b>}
-              <span lang="en">{it.message}</span>
-            </li>
-          ))}
-        </ul>
+        <div role="alert">
+          <ul class="problems">
+            {rest.map((it) => (
+              <li key={it.message}>
+                {it.line !== null && <b>{t(`${it.line}. satır`, `Line ${it.line}`)} </b>}
+                <span lang="en">{it.message}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <div class="beside of-form">
         <div>{shown}</div>

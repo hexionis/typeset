@@ -1796,3 +1796,33 @@ fn the_site_is_written_and_shown_as_it_is_published() {
     assert_eq!(panel.api("POST", "build", &json!({})).json(), Value::Null);
     assert_eq!(panel.api("GET", "report", &Value::Null).json()["pages"], 1);
 }
+
+#[test]
+fn a_difference_tells_only_of_what_git_would_publish() {
+    let panel = Panel::start(&[("content/index.typ", "Home")]);
+    let _there = published(&panel);
+    let root = panel.root();
+    let secret = json!({ "url": "https://example.com/hidden", "token": null });
+    assert_eq!(panel.api("PUT", "server", &secret).status, 200);
+    fs::write(root.join(".gitignore"), "/.typeset/\n/dist/\n/.env\n").unwrap();
+    fs::write(root.join(".env"), "KEY=hidden").unwrap();
+    let outside = tempfile::NamedTempFile::new_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    fs::write(outside.path(), "hidden").unwrap();
+    symlink(outside.path(), root.join("content/link.typ")).unwrap();
+    for path in [
+        ".typeset/admin/secrets.toml",
+        ".env",
+        ".git/config",
+        "content/link.typ",
+        "content/../.env",
+        "/etc/passwd",
+    ] {
+        let body = json!({ "path": path, "from": null, "of": null });
+        let found = panel.api("POST", "difference", &body);
+        assert!(!found.body.contains("\"+\""), "{path}: {}", found.body);
+    }
+    fs::write(root.join("content/new.typ"), "New").unwrap();
+    let body = json!({ "path": "content/new.typ", "from": null, "of": null });
+    let found = panel.api("POST", "difference", &body).json();
+    assert_eq!(found["hunks"][0][0]["pieces"], json!([["+", "New"]]));
+}

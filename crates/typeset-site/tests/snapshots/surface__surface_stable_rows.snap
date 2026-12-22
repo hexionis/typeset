@@ -4,6 +4,7 @@ expression: "rows.join(\"\\n\")"
 ---
 Komutlar: `typeset create <klasör> [--lang] [--theme]`
 Komutlar: `typeset dev`
+Komutlar: `typeset admin [--port] [--site-port] [--no-open]`
 Komutlar: `typeset build`
 Komutlar: `typeset check`
 Komutlar: `typeset preview`
@@ -21,6 +22,7 @@ Komutlar: `--format json` çıktısının alanları
 Çıkış kodları: `2`
 Ortam değişkenleri: `TYPESET_ENV`
 Ortam değişkenleri: `TYPESET_<AYAR>`
+Ortam değişkenleri: `TYPESET_DEPLOY_HOOK`
 Ortam değişkenleri: `SOURCE_DATE_EPOCH`
 Ortam değişkenleri: `NO_COLOR`
 Dizin düzeni: `site.toml`

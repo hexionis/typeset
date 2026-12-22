@@ -7,6 +7,7 @@ const COMMANDS: &[&[&str]] = &[
     &[],
     &["create"],
     &["dev"],
+    &["admin"],
     &["build"],
     &["check"],
     &["preview"],

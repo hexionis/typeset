@@ -55,7 +55,7 @@ import {
 import { type Act, Asked, type Asking, canChange, Menu, missing, translate } from "./_changes";
 import { Form, type Values } from "./_form";
 import * as margin from "./_margin";
-import { Pop, Said } from "./_parts";
+import { Pop, Said, useSlow } from "./_parts";
 import { FormulaPicker, PagePicker, PicturePicker, TablePicker } from "./_pickers";
 import { type Follower, Preview } from "./_proof";
 import { editing, type Facts, pathFrom, titleOf, useFacts } from "./_site";
@@ -506,9 +506,6 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
     });
     view.current = v;
     if (chosen.form) fold(true);
-    // The line an address names: `/edit/content/a.typ#12`.
-    const line = Number(location.hash.slice(1));
-    if (line && line <= v.state.doc.lines) margin.jump(v, v.state.doc.line(line).from);
     set({ spot: "" });
     look();
     return () => {
@@ -524,6 +521,17 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
       }
     };
   }, [lang]);
+  // The text waits a little for the form, which goes above it.
+  const isLate = useSlow(!fields, 400);
+  const isComing = !fields && !isLate;
+  // The line an address names: `/edit/content/a.typ#12`.
+  useEffect(() => {
+    const v = view.current;
+    const line = Number(location.hash.slice(1));
+    if (v && !isComing && line && line <= v.state.doc.lines) {
+      margin.jump(v, v.state.doc.line(line).from);
+    }
+  }, [lang, isComing]);
   useEffect(
     () => () => {
       clearTimeout(looking.current.timer);
@@ -532,13 +540,23 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
     [],
   );
   useEffect(() => {
-    formOf(path).then(setFields, () => setFields([]));
+    // It can fail for a moment, while the site's files change; a form that is
+    // there stays.
+    let again: number | undefined;
+    const ask = (left: number) => {
+      formOf(path).then(setFields, () => {
+        if (left) again = setTimeout(() => ask(left - 1), 1000);
+        else setFields((before) => before ?? []);
+      });
+    };
+    ask(3);
     pictures().then(
       (all) => {
         live.current.pictures = all;
       },
       () => {},
     );
+    return () => clearTimeout(again);
   }, [built]);
   const nothing = () => {
     say(t("Bu yazıda düzeltilecek bir şey yok.", "There is nothing to correct on this page."));
@@ -768,12 +786,12 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
   return (
     <div class="desk-edit" data-show={tab}>
       <div class="bar">
-        <p class="crumb">
+        <div class="crumb">
           <a href="/content">{t("İçerik", "Content")}</a>
           <span class="faint"> / </span>
-          <b>{title ?? titleOf(page)}</b>
+          <h1>{title ?? titleOf(page)}</h1>
           {facts.seen.languages.length > 1 && <span class="faint"> · {language(page.lang)}</span>}
-        </p>
+        </div>
         <span class={`mono saved ${isDirty ? "is-blue" : "faint"}`} role="status">
           {isDirty
             ? t("kaydedilmedi", "not saved")
@@ -818,7 +836,7 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
         ))}
       </div>
       <div class="writing">
-        <div class="source" ref={source} onScroll={follow}>
+        <div class={`source ${isComing ? "coming" : ""}`} ref={source} onScroll={follow}>
           {conflict !== undefined && (
             <Conflict
               there={conflict}

@@ -4,7 +4,7 @@ Every command runs in the site folder (where `site.toml` lives); pass `--root <p
 
 | Group | Commands |
 |---|---|
-| Site lifecycle | `create`, `dev`, `build`, `check`, `preview` |
+| Site lifecycle | `create`, `dev`, `admin`, `build`, `check`, `preview` |
 | Content | `new page`, `new collection` |
 | Themes | `theme add`, `theme list`, `theme remove`, `theme upgrade`, `theme eject`, `theme new`, `theme check`, `theme info` |
 | Packages | `add`, `remove`, `install`, `vendor` |
@@ -36,6 +36,18 @@ Builds and serves the site in memory with live reload, hot CSS swap, hot island 
 | `--open` | Open the site in the default browser |
 
 Most build flags (`--drafts`, `--future`, `--env`, `--offline`, `-j`, `--no-hooks`, `--no-cache`, `--system-fonts`) work here as well.
+
+## `typeset admin`
+
+Opens the [admin panel](admin.md) in the browser: pages, pictures, settings and publishing, with a live preview. It serves the site too, like `typeset dev`. The panel opens only on this computer, with the link shown in the terminal.
+
+| Flag | Description |
+|---|---|
+| `--port <n>` | Port of the panel (default `1112`, or a free one if it is taken) |
+| `--site-port <n>` | Port of the site (default `1111`, or a free one if it is taken) |
+| `--no-open` | Do not open the browser, only show the link |
+
+Build flags such as `--env`, `--offline`, `--no-hooks` and `-j` work here as well (not `--base-url`). Without `--env`, the preview uses the `development` profile; checks and publishing use `production`.
 
 ## `typeset build`
 

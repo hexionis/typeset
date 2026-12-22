@@ -11,6 +11,11 @@ en = "Start local dev server with live reload and error overlay"
 tr = "Canlı yenilemeli yerel geliştirme sunucusunu başlatır"
 
 [[items]]
+name = "typeset admin"
+en = "Open the admin panel: manage the site from the browser, with a live preview"
+tr = "Yönetim panelini açar: siteyi tarayıcıdan, canlı önizlemeyle yönetmek"
+
+[[items]]
 name = "typeset build"
 en = "Compile the production site into dist/"
 tr = "Siteyi yayına hazır hâlde dist/ klasörüne derler"

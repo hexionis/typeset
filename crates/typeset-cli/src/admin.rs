@@ -65,7 +65,7 @@ fn start(args: &AdminArgs) -> Result<(), String> {
     let message = format!("the panel is at {} (Ctrl+C to stop)\n", admin.link());
     let _ = anstream::stderr().lock().write_all(message.as_bytes());
     if !args.no_open {
-        dev::open_browser(admin.link());
+        dev::open_browser(&admin.link_once());
     }
     admin.run(Arc::new(|event| dev::show(event, false)))
 }

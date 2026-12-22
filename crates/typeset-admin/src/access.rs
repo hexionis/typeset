@@ -49,6 +49,8 @@ pub(crate) struct Access {
     cookie: String,
     /// The hash of the link's key.
     key: blake3::Hash,
+    /// That of a key that works once.
+    once: Mutex<Option<blake3::Hash>>,
     /// The hashes of the session ids.
     sessions: Mutex<HashSet<blake3::Hash>>,
 }
@@ -62,17 +64,31 @@ impl Access {
             host: url[Position::BeforeHost..Position::AfterPort].to_owned(),
             cookie: format!("typeset_admin_{}", url.port_or_known_default().unwrap_or(0)),
             key: blake3::hash(key.as_bytes()),
+            once: Mutex::default(),
             sessions: Mutex::default(),
         };
         (access, key)
     }
 
-    /// Starts a session for the link's key: the `Set-Cookie` header.
+    /// A key that works once, for starting the browser: others who use the
+    /// computer can see what a program was started with.
+    pub(crate) fn once(&self) -> String {
+        let key = random_hex::<32>();
+        let hash = blake3::hash(key.as_bytes());
+        *self.once.lock().unwrap_or_else(PoisonError::into_inner) = Some(hash);
+        key
+    }
+
+    /// Starts a session for a key: the `Set-Cookie` header.
     pub(crate) fn start(&self, key: &str) -> Option<String> {
         // Hashes compare in constant time.
-        if blake3::hash(key.as_bytes()) != self.key {
+        let key = blake3::hash(key.as_bytes());
+        let is_once = |once: &mut blake3::Hash| *once == key;
+        let mut once = self.once.lock().unwrap_or_else(PoisonError::into_inner);
+        if once.take_if(is_once).is_none() && key != self.key {
             return None;
         }
+        drop(once);
         let id = random_hex::<32>();
         self.sessions
             .lock()
@@ -188,6 +204,16 @@ mod tests {
         );
         // The link works again, for a session of its own.
         assert_ne!(access.start(&key), Some(set));
+    }
+
+    #[test]
+    fn the_browsers_key_works_once() {
+        let (access, key) = Access::new(&Url::parse(URL).unwrap());
+        let once = access.once();
+        assert_eq!(access.start("other"), None);
+        assert!(access.start(&once).is_some());
+        assert_eq!(access.start(&once), None);
+        assert!(access.start(&key).is_some());
     }
 
     #[test]

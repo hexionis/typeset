@@ -357,8 +357,8 @@ a.name:hover {
   font: 420 12px/20px var(--mono);
   color: var(--ink-2);
 }
-.day.out {
-  opacity: 0.55;
+.day.out time {
+  color: var(--ink-3);
 }
 .day.now time {
   color: var(--blue);

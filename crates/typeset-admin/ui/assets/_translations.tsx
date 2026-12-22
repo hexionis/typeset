@@ -121,8 +121,8 @@ export function Translations({ facts: { seen, look } }: { facts: Facts; act: Act
                             <button
                               class="act"
                               aria-label={t(
-                                `Çevirisini başlat: ${titleOf(main)}, ${language(lang)}`,
-                                `Start the translation: ${titleOf(main)}, ${language(lang)}`,
+                                `${lang} Başlat: ${titleOf(main)}, ${language(lang)} çevirisi`,
+                                `${lang} Start: ${titleOf(main)}, ${language(lang)} translation`,
                               )}
                               onClick={() => void translate(main, lang)}
                             >

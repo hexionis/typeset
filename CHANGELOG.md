@@ -6,6 +6,7 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 
 ### Eklenen
 
+- **Yönetim paneli:** `typeset admin` siteyi tarayıcıdan yönetir. Yazıları canlı önizlemeyle yazmak, görsel yüklemek, veri dosyaları, etiketler ve menüler, tema ve `site.toml` ayarları, tek düğmeyle yayımlamak, eski yayıma dönmek; Türkçe ve İngilizce. Yalnızca kendi bilgisayarınızda çalışır ve sitenin dosyalarını değiştirir, veritabanı yoktur. Ayrıntı: [docs/admin.md](docs/admin.md).
 - Bir etiketin adı değişince eski adresi yenisine yönlendirilebilir: `[taxonomies]` içinde `tags = { renamed = { eski = "yeni" } }`.
 
 ### Düzeltilen

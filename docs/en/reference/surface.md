@@ -19,6 +19,8 @@ Details: [Commands](../commands.md).
 | `typeset dev` | Local dev server with live reload | stable |
 | `typeset build` | Build site into `dist/` | stable |
 | `typeset check` | Build and validate without writing output | stable |
+| `typeset admin [--port] [--site-port] [--no-open]` | The [admin panel](../admin.md) | stable |
+| Screens and API of the admin panel (`/api/v1/`) | The panel in the browser | internal |
 | `typeset preview` | Serve `dist/` with production-like rules | stable |
 | `typeset new page <path>`, `typeset new collection <path>` | Create a page or collection | stable |
 | `typeset theme add <source>`, `theme list`, `theme remove <name>` | Install, list, and remove themes | stable |
@@ -46,6 +48,7 @@ Details: [Commands](../commands.md).
 | `TYPESET_ENV` | Active build profile | stable |
 | `TYPESET_<KEY>` | Override a `site.toml` key (`TYPESET_BUILD__MINIFY`) | stable |
 | `SOURCE_DATE_EPOCH` | Fixed build timestamp | stable |
+| `TYPESET_DEPLOY_HOOK` | The address the panel tells of a new release; not a setting | stable |
 | `NO_COLOR` | Disable ANSI colors | stable |
 
 ## Directory Layout

@@ -116,6 +116,8 @@ interface Waiting {
   isPage: boolean;
   isDraft: boolean;
   isBad: boolean;
+  /** Its name says that it holds secrets. */
+  isSecret: boolean;
 }
 
 function waitingOf(git: Git, { seen }: Facts): Waiting[] {
@@ -127,6 +129,7 @@ function waitingOf(git: Git, { seen }: Facts): Waiting[] {
       isPage: change.path.startsWith("content/") && change.path.endsWith(".typ"),
       isDraft: page?.draft ?? false,
       isBad: page?.failed ?? false,
+      isSecret: /(^|\/)\.env|\.(pem|key)$/i.test(change.path),
     };
   });
 }
@@ -200,7 +203,7 @@ function Press({ facts, git, nav }: { facts: Facts; git: Git; nav: ComponentChil
   const [free, drafts] = [all.filter((it) => !it.isDraft), all.filter((it) => it.isDraft)];
   const isBack = isBackTo(git);
   const isChosen = (it: Waiting) =>
-    it.change.committed || (picked[it.change.path] ?? (!isBack && !it.isDraft && !it.isBad));
+    it.change.committed || (picked[it.change.path] ?? (!isBack && !it.isDraft && !it.isBad && !it.isSecret));
   const chosen = all.filter(isChosen);
   const isRunning = last?.running ?? false;
   const went = last?.at && !last.running && !last.failed && !chosen.length ? last : undefined;
@@ -598,7 +601,7 @@ function Fault({ error }: { error: Diagnostic }) {
 }
 
 function Row({
-  it: { change, title, isPage, isBad },
+  it: { change, title, isPage, isBad, isSecret },
   isOn,
   isOpen,
   isBusy,
@@ -650,6 +653,14 @@ function Row({
         </button>
         <span class={isBad ? "is-red" : "is-blue"}>{isBad ? t("hatalı", "has an error") : what}</span>
       </div>
+      {isSecret && (
+        <p class="hint inside-file">
+          {t(
+            "Adına bakılırsa gizli bilgi taşıyor; yayımlanınca depoyu gören herkes okur.",
+            "Its name says that it holds secrets; once published, all who see the repository can read it.",
+          )}
+        </p>
+      )}
       {isOpen && (
         <div class="inside-file">
           {from && (
