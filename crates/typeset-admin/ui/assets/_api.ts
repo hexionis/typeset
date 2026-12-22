@@ -255,6 +255,13 @@ const token = document.querySelector<HTMLMetaElement>('meta[name="typeset-token"
 
 type Method = "GET" | "PUT" | "POST" | "DELETE";
 
+/** When the panel last asked for something that may change files. */
+let wrote = 0;
+let writing = 0;
+
+/** Whether what changed just now can be the panel's own doing. */
+export const isOurs = () => writing > 0 || Date.now() - wrote < 3000;
+
 /** `body` is sent as JSON, a file as it is. */
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { "x-typeset-token": token };
@@ -264,6 +271,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   }
   let response: Response;
   let answer;
+  if (method !== "GET") writing++;
   try {
     response = await fetch(`/api/v1/${path}`, {
       method,
@@ -273,6 +281,11 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
     answer = await response.json();
   } catch (error) {
     throw new ApiError("offline", String(error));
+  } finally {
+    if (method !== "GET") {
+      writing--;
+      wrote = Date.now();
+    }
   }
   if (!response.ok) {
     const { code, message, current } = answer.error;
@@ -470,6 +483,10 @@ export const writeData = (
     ...to,
     dry,
   });
+
+/** The pages that say all these words, and the first line that does. */
+export const findWords = (text: string) =>
+  request<{ path: string; line: number; text: string }[]>("POST", "find", { text });
 
 // ---- Publishing (`src/publish.rs`, `src/git.rs`). ----
 

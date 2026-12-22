@@ -264,7 +264,7 @@ export function similar(target: string, goals: Goal[]): Goal | undefined {
 }
 
 /** How many letters to add, drop or change to get from one text to the other. */
-function distance(a: string, b: string): number {
+export function distance(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
@@ -276,3 +276,14 @@ function distance(a: string, b: string): number {
   }
   return row[b.length] ?? 0;
 }
+
+/** What the sections of `site.toml` are called; the others have a name in their field. */
+export const SECTIONS: Record<string, [tr: string, en: string]> = {
+  "": ["Site", "Site"],
+  build: ["Derleme", "Build"],
+  images: ["Görseller", "Pictures"],
+  feeds: ["Beslemeler", "Feeds"],
+  seo: ["Paylaşım", "Sharing"],
+  scripts: ["Betikler", "Scripts"],
+  hooks: ["Kancalar", "Hooks"],
+};

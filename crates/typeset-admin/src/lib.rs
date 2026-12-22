@@ -28,6 +28,7 @@ mod data;
 mod desk;
 mod edits;
 mod files;
+mod find;
 mod git;
 mod media;
 mod menus;

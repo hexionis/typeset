@@ -5,9 +5,10 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import type { Change, Folder, Page } from "./_api";
-import { Dialog, keepPlace, Mark, Pop, Said, useSlow } from "./_parts";
-import { newest, useFacts } from "./_site";
-import { create, get, go, hold, letGo, prefer, set, t, undo, useStore } from "./_store";
+import { SCREENS, screenAt, titleOfScreen } from "./_keys";
+import { Dialog, keepPlace, later, Mark, Pop, Said, useSlow } from "./_parts";
+import { editing, newest, titleOf, useFacts } from "./_site";
+import { create, get, go, hold, letGo, opened, prefer, set, t, undo, useStore } from "./_store";
 import { clock, digits, language, low, many, slug } from "./_text";
 
 /** Whether the address `at` is the screen at `href`, or a part of it. */
@@ -21,6 +22,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
   const site = useStore((state) => state.site);
   const lost = useStore((state) => state.lost);
   const at = useStore((state) => state.at);
+  const letters = useStore((state) => state.letters);
   const sheet = useRef<HTMLElement>(null);
   useKeys();
   useEffect(() => (sheet.current ? keepPlace(sheet.current) : undefined), []);
@@ -30,6 +32,14 @@ export function Shell({ children }: { children: ComponentChildren }) {
         <a class="site" href="/">
           {title ?? "Typeset"}
         </a>
+        <button
+          class="find"
+          aria-label={t("Bul ya da yap (Ctrl K)", "Find or do (Ctrl K)")}
+          onClick={() => set({ dialog: "find" })}
+        >
+          <span>{t("Bul ya da yap", "Find or do")}</span>
+          <kbd>Ctrl K</kbd>
+        </button>
         <PublishLink />
         {site && (
           <a class="open" href={site} target="_blank" rel="noopener">
@@ -56,25 +66,19 @@ export function Shell({ children }: { children: ComponentChildren }) {
       )}
       <nav class="margin" aria-label={t("Panel", "Panel")}>
         <ul>
-          {(
-            [
-              ["/", t("Pano", "Overview")],
-              ["/content", t("İçerik", "Content")],
-              ["/media", t("Medya", "Media")],
-              ["/data", t("Veri", "Data")],
-              ["/terms", t("Etiketler", "Terms")],
-              ["/menus", t("Menüler", "Menus")],
-              ["/theme", t("Görünüm", "Appearance")],
-              ["/settings", t("Ayarlar", "Settings")],
-            ] as const
-          ).map(([href, name]) => (
-            <li key={href}>
-              <a href={href} aria-current={isIn(at, href) ? "page" : undefined}>
-                <span>{name}</span>
+          {SCREENS.filter((it) => it.href !== "/publish").map((screen) => (
+            <li key={screen.href}>
+              <a
+                href={screen.href}
+                aria-current={isIn(at, screen.href) ? "page" : undefined}
+                title={letters ? `G ${t(screen.tr[1], screen.en[1])}` : undefined}
+              >
+                <span>{titleOfScreen(screen)}</span>
               </a>
             </li>
           ))}
         </ul>
+        <Recent />
       </nav>
       <main class="sheet" ref={sheet} tabIndex={-1}>
         {children}
@@ -82,6 +86,34 @@ export function Shell({ children }: { children: ComponentChildren }) {
       <Slug />
       <Dialogs />
       <Toast />
+    </div>
+  );
+}
+
+/** The pages opened last, but the one that is open. */
+function Recent() {
+  const at = useStore((state) => state.at);
+  const recent = useStore((state) => state.recent);
+  const pages = useStore((state) => state.seen?.pages);
+  const here = pages?.find((page) => editing(page.path) === at)?.path;
+  useEffect(() => {
+    if (here) opened(here);
+  }, [here]);
+  const shown = recent
+    .filter((path) => path !== here)
+    .flatMap((path) => pages?.find((page) => page.path === path) ?? [])
+    .slice(0, 4);
+  if (!shown.length) return null;
+  return (
+    <div class="seen">
+      <p>{t("Son açılanlar", "Opened last")}</p>
+      <ul>
+        {shown.map((page) => (
+          <li key={page.path}>
+            <a href={editing(page.path)}>{titleOf(page)}</a>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -376,9 +408,12 @@ function Toast() {
 
 // ---- Dialogs. ----
 
+const Find = later(async () => (await import("./_find")).Find);
+
 function Dialogs() {
   const dialog = useStore((state) => state.dialog);
   const close = () => set({ dialog: undefined });
+  if (dialog === "find") return <Find />;
   if (dialog === "new") return <NewPage close={close} />;
   if (dialog === "keys") return <Keys close={close} />;
   return null;
@@ -386,7 +421,7 @@ function Dialogs() {
 
 function NewPage({ close }: { close: () => void }) {
   const seen = useStore((state) => state.seen);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(get().title ?? "");
   const [lang, setLang] = useState(seen?.lang ?? "");
   // Collections first: most new pages go into one.
   const folders = (seen?.folders ?? [])
@@ -524,10 +559,23 @@ function Keys({ close }: { close: () => void }) {
     [
       t("Her yerde", "Everywhere"),
       [
+        ["Ctrl K", t("Bul ya da yap", "Find or do")],
         ["N", t("Yeni yazı", "New page")],
         ["Ctrl Z", t("Son işlemi geri al", "Undo the last action")],
         ["?", t("Bu liste", "This list")],
         ["Esc", t("Açılanı kapat", "Close what is open")],
+      ],
+    ],
+    [
+      t("Ekranlar", "Screens"),
+      SCREENS.map((it) => [`G ${t(it.tr[1], it.en[1])}`, titleOfScreen(it)]),
+    ],
+    [
+      t("Yazarken", "While writing"),
+      [
+        ["Ctrl S", t("Kaydet", "Save")],
+        ["Ctrl .", t("Satırdaki hatayı düzelt", "Correct the error on the line")],
+        ["F8", t("Sonraki hata", "The next error")],
       ],
     ],
     [
@@ -558,8 +606,8 @@ function Keys({ close }: { close: () => void }) {
               {keys.map(([combination, what]) => (
                 <div key={combination}>
                   <dt>
-                    {combination.split(" ").map((key) => (
-                      <kbd key={key}>{key}</kbd>
+                    {combination.split(" ").map((key, i) => (
+                      <kbd key={i}>{key}</kbd>
                     ))}
                   </dt>
                   <dd>{what}</dd>
@@ -591,27 +639,43 @@ function Keys({ close }: { close: () => void }) {
 
 function useKeys() {
   useEffect(() => {
+    // `G` was pressed: the next letter says where to.
+    let until = 0;
     const down = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      const isCommand = event.ctrlKey || event.metaKey;
+      if (isCommand && key === "k" && !event.shiftKey && !event.altKey) {
+        // The browser has its own use for it.
+        event.preventDefault();
+        event.stopPropagation();
+        if (!document.querySelector("dialog[open]")) set({ dialog: "find" });
+        return;
+      }
       if (document.querySelector("dialog[open], .pop")) return;
       const at = event.target;
       if (
         at instanceof HTMLElement &&
-        at.matches("textarea, input:not([type=checkbox], [type=radio])")
+        at.matches("textarea, [contenteditable=true], input:not([type=checkbox], [type=radio])")
       )
         return;
-      const key = event.key.toLowerCase();
-      if (event.ctrlKey || event.metaKey) {
+      if (isCommand) {
         if (key !== "z" || event.shiftKey || event.altKey) return;
         event.preventDefault();
         void undo();
       } else if (!event.altKey && get().letters) {
-        if (key !== "n" && key !== "?") return;
+        const screen = Date.now() < until ? screenAt(key) : undefined;
+        until = 0;
+        if (screen) go(screen.href);
+        else if (key === "g") until = Date.now() + 1500;
+        else if (key === "?") set({ dialog: "keys" });
+        else if (key === "n" && get().seen?.folders.length) set({ dialog: "new", title: undefined });
+        else return;
         event.preventDefault();
-        if (key === "?") set({ dialog: "keys" });
-        else if (get().seen?.folders.length) set({ dialog: "new" });
+        // A list may have its own use for the letter.
+        event.stopPropagation();
       }
     };
-    document.addEventListener("keydown", down);
-    return () => document.removeEventListener("keydown", down);
+    addEventListener("keydown", down, true);
+    return () => removeEventListener("keydown", down, true);
   }, []);
 }

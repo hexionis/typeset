@@ -10,6 +10,7 @@ import {
   type Publication,
   type Overview,
   type Preferences,
+  isOurs,
   check,
   deleteFile,
   git,
@@ -45,7 +46,13 @@ export interface State {
   /** None: as the system is. */
   theme?: "light" | "dark";
   letters: boolean;
-  dialog?: "new" | "keys";
+  dialog?: "find" | "new" | "keys";
+  /** What a new page is called, as far as that is known. */
+  title?: string;
+  /** The place on the screen an address names: `#s-images`, `#12`. */
+  spot: string;
+  /** The pages that were opened last, the last first. */
+  recent: string[];
   toast?: { text: string; undo: boolean };
   /** A picture to put into the page that is opened next. */
   putting?: string;
@@ -63,7 +70,28 @@ let state: State = {
   lang: root.lang === "tr" ? "tr" : "en",
   theme: root.dataset.theme as State["theme"],
   letters: root.dataset.letters !== "off",
+  spot: location.hash,
+  recent: readRecent(),
 };
+const RECENT = "typeset-recent";
+
+function readRecent(): string[] {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(RECENT) ?? "[]");
+    return Array.isArray(kept) ? kept.filter((it) => typeof it === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The page at `path` was opened. */
+export function opened(path: string) {
+  if (state.recent[0] === path) return;
+  const recent = [path, ...state.recent.filter((it) => it !== path)].slice(0, 12);
+  localStorage.setItem(RECENT, JSON.stringify(recent));
+  set({ recent });
+}
+
 const listeners = new Set<() => void>();
 
 export const get = () => state;
@@ -110,12 +138,12 @@ export function prefer(change: Partial<Pick<State, "lang" | "theme" | "letters">
 /** Goes to another screen of the panel. */
 export function go(at: string, hash = "") {
   if (at !== state.at || hash) history.pushState(null, "", at + hash);
-  set({ at });
+  set({ at, spot: hash });
 }
 
 /** Links between screens change the screen, not the page: what can be undone stays. */
 export function followLinks() {
-  addEventListener("popstate", () => set({ at: location.pathname }));
+  addEventListener("popstate", () => set({ at: location.pathname, spot: location.hash }));
   document.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button) return;
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -134,6 +162,11 @@ let timer = 0;
 export function say(text: string, undo = false) {
   set({ toast: { text, undo } });
   letGo();
+}
+
+/** Says what happened by itself; what can be undone stays on the screen. */
+function mention(text: string) {
+  if (!state.toast?.undo) say(text);
 }
 
 /** The notice stays while somebody reads or uses it. */
@@ -314,18 +347,49 @@ async function readGit(): Promise<Pick<State, "git" | "gitError">> {
   }
 }
 
+/** The last build failed, and that was seen. */
+let hasFailed = false;
+
 /** Follows the panel's program for as long as the page is open. */
 export function follow() {
   const quietly = () => {};
   listen({
     build(builds) {
+      const before = state.builds?.state;
       set({ builds });
+      // The editor says it beside the line.
+      if (before && !state.at.startsWith("/edit/")) {
+        if (builds.state === "failed") {
+          hasFailed = true;
+          mention(t("Site derlenemedi; nedeni Panoda yazıyor.", "The site could not be built; the overview says why."));
+        } else if (builds.state === "ready" && hasFailed) {
+          hasFailed = false;
+          mention(t("Hata giderildi, site yeniden derlendi.", "The error is gone; the site was built again."));
+        }
+      } else if (builds.state !== "building") hasFailed = builds.state === "failed";
       if (builds.state !== "building") refresh().catch(quietly);
       else if (state.seen === undefined) set({ seen: null });
     },
-    changed() {},
+    changed(paths) {
+      const [first] = paths;
+      // The least of all notices: it takes the place of none.
+      if (!first || state.toast || isOurs()) return;
+      const name = first.split("/").at(-1);
+      mention(
+        paths.length > 1
+          ? t(`${paths.length} dosya panelin dışında değişti.`, `${paths.length} files changed outside the panel.`)
+          : t(`${name} panelin dışında değişti.`, `${name} changed outside the panel.`),
+      );
+    },
     published(publication) {
       set({ publication });
+      if (!publication.running && state.at !== "/publish") {
+        mention(
+          publication.failed
+            ? t("Yayımlama tamamlanamadı; nedeni Yayımla ekranında.", "Publishing did not finish; the publish screen says why.")
+            : t("Site yayımlandı.", "The site is published."),
+        );
+      }
       if (!publication.running) readGit().then(set).catch(quietly);
     },
     connected(connected, gone) {

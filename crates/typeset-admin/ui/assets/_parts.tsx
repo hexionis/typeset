@@ -1,7 +1,9 @@
 // The parts every screen is made of.
 
-import type { ComponentChildren, RefObject } from "preact";
+import type { ComponentChildren, ComponentType, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+
+import { explain, say } from "./_store";
 
 /** Whether somebody asked for less motion. */
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -221,3 +223,23 @@ export function useFlip<T extends HTMLElement>(deps: unknown[]): [RefObject<T | 
   };
   return [ref, keep];
 }
+
+/** What is loaded when it is shown first; meanwhile `empty`. */
+export function later(load: () => Promise<ComponentType>, empty: ComponentChildren = null) {
+  let loaded: ComponentType | undefined;
+  return function Later() {
+    const [Screen, setScreen] = useState(() => loaded);
+    useEffect(() => {
+      if (Screen) return;
+      load().then(
+        (it) => {
+          loaded = it;
+          setScreen(() => it);
+        },
+        (error: unknown) => say(explain(error)),
+      );
+    }, []);
+    return Screen ? <Screen /> : <>{empty}</>;
+  };
+}
+

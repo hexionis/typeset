@@ -509,6 +509,7 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
     // The line an address names: `/edit/content/a.typ#12`.
     const line = Number(location.hash.slice(1));
     if (line && line <= v.state.doc.lines) margin.jump(v, v.state.doc.line(line).from);
+    set({ spot: "" });
     look();
     return () => {
       keep();

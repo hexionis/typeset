@@ -40,7 +40,7 @@ export function Content() {
         <button
           class="btn first"
           disabled={!facts?.seen.folders.length}
-          onClick={() => set({ dialog: "new" })}
+          onClick={() => set({ dialog: "new", title: undefined })}
         >
           {t("Yeni yazı", "New page")} <kbd>N</kbd>
         </button>

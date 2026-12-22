@@ -986,3 +986,84 @@ fn changes_are_published_and_an_earlier_release_comes_back() {
     assert!(root.join("dist/index.html").exists());
     assert!(server.interrupt(Duration::from_secs(5)));
 }
+
+/// Pages, their texts, settings and actions are found from one field; the
+/// keyboard goes everywhere, and what happens outside is said.
+#[test]
+fn everything_is_found_from_one_field_and_by_keys() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let page_of =
+        |title: &str, text: &str| format!("#metadata((title: \"{title}\"))<frontmatter>\n{text}\n");
+    let dir = site(&[
+        ("content/index.typ", &page_of("Home", "Words")),
+        (
+            "content/light.typ",
+            &page_of("Işık ve gölge", "Nothing here"),
+        ),
+        (
+            "content/other.typ",
+            &page_of("Other", "First\n\nA lantern of İstanbul"),
+        ),
+    ]);
+    let root = dir.path();
+    let (mut server, link) = Server::admin(root);
+    let mut page = Page::open(&browser);
+    page.goto(&link);
+    page.wait("document.querySelector('.margin a[href=\"/settings\"]')");
+    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    page.wait("document.querySelector('.slug').textContent.includes('3 pages')");
+    let find = |page: &mut Page, text: &str| {
+        press(page, "k", "ctrlKey: true");
+        fill(page, ".palette input", text);
+    };
+    let first = "document.querySelector('.palette [aria-selected=true]')";
+
+    // Without its accents, and with a wrong letter.
+    find(&mut page, "isik");
+    page.wait(&format!("{first}.textContent.startsWith('Işık ve gölge')"));
+    fill(&mut page, ".palette input", "golke");
+    page.wait(&format!("{first}?.textContent.startsWith('Işık ve gölge')"));
+
+    // In a text: it opens at the line.
+    fill(&mut page, ".palette input", "istanbul lantern");
+    page.wait(&format!("{first}?.querySelector('.snippet mark')"));
+    press(&mut page, "Enter", "");
+    page.wait("location.pathname === '/edit/content/other.typ'");
+    page.wait("document.querySelector('.cm-activeLine')?.textContent.startsWith('A lantern')");
+
+    // A setting: its field has the focus.
+    find(&mut page, "avif quality");
+    page.wait(&format!("{first}?.textContent.startsWith('AVIF quality')"));
+    press(&mut page, "Enter", "");
+    page.wait("document.activeElement.getAttribute('aria-label') === 'AVIF quality'");
+    page.wait("document.querySelector('.seen a')?.textContent === 'Other'");
+
+    // Letters go to the screens, but not while somebody writes.
+    press(&mut page, "g", "");
+    press(&mut page, "m", "");
+    assert_eq!(page.eval("location.pathname"), "/settings");
+    page.eval("document.activeElement.blur()");
+    press(&mut page, "g", "");
+    press(&mut page, "n", "");
+    page.wait("location.pathname === '/menus'");
+    page.wait("!document.querySelector('dialog')");
+
+    // What is not there can be made.
+    find(&mut page, "Brand new");
+    page.wait(&format!("{first}?.textContent.includes('New page titled')"));
+    press(&mut page, "Enter", "");
+    page.wait("document.querySelector('dialog .input.big')?.value === 'Brand new'");
+    click(&mut page, "dialog .btn", "Cancel");
+
+    // Longer after the panel wrote something than it takes for its own.
+    std::thread::sleep(Duration::from_millis(3100));
+    write(root, "content/light.typ", &page_of("Işık", "More"));
+    page.wait("document.querySelector('.toast').textContent.includes('light.typ changed outside the panel')");
+    write(root, "content/light.typ", &page_of("Işık", "#nope"));
+    page.wait("document.querySelector('.toast').textContent.includes('could not be built')");
+    write(root, "content/light.typ", &page_of("Işık", "Fine"));
+    page.wait("document.querySelector('.toast').textContent.includes('The error is gone')");
+    assert!(server.interrupt(Duration::from_secs(5)));
+}

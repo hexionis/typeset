@@ -82,7 +82,7 @@ fn extension(name: &str) -> Option<String> {
 }
 
 /// Calls `f` with every file below `folder` and its path from the site.
-fn each_file(folder: &Path, path: &str, f: &mut dyn FnMut(&fs::DirEntry, String)) {
+pub(crate) fn each_file(folder: &Path, path: &str, f: &mut dyn FnMut(&fs::DirEntry, String)) {
     for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         let below = if path.is_empty() {

@@ -1,12 +1,12 @@
 // The panel's interface: the screen its address says, inside the shell.
 
-import type { ComponentType } from "preact";
 import { render } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 
 import { Overview } from "./_overview";
+import { later } from "./_parts";
 import { Shell } from "./_shell";
-import { explain, follow, followLinks, say, t, useStore } from "./_store";
+import { follow, followLinks, t, useStore } from "./_store";
 
 function App() {
   const title = useStore((state) => state.seen?.title);
@@ -28,35 +28,18 @@ function App() {
   );
 }
 
-/** A screen that is loaded when it is opened first. */
-function later(load: () => Promise<ComponentType>) {
-  let loaded: ComponentType | undefined;
-  return function Later() {
-    const [Screen, setScreen] = useState(() => loaded);
-    useEffect(() => {
-      if (Screen) return;
-      load().then(
-        (it) => {
-          loaded = it;
-          setScreen(() => it);
-        },
-        (error: unknown) => say(explain(error)),
-      );
-    }, []);
-    return Screen ? <Screen /> : <div class="pad" />;
-  };
-}
+const Content = later(async () => (await import("./_content")).Content, <div class="pad" />);
+const Media = later(async () => (await import("./_media")).Media, <div class="pad" />);
+const Editor = later(async () => (await import("./_editor")).Editor, <div class="pad" />);
 
-const Content = later(async () => (await import("./_content")).Content);
-const Media = later(async () => (await import("./_media")).Media);
-const Editor = later(async () => (await import("./_editor")).Editor);
+const Data = later(async () => (await import("./_data")).Data, <div class="pad" />);
+const Terms = later(async () => (await import("./_terms")).Terms, <div class="pad" />);
+const Menus = later(async () => (await import("./_menus")).Menus, <div class="pad" />);
+const Theme = later(async () => (await import("./_theme")).Theme, <div class="pad" />);
+const Settings = later(async () => (await import("./_settings")).Settings, <div class="pad" />);
+const Publish = later(async () => (await import("./_publish")).Publish, <div class="pad" />);
 
-const Data = later(async () => (await import("./_data")).Data);
-const Terms = later(async () => (await import("./_terms")).Terms);
-const Menus = later(async () => (await import("./_menus")).Menus);
-const Theme = later(async () => (await import("./_theme")).Theme);
-const Settings = later(async () => (await import("./_settings")).Settings);
-const Publish = later(async () => (await import("./_publish")).Publish);
+type ComponentType = typeof NoScreen;
 
 const screens = (): [href: string, name: string, screen: ComponentType][] => [
   ["/", t("Pano", "Overview"), Overview],

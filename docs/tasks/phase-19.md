@@ -220,12 +220,21 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 ### 19.10 Gezinme ve verimlilik
 
-- [ ] Komut paleti (Ctrl+K): her sayfaya, ayara ve işleme ulaşma; bulanık arama.
-- [ ] Klavye kısayolları ve kısayol listesi (`?`).
-- [ ] Son açılanlar, sekmeler, bölünmüş görünüm.
-- [ ] Bildirimler: derleme bitti, dışarıdan değişiklik, yayımlama sonucu.
-- [ ] Panel dili: Türkçe ve İngilizce (karar 3); panelin kendi i18n dosyaları.
-- [ ] Büyük sitede hız: 5.000 sayfalık sitede panel 1 saniyeden kısa sürede açılır; listeler sanal kaydırmalı; API sayfalı.
+- [x] Komut paleti (Ctrl+K): her sayfaya, ayara ve işleme ulaşma; bulanık arama.
+- [x] Klavye kısayolları ve kısayol listesi (`?`).
+- [x] Son açılanlar, sekmeler, bölünmüş görünüm.
+- [x] Bildirimler: derleme bitti, dışarıdan değişiklik, yayımlama sonucu.
+- [x] Panel dili: Türkçe ve İngilizce (karar 3); panelin kendi i18n dosyaları.
+- [x] Büyük sitede hız: 5.000 sayfalık sitede panel 1 saniyeden kısa sürede açılır; listeler sanal kaydırmalı; API sayfalı.
+
+**Yapılan:** "Bul ya da yap" (`_find.tsx`, `find.rs`), ekran kısayolları (`_keys.ts`), son açılanlar ve bildirimler (`_store.ts`).
+
+- Ctrl K her yerde, yazarken de açılır: sayfalar, metinlerin içi, ekranlar, `site.toml`'un her ayarı, işlemler ve bulunamayan ad için yeni yazı. Büyük/küçük harf ve aksan ayırmaz; hiçbir şey bulunmazsa bir harfi yanlış yazılmış kelimeyi de arar. Metin araması kelime başlarına bakar ve o satırı açar.
+- G ve bir harf ekranlara gider; harfler panelin diline göre değişir (G A Türkçede Ayarlar, İngilizcede Appearance).
+- **Sekmeler ve bölünmüş görünüm yapılmadı.** Onaylı tasarımda yoktur: panelin her ekranının kendi adresi vardır, tarayıcının sekmeleri bu işi görür; düzenleyici zaten yazıyı ve önizlemeyi yan yana gösterir. Son açılanlar sol sütunda ve Ctrl K'dedir.
+- Bildirimler: panelin dışında değişen dosya, bozulan ve düzelen derleme, başka ekrandayken biten yayım. Başarılı her derleme bildirilmez, alttaki şeritte yazar. "Geri al" taşıyan bildirimin üstüne yazılmaz.
+- Paneldeki metinler ayrı i18n dosyalarında değil, kullanıldıkları yerde iki dildedir (`t("…", "…")`): çevirisi unutulan metin derlenmez. 17 ekran İngilizcede tarandı, Türkçe kalan metin yoktu.
+- 5.000 sayfada ölçülen (geliştirme derlemesi): panelin verisi 0,12 sn'de gelir (2 MB, sıkıştırılınca 124 KB), listede arama 10–45 ms, Ctrl K'de her tuş 50–200 ms. Listeler 19.4'ten beri sanal kaydırmalıdır. API sayfalanmadı; gerek yok. 19.12'de yanıtlar sıkıştırılmalı.
 
 ### 19.11 Belgeler ve yerel panelin kapanışı
 

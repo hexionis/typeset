@@ -20,8 +20,8 @@ import {
 import { Field, isObject, plain, TextOf } from "./_data";
 import { useWriting } from "./_draft";
 import { dated } from "./_form";
-import { type Facts, useFacts } from "./_site";
-import { explain, inspect, say, t, useStore } from "./_store";
+import { type Facts, SECTIONS, useFacts } from "./_site";
+import { explain, inspect, say, set as arrive, t, useStore } from "./_store";
 import { ago, digits } from "./_text";
 
 export type Values = Record<string, unknown>;
@@ -140,17 +140,6 @@ const Page = ({
   </div>
 );
 
-/** What the sections are called; the others have a name in their field. */
-const SECTIONS: Record<string, [tr: string, en: string]> = {
-  "": ["Site", "Site"],
-  build: ["Derleme", "Build"],
-  images: ["Görseller", "Pictures"],
-  feeds: ["Beslemeler", "Feeds"],
-  seo: ["Paylaşım", "Sharing"],
-  scripts: ["Betikler", "Scripts"],
-  hooks: ["Kancalar", "Hooks"],
-};
-
 function Site({
   facts,
   opened,
@@ -165,6 +154,18 @@ function Site({
   asText: boolean;
 }) {
   const { values, set, problems, written, change, draft, bar, isText } = useSite(opened, load);
+  const spot = useStore((state) => state.spot);
+  useEffect(() => {
+    // `#s-images/quality`: a setting that was asked for.
+    const [section = "", name] = spot.slice(1).split("/");
+    const part = document.getElementById(section);
+    if (!section || !part) return;
+    const label = name ? part.querySelector(`[data-field="${CSS.escape(name)}"]`) : undefined;
+    (label ?? part).scrollIntoView({ block: label ? "center" : "start" });
+    const control = "input, select, textarea, button";
+    label?.nextElementSibling?.querySelector<HTMLElement>(control)?.focus({ preventScroll: true });
+    arrive({ spot: "" });
+  }, [spot]);
   if (asText || isText || !opened.value) {
     return (
       <Page nav={nav} bar={bar}>

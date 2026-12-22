@@ -31,6 +31,7 @@
 //! | `POST theme/add`, `theme/remove`, `theme/upgrade`, `theme/eject` | what `typeset theme` does |
 //! | `GET packages` | the npm packages ([`crate::packages`]); `GET packages/latest`: their latest versions |
 //! | `POST packages` | adds or removes some: the packages |
+//! | `POST find` | the pages that say all words of `text`, and the line |
 //! | `GET publish` | how the last publication went ([`crate::publish`]) |
 //! | `POST publish` | starts one: `files`, `note`; or `back_to` a commit |
 //! | `POST pull` | takes in what others published |
@@ -85,7 +86,7 @@ use crate::panel::{Checked, News, Panel, Seen};
 use crate::preferences::Preferences;
 use crate::settings::{self, NewSettings};
 use crate::terms::NewTerm;
-use crate::{git, packages, panel, publish, theme, thumbnail, ui};
+use crate::{find, git, packages, panel, publish, theme, thumbnail, ui};
 use typeset_site::output::DEFAULT_OUT_DIR;
 use typeset_site::preview::PreviewKind;
 use typeset_typst::Diagnostic;
@@ -146,6 +147,7 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         .route("/theme/eject", post(eject_file))
         .route("/packages", get(list_packages).post(change_packages))
         .route("/packages/latest", get(latest_packages))
+        .route("/find", post(find_words))
         .route("/publish", get(publication).post(start_publishing))
         .route("/pull", post(pull))
         .route("/difference", post(difference))
@@ -954,6 +956,21 @@ async fn examine(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> 
         typeset_site::doctor::examine(&panel.root, &options, std::path::Path::new(DEFAULT_OUT_DIR))
     })
     .await?;
+    Ok(Json(found).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Asked {
+    text: String,
+}
+
+async fn find_words(
+    State(panel): State<Arc<Panel>>,
+    asked: Result<Json<Asked>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(asked) = asked?;
+    let found = blocking(move || find::find(&panel.root, &asked.text)).await?;
     Ok(Json(found).into_response())
 }
 

@@ -421,7 +421,7 @@ export function Field({
   const why = inLanguage(field.description);
   return (
     <>
-      <span class="l">
+      <span class="l" data-field={field.name}>
         {name}
         {field.required && <span class="faint"> · {t("gerekli", "required")}</span>}
       </span>

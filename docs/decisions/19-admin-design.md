@@ -199,10 +199,10 @@ Yazı bilgisi, veri ve tema formları Faz 16'nın şemasından üretilir; alan a
 | İlk ekranın JavaScript'i (gzip) | 45 KB | 36 KB |
 | Öteki ekranların her biri, açılınca (gzip) | 15 KB | en çok 12 KB |
 | Düzenleyicinin parçası, yalnızca bir yazı açılınca (gzip) | 140 KB | 19.8'de 132 KB |
-| Hepsinin toplamı (gzip) | 230 KB | 19.9'da 222 KB (sınır 19.8'e kadar 210'du) |
+| Hepsinin toplamı (gzip) | 230 KB | 19.10'da 226 KB (sınır 19.8'e kadar 210'du) |
 | CSS (gzip) | 25 KB | 20 KB |
 | LCP, INP, CLS | 2,0 sn, 200 ms, 0,05 | 19.11'de ölçülür |
-| 5.000 sayfalık sitede açılış | 1 sn | 19.11'de ölçülür |
+| 5.000 sayfalık sitede açılış | 1 sn | 19.10'da veri 0,12 sn'de geldi |
 
 Skill'in 170 KB'lık toplam sınırı tanıtım siteleri içindir. Burada toplamın yarısından çoğu kod düzenleyicidir ve yalnızca bir yazı açılınca iner. Dosya adlarında parmak izi vardır: tarayıcı her parçayı bir kez indirir ve saklar.
 
