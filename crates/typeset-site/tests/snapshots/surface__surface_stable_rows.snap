@@ -70,6 +70,7 @@ Kancalar: `typeset/hooks` modülü: `write`, `distFiles`, `readDist`, `changed`,
 `site.toml`: `taxonomies.<ad>.feed`
 `site.toml`: `taxonomies.<ad>.paginate`
 `site.toml`: `taxonomies.<ad>.title`
+`site.toml`: `taxonomies.<ad>.renamed`
 `site.toml`: `build`
 `site.toml`: `build.minify`
 `site.toml`: `build.pdf`

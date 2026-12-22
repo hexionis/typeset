@@ -115,6 +115,19 @@ pub(crate) fn paths(root: &Path) -> Vec<String> {
     found
 }
 
+/// Calls `f` with every text file of the site and its path.
+pub(crate) fn site_texts(root: &Path, f: &mut dyn FnMut(&str, &str)) {
+    each_file(root, "", &mut |entry, path| {
+        let is_text = extension(&path).is_some_and(|it| it == "typ" || TEXTS.contains(&&*it));
+        if is_text
+            && entry.metadata().is_ok_and(|data| data.len() <= MAX_TEXT)
+            && let Ok(text) = fs::read_to_string(entry.path())
+        {
+            f(&path, &text);
+        }
+    });
+}
+
 /// The site's pictures, the newest first.
 pub(crate) fn list(root: &Path) -> Vec<Picture> {
     let mut pictures = BTreeMap::new();

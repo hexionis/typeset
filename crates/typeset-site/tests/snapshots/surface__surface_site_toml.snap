@@ -54,6 +54,7 @@ seo.twitter
 taxonomies
 taxonomies.<ad>.feed
 taxonomies.<ad>.paginate
+taxonomies.<ad>.renamed
 taxonomies.<ad>.title
 theme
 title

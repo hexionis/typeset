@@ -4,6 +4,10 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 
 ## Yayımlanmadı
 
+### Eklenen
+
+- Bir etiketin adı değişince eski adresi yenisine yönlendirilebilir: `[taxonomies]` içinde `tags = { renamed = { eski = "yeni" } }`.
+
 ### Düzeltilen
 
 - Başlıklar dilin alfabe sırasına göre dizilir; Ç, İ, Ö, Ş, Ü ile başlayanlar artık Z'den sonraya düşmez. Koleksiyonlarda (`sort_by = "title"`), menülerde, `pages(sort: "title")`'da ve şablonlardaki `sections`'ta geçerlidir; her dil kendi kuralını kullanır.

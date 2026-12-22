@@ -13,34 +13,19 @@ function App() {
   // Every text is drawn again in the other language.
   const lang = useStore((state) => state.lang);
   const at = useStore((state) => state.at);
-  const isContent = /^\/content(\/|$)/.test(at);
-  const isEditor = at.startsWith("/edit/");
+  const screen = screens().find(([href]) =>
+    href === "/" ? at === href : at === href || at.startsWith(`${href}/`),
+  );
+  const name = screen?.[1] ?? t("Bulunamadı", "Not found");
   useEffect(() => {
-    const screen =
-      at === "/"
-        ? t("Pano", "Overview")
-        : isContent
-          ? t("İçerik", "Content")
-          : at === "/media"
-            ? t("Medya", "Media")
-            : isEditor
-              ? t("Yazı", "Page")
-              : t("Bulunamadı", "Not found");
-    document.title = `${screen} · ${title || "Typeset"}`;
-  }, [title, lang, at]);
-  return <Shell>
-      {at === "/" ? (
-        <Overview />
-      ) : isContent ? (
-        <Content />
-      ) : at === "/media" ? (
-        <Media />
-      ) : isEditor ? (
-        <Editor />
-      ) : (
-        <NoScreen />
-      )}
-    </Shell>;
+    document.title = `${name} · ${title || "Typeset"}`;
+  }, [title, lang, name]);
+  const Screen = screen?.[2] ?? NoScreen;
+  return (
+    <Shell>
+      <Screen />
+    </Shell>
+  );
 }
 
 /** A screen that is loaded when it is opened first. */
@@ -65,6 +50,20 @@ function later(load: () => Promise<ComponentType>) {
 const Content = later(async () => (await import("./_content")).Content);
 const Media = later(async () => (await import("./_media")).Media);
 const Editor = later(async () => (await import("./_editor")).Editor);
+
+const Data = later(async () => (await import("./_data")).Data);
+const Terms = later(async () => (await import("./_terms")).Terms);
+const Menus = later(async () => (await import("./_menus")).Menus);
+
+const screens = (): [href: string, name: string, screen: ComponentType][] => [
+  ["/", t("Pano", "Overview"), Overview],
+  ["/content", t("İçerik", "Content"), Content],
+  ["/media", t("Medya", "Media"), Media],
+  ["/data", t("Veri", "Data"), Data],
+  ["/terms", t("Etiketler", "Terms"), Terms],
+  ["/menus", t("Menüler", "Menus"), Menus],
+  ["/edit", t("Yazı", "Page"), Editor],
+];
 
 const NoScreen = () => (
   <div class="pad">

@@ -207,3 +207,25 @@ fn bad_aliases_are_errors() {
         "{errors:#?}"
     );
 }
+
+#[test]
+fn renamed_terms_redirect() {
+    let page = |tag: &str| format!("#metadata((title: \"T\", tags: (\"{tag}\",)))<frontmatter>");
+    let dir = site(
+        "[taxonomies]\ntags = { renamed = { Eski = \"yeni\", b = \"yeni\", gone = \"none\" } }",
+        &[
+            ("content/a.typ", &page("Yeni")),
+            ("content/b.typ", &page("b")),
+        ],
+    );
+    let output = build(dir.path()).unwrap();
+    assert!(
+        text(&output, "tags/eski/index.html").contains("url=https://example.com/blog/tags/yeni/")
+    );
+    assert_eq!(
+        text(&output, "_redirects.caddy"),
+        "redir /blog/tags/eski/ /blog/tags/yeni/ permanent\n"
+    );
+    // A term that has pages keeps its own.
+    assert!(!text(&output, "tags/b/index.html").contains("http-equiv=\"refresh\""));
+}

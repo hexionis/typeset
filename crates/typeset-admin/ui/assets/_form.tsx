@@ -47,7 +47,7 @@ const inLanguage = (texts: Record<string, string>) =>
   texts[get().lang] ?? texts[""] ?? Object.values(texts)[0];
 
 /** What the field is called; a taxonomy by its title. */
-function nameOf(field: FormField, facts: Facts): string {
+export function nameOf(field: FormField, facts: Facts): string {
   const { seen } = facts;
   const taxonomy = seen.taxonomies.find((it) => it.name === field.name)?.titles;
   const common = COMMON[field.name];
@@ -155,7 +155,8 @@ function DraftSwitch({ value, set, date }: { value: boolean; set: Set; date: unk
 }
 
 interface Around {
-  page: Page;
+  /** The file it is in. */
+  page: Pick<Page, "path">;
   facts: Facts;
 }
 
@@ -240,7 +241,7 @@ interface ControlProps extends Around {
 }
 
 /** The control for one kind of value. */
-function Control(props: ControlProps) {
+export function Control(props: ControlProps) {
   const { id, input, value, set, hint, page, facts, label } = props;
   const named = { id, "aria-label": label, placeholder: hint };
   switch (input.type) {
@@ -368,7 +369,13 @@ function Control(props: ControlProps) {
     case "image": {
       const written = textOf(value);
       const isOurs = written && !/^(https?:)?\/\//.test(written);
-      const path = isOurs ? resolved(page.path, written) : undefined;
+      // A data file names it by its address.
+      const isData = page.path.startsWith("data/");
+      const path = !isOurs
+        ? undefined
+        : isData && !/^\/(static|content)\//.test(written)
+          ? resolved("static/", written.replace(/^\//, ""))
+          : resolved(page.path, written);
       return (
         <>
           {path && <img src={thumbnail(path)} alt="" />}
@@ -377,10 +384,11 @@ function Control(props: ControlProps) {
             {(close) => (
               <PicturePicker
                 at={path}
-                folder={page.path.slice(0, page.path.lastIndexOf("/"))}
+                folder={isData ? "static/img" : page.path.slice(0, page.path.lastIndexOf("/"))}
                 take={(to) => {
                   close();
-                  set(to ? pathFrom(page.path, to, "") : null);
+                  if (!to) set(null);
+                  else set(isData ? `/${to.replace(/^static\//, "")}` : pathFrom(page.path, to, ""));
                 }}
               />
             )}
@@ -419,6 +427,12 @@ function Control(props: ControlProps) {
         </>
       );
     }
+    case "other":
+      return (
+        <span class="soft">
+          {value === undefined || value === null ? t("yok", "none") : JSON.stringify(value)}
+        </span>
+      );
     case "list":
       return props.words ? <Words {...props} words={props.words} /> : <Items {...props} input={input} />;
     case "object": {
@@ -448,7 +462,7 @@ function Control(props: ControlProps) {
 }
 
 /** A value as it was read, to be written again: its dates as dates. */
-function dated(input: Input, value: unknown): unknown {
+export function dated(input: Input, value: unknown): unknown {
   if (value === null || value === undefined) return value;
   if ((input.type === "date" || input.type === "datetime") && typeof value === "string" && value) {
     return { $date: value.slice(0, 16) };

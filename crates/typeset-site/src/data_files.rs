@@ -59,7 +59,7 @@ pub struct DataFile {
     /// The contents, checked against the schema; dates of TOML as ISO 8601
     /// text.
     pub value: Arc<Json>,
-    schema: Option<Arc<ContentSchema>>,
+    pub(crate) schema: Option<Arc<ContentSchema>>,
     /// The TOML file, which has dates.
     original: Option<Arc<toml::Value>>,
     /// With a schema, what pages read: `value` as JSON, with Typst's dates.
@@ -95,8 +95,8 @@ pub struct DataFiles {
 
 /// The files of `data/`, found but not read: by name, extension and path.
 #[derive(Default)]
-struct Found {
-    files: BTreeMap<String, (String, PathBuf)>,
+pub(crate) struct Found {
+    pub(crate) files: BTreeMap<String, (String, PathBuf)>,
     schemas: BTreeMap<String, PathBuf>,
 }
 
@@ -338,7 +338,13 @@ impl DataFiles {
 
 /// The data files below `layer` (relative to `root`), by name: extension and
 /// path.
-fn find(root: &Path, layer: &Path, folder: &str, found: &mut Found, errors: &mut Vec<String>) {
+pub(crate) fn find(
+    root: &Path,
+    layer: &Path,
+    folder: &str,
+    found: &mut Found,
+    errors: &mut Vec<String>,
+) {
     let dir = layer.join(folder);
     let entries = match fs::read_dir(root.join(&dir)) {
         Ok(entries) => entries,
@@ -450,14 +456,14 @@ fn read(
 }
 
 /// A file's contents checked against its schema.
-struct CheckedFile {
+pub(crate) struct CheckedFile {
     value: Json,
-    errors: Vec<Issue>,
+    pub(crate) errors: Vec<Issue>,
     warnings: Vec<Issue>,
 }
 
 /// Checks a table, or each item of a list.
-fn check<'a>(
+pub(crate) fn check<'a>(
     schema: &ContentSchema,
     value: &Json,
     context: &dyn Fn() -> Context<'a>,
@@ -529,7 +535,7 @@ fn describe(issues: &[Issue], extension: &str, path: &Path, text: &str) -> Vec<S
 
 /// Gives the cells of a CSV file the types of the schema where they fit; an
 /// empty cell is no value.
-fn convert_cells(rows: &mut Json, schema: &Schema) {
+pub(crate) fn convert_cells(rows: &mut Json, schema: &Schema) {
     let fields = rows
         .as_array_mut()
         .into_iter()
@@ -632,7 +638,7 @@ pub(crate) fn date_text(text: &str) -> Option<String> {
 
 /// The line and column where the value at `path` is written, or the closest
 /// one around it.
-fn place(extension: &str, text: &str, path: &[String]) -> Option<(usize, usize)> {
+pub(crate) fn place(extension: &str, text: &str, path: &[String]) -> Option<(usize, usize)> {
     match extension {
         "toml" => locate(text, path),
         "csv" => {
@@ -731,9 +737,9 @@ impl<'de> Visitor<'de> for Seek<'_> {
 
 /// A mistake in a data file, with its line and column if known.
 #[derive(Debug)]
-struct Problem {
-    at: Option<(usize, usize)>,
-    message: String,
+pub(crate) struct Problem {
+    pub(crate) at: Option<(usize, usize)>,
+    pub(crate) message: String,
 }
 
 impl Problem {
@@ -746,7 +752,7 @@ impl Problem {
 }
 
 /// The contents as JSON, and as TOML if they are: JSON has no dates.
-fn parse(extension: &str, data: &[u8]) -> Result<(Json, Option<toml::Value>), Problem> {
+pub(crate) fn parse(extension: &str, data: &[u8]) -> Result<(Json, Option<toml::Value>), Problem> {
     let text = std::str::from_utf8(data).map_err(|err| {
         let line = data[..err.valid_up_to()]
             .iter()

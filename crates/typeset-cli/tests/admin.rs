@@ -644,3 +644,137 @@ fn pictures_are_uploaded_described_used_and_deleted() {
     );
     assert!(server.interrupt(Duration::from_secs(5)));
 }
+
+#[test]
+fn data_menus_and_terms_are_edited_and_keep_their_comments() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let team = "# Everybody\n\n[[members]]\nname = \"Ada\" # the first\nsince = 2025-03-01\nabout = { en = \"Hi\" }\n\n\
+                [[members]]\nname = \"Can\"\nsince = 2026-01-10\n";
+    let page_of = |title: &str, tags: &str| {
+        format!("#metadata((title: \"{title}\", tags: {tags}))<frontmatter>\nWords\n")
+    };
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\n#data-file(\"team\").members.len()\n",
+        ),
+        ("content/a.typ", &page_of("Aa", "(\"typst\", \"web\")")),
+        ("content/b.typ", &page_of("Bb", "(\"web\",)")),
+        ("data/team.toml", team),
+        (
+            "data/team.schema.toml",
+            "[members]\ntype = \"list\"\n[members.items]\ntype = \"object\"\n[members.items.fields]\n\
+             name = { type = \"string\", required = true }\nsince = \"date\"\n\
+             about = { type = \"object\", fields = { en = \"string\" } }\n",
+        ),
+    ]);
+    let config = "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n\n[menu]\n\
+                  main = [\n  { title = \"A\", url = \"/a/\" }, # first\n  { title = \"B\", url = \"/b/\" },\n]\n";
+    write(dir.path(), "site.toml", config);
+    let root = dir.path();
+    let wait_for = |path: &str, is_so: &dyn Fn(&str) -> bool| {
+        let start = std::time::Instant::now();
+        loop {
+            let text = fs::read_to_string(root.join(path)).unwrap_or_default();
+            if is_so(&text) {
+                return;
+            }
+            assert!(start.elapsed() < Duration::from_secs(20), "{path}: {text}");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    let (mut server, link) = Server::admin(root);
+    let mut page = Page::open(&browser);
+    page.goto(&link);
+    page.wait("document.querySelector('.margin a[href=\"/data\"]')");
+    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    let open = |page: &mut Page, href: &str| {
+        page.eval(&format!(
+            "document.querySelector('.margin a[href=\"{href}\"]').click()"
+        ));
+    };
+
+    // A row that is empty cannot be saved; a filled one can, above the others.
+    open(&mut page, "/data");
+    page.wait("document.querySelectorAll('.cells tbody').length === 2");
+    page.wait("document.querySelector('.about a')?.textContent === 'Home'");
+    click(&mut page, ".lists .btn", "Add a row");
+    page.wait("document.activeElement.dataset.cell === '2/name'");
+    page.wait("document.querySelector('.problems')?.textContent.includes('cannot be empty')");
+    page.wait("document.querySelector('.savebar .first').disabled");
+    fill(&mut page, "[data-cell=\"2/name\"]", "Eda");
+    page.wait("!document.querySelector('.savebar .first').disabled");
+    page.eval("document.querySelector('[data-cell=\"2/name\"]').focus()");
+    press(&mut page, "ArrowUp", "altKey: true");
+    page.wait("document.querySelector('[data-cell=\"1/name\"]').value === 'Eda' && document.activeElement.dataset.cell === '1/name'");
+    press(&mut page, "ArrowUp", "altKey: true");
+    page.wait("document.querySelector('[data-cell=\"0/name\"]').value === 'Eda'");
+    // The parts of a value open below its row.
+    page.eval("document.querySelector('[data-cell=\"1/about\"]').click()");
+    fill(&mut page, ".inside-row input", "Hello");
+    // Another screen does not lose it.
+    open(&mut page, "/menus");
+    page.wait("document.querySelectorAll('.menu-rows li').length === 2");
+    open(&mut page, "/data");
+    page.wait("document.querySelector('[data-cell=\"0/name\"]')?.value === 'Eda'");
+    click(&mut page, ".about button", "The file itself");
+    page.wait("document.querySelector('.source').readOnly && document.querySelector('.source').value.includes('Hello')");
+    click(&mut page, ".savebar button", "Save");
+    let now = "# Everybody\n\n[[members]]\nname = \"Eda\"\n\n\
+               [[members]]\nname = \"Ada\" # the first\nsince = 2025-03-01\nabout = { en = \"Hello\" }\n\n\
+               [[members]]\nname = \"Can\"\nsince = 2026-01-10\n";
+    wait_for("data/team.toml", &|text| text == now);
+    page.wait("!document.querySelector('.savebar')");
+    click(&mut page, ".toast button", "Undo");
+    wait_for("data/team.toml", &|text| text == team);
+    page.wait("document.querySelector('.source').value.startsWith('# Everybody\\n\\n[[members]]\\nname = \"Ada\"')");
+
+    // B goes under A, and A gets another name.
+    open(&mut page, "/menus");
+    page.wait("document.querySelectorAll('.menu-rows li').length === 2");
+    page.eval("document.querySelectorAll('.menu-rows .name-in')[1].focus()");
+    press(&mut page, "ArrowRight", "altKey: true");
+    page.wait("document.querySelector('.menu-rows li.child')");
+    page.wait("document.querySelector('.look-of ul ul button').textContent === 'B'");
+    fill(&mut page, ".menu-rows .name-in", "Start");
+    click(&mut page, ".savebar button", "Save");
+    wait_for("site.toml", &|text| {
+        text.ends_with("main = [\n  { title = \"Start\", url = \"/a/\", children = [{ title = \"B\", url = \"/b/\" }] }, # first\n]\n")
+    });
+    click(&mut page, ".toast button", "Undo");
+    wait_for("site.toml", &|text| text == config);
+    page.wait("document.querySelectorAll('.menu-rows li').length === 2 && !document.querySelector('.menu-rows li.child')");
+    click(&mut page, ".lists .btn", "Add to the menu");
+    click(&mut page, ".choices button", "Home");
+    page.wait("document.querySelectorAll('.menu-rows .name-in')[2]?.value === 'Home'");
+    click(&mut page, ".savebar button", "Cancel");
+    page.wait("document.querySelectorAll('.menu-rows li').length === 2");
+
+    // `typst` becomes a part of `web`.
+    open(&mut page, "/terms");
+    page.wait("document.querySelectorAll('.term-list li').length === 2");
+    page.wait("document.querySelector('.term-list [aria-current] b').textContent === 'web'");
+    click(&mut page, ".term-list button", "typst");
+    page.wait("document.querySelector('.term .big').value === 'typst'");
+    click(&mut page, ".term .btn", "Merge with another");
+    click(&mut page, ".term .choices button", "web");
+    page.wait(
+        "document.querySelector('.will-do .hint')?.textContent.includes('the two are merged')",
+    );
+    click(&mut page, ".will-do button", "Merge");
+    wait_for("content/a.typ", &|text| text.contains("tags: (\"web\",)"));
+    wait_for("site.toml", &|text| {
+        text.contains("renamed = { typst = \"web\" }")
+    });
+    page.wait("document.querySelectorAll('.term-list li').length === 1");
+    click(&mut page, ".toast button", "Undo");
+    wait_for("content/a.typ", &|text| {
+        text.contains("(\"typst\", \"web\")")
+    });
+    wait_for("site.toml", &|text| text == config);
+
+    assert_eq!(page.problems, Vec::<String>::new());
+    assert!(server.interrupt(Duration::from_secs(5)));
+}

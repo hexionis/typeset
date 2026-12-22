@@ -94,6 +94,8 @@ pub enum Input {
     Object {
         fields: Vec<FormField>,
     },
+    /// Something a form has no control for.
+    Other,
 }
 
 impl Site {
@@ -148,7 +150,7 @@ impl Site {
         Some(form)
     }
 
-    fn fields(&self, schema: &Schema) -> Vec<FormField> {
+    pub(crate) fn fields(&self, schema: &Schema) -> Vec<FormField> {
         let field = |(name, field): &(String, Field)| FormField {
             name: name.clone(),
             label: by_language(field.label.as_ref()),

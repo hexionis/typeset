@@ -13,6 +13,9 @@
 
 use std::collections::BTreeMap;
 
+/// What a term's address is made of; terms with the same one are one.
+pub use typeset_html::slug;
+
 use crate::collections::{self, Order, SortBy};
 use crate::config::{Config, Taxonomy as TaxonomyConfig};
 use crate::site::IndexEntry;
@@ -76,7 +79,7 @@ pub fn taxonomy_url(name: &str, lang: &str, config: &Config) -> String {
 
 /// The URL of a term's page; `None` if the term has no letters or digits.
 pub fn term_url(taxonomy: &str, term: &str, lang: &str, config: &Config) -> Option<String> {
-    let slug = typeset_html::slug(term);
+    let slug = slug(term);
     (!slug.is_empty()).then(|| format!("{}{slug}/", taxonomy_url(taxonomy, lang, config)))
 }
 
@@ -100,7 +103,7 @@ pub fn build(entries: &[IndexEntry], config: &Config) -> Vec<Taxonomy> {
                 let Some(url) = term_url(taxonomy, name, &entry.lang, config) else {
                     continue;
                 };
-                let slug = typeset_html::slug(name);
+                let slug = slug(name);
                 let term = terms.entry(slug.clone()).or_insert_with(|| Term {
                     name: name.clone(),
                     slug,

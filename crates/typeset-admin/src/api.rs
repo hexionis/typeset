@@ -18,6 +18,12 @@
 //! | `POST copies` | a copy of a page, a draft called `title`, at `to`: `files` |
 //! | `POST translations` | starts the translation of a page into `lang`: `path`, `files` |
 //! | `POST links` | the files that link to each of `paths`: `links` |
+//! | `GET data` | the data files ([`crate::data`]): `files` |
+//! | `GET data/<path>` | a data file: `text`, `hash`, its `value` and what can be in it |
+//! | `POST data` | writes `value` or `text` into one: `text`, `problems`, `files` |
+//! | `GET menus` | the menus of `site.toml` ([`crate::menus`]): `menus`, `hash` |
+//! | `POST menus` | gives a menu other `items`: `files` |
+//! | `POST terms` | renames, merges or deletes a term ([`crate::terms`]): what changes, `files` |
 //! | `GET trash` | the deleted pages ([`crate::trash`]) |
 //! | `POST trash` | deletes the pages `paths`: `deleted` |
 //! | `POST trash/picture` | deletes the picture `path`: `deleted` |
@@ -50,14 +56,17 @@ use tokio_stream::wrappers::BroadcastStream;
 
 use crate::access::Refusal;
 use crate::changes::{self, Edited};
+use crate::data::{self, DataError, NewData};
 use crate::desk;
 use crate::edits::{self, Edit, EditError};
 use crate::files::{FileError, MAX_TEXT, SitePath};
 use crate::media::{self, MAX_PICTURE};
+use crate::menus::{self, NewMenu};
 use crate::overview::Overview;
 use crate::pages::{Move, PageError, Pages};
 use crate::panel::{Checked, News, Panel, Seen};
 use crate::preferences::Preferences;
+use crate::terms::NewTerm;
 use crate::{git, panel, thumbnail, ui};
 use typeset_site::preview::PreviewKind;
 use typeset_typst::Diagnostic;
@@ -105,6 +114,10 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         .route("/copies", post(copy_page))
         .route("/translations", post(translate_page))
         .route("/links", post(links))
+        .route("/data", get(list_data).post(write_data))
+        .route("/data/{*path}", get(open_data))
+        .route("/menus", get(list_menus).post(save_menu))
+        .route("/terms", post(change_term))
         .route("/trash", get(list_trash).post(delete_pages))
         .route("/trash/picture", post(delete_picture))
         .route("/trash/restore", post(restore_pages))
@@ -509,6 +522,56 @@ async fn links(
     Ok(Json(serde_json::json!({ "links": links })).into_response())
 }
 
+async fn list_data(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    let files = blocking(move || data::list(&panel.root)).await?;
+    Ok(Json(serde_json::json!({ "files": files })).into_response())
+}
+
+async fn open_data(
+    State(panel): State<Arc<Panel>>,
+    Path(path): Path<String>,
+) -> Result<Response, ApiError> {
+    let opened = blocking(move || data::open(&panel, &path)).await??;
+    Ok(Json(opened).into_response())
+}
+
+async fn write_data(
+    State(panel): State<Arc<Panel>>,
+    new: Result<Json<NewData>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(new) = new?;
+    let written = blocking(move || data::write(&panel, &new)).await??;
+    Ok(Json(written).into_response())
+}
+
+async fn list_menus(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    let menus = blocking(move || menus::list(&panel)).await??;
+    Ok(Json(menus).into_response())
+}
+
+async fn save_menu(
+    State(panel): State<Arc<Panel>>,
+    new: Result<Json<NewMenu>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(new) = new?;
+    let files = blocking(move || menus::save(&panel, &new)).await??;
+    Ok(Json(serde_json::json!({ "files": files })).into_response())
+}
+
+async fn change_term(
+    State(panel): State<Arc<Panel>>,
+    new: Result<Json<NewTerm>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(new) = new?;
+    let (change, files) = with_pages(panel, move |_, pages| {
+        let (changes, change) = pages.change_term(&new)?;
+        let files = if new.dry { None } else { Some(changes.make()?) };
+        Ok((change, files))
+    })
+    .await?;
+    Ok(Json(serde_json::json!({ "change": change, "files": files })).into_response())
+}
+
 async fn list_trash(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
     let deleted = blocking(move || panel.trash.list()).await?;
     Ok(Json(serde_json::json!({ "deleted": deleted })).into_response())
@@ -760,6 +823,17 @@ impl From<EditError> for ApiError {
         match err {
             EditError::File(err) => err.into(),
             EditError::NotThere(_) => Self::new(StatusCode::CONFLICT, "not_there", err.to_string()),
+        }
+    }
+}
+
+impl From<DataError> for ApiError {
+    fn from(err: DataError) -> Self {
+        match err {
+            DataError::File(err) => err.into(),
+            DataError::Unwritable(message) => {
+                Self::new(StatusCode::UNPROCESSABLE_ENTITY, "unwritable", message)
+            }
         }
     }
 }

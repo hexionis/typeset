@@ -161,6 +161,10 @@ pub struct Taxonomy {
     pub paginate: Option<usize>,
     /// The name shown for it; its name (`tags`) if missing.
     pub title: Option<TaxonomyTitle>,
+    /// Terms that have another name now: the address of the old one leads to
+    /// the new one ([`crate::aliases`]).
+    #[serde(default)]
+    pub renamed: BTreeMap<String, String>,
 }
 
 /// A taxonomy's `title`: one for every language, or one per language.

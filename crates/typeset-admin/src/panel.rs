@@ -146,6 +146,13 @@ impl Panel {
         Config::load(&self.root, &self.published.config).map_err(|err| err.to_string())
     }
 
+    /// Whether `text` could be the site's settings.
+    pub(crate) fn check_config(&self, text: &str) -> Result<(), String> {
+        Config::parse(text, &self.published.config)
+            .map(drop)
+            .map_err(|err| err.to_string())
+    }
+
     pub(crate) fn seen(&self) -> Seen {
         self.seen
             .read()

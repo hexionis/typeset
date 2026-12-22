@@ -1205,3 +1205,185 @@ fn pictures_are_taken_in_described_and_deleted() {
         json!([])
     );
 }
+
+#[test]
+fn data_files_are_written_value_by_value() {
+    let team = "# The team\n\n[[members]]\nname = \"Ada\" # first\nsince = 2025-03-01\n";
+    let panel = Panel::start(&[
+        ("content/index.typ", "#data-file(\"team\")"),
+        ("data/team.toml", team),
+        (
+            "data/team.schema.toml",
+            "[members]\ntype = \"list\"\n[members.items]\ntype = \"object\"\n\
+             [members.items.fields]\nname = { type = \"string\", required = true }\n\
+             since = \"date\"\n",
+        ),
+        ("data/org/units.csv", "name,size\nA,1\nB,2\n"),
+        ("data/notes.yaml", "- a # kept\n"),
+    ]);
+    let listed = panel.api("GET", "data", &Value::Null).json();
+    let files = listed["files"].as_array().unwrap();
+    let names: Vec<&str> = files
+        .iter()
+        .map(|it| it["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["notes", "org/units", "team"]);
+    assert_eq!(files[1]["count"], 2);
+    assert_eq!(files[2]["used_in"], json!(["content/index.typ"]));
+
+    let opened = panel.api("GET", "data/data/team.toml", &Value::Null).json();
+    let field = &opened["input"]["fields"][0]["items"]["fields"][1];
+    assert_eq!(
+        (&field["name"], &field["type"]),
+        (&json!("since"), &json!("date"))
+    );
+    let mut value = opened["value"].clone();
+    assert_eq!(value["members"][0]["since"]["$date"], "2025-03-01");
+    let write = |value: &Value, dry: bool| {
+        let body = json!({
+            "path": "data/team.toml", "base": opened["hash"], "value": value, "dry": dry,
+        });
+        panel.api("POST", "data", &body)
+    };
+    let new = json!({ "$from": null, "name": "Can" });
+    value["members"].as_array_mut().unwrap().insert(0, new);
+    value["members"][1]["$from"] = json!(0);
+    let dry = write(&value, true).json();
+    assert_eq!(dry["files"], Value::Null);
+    assert_eq!(panel.read("data/team.toml"), team);
+    let mut wrong = value.clone();
+    wrong["members"][0].as_object_mut().unwrap().remove("name");
+    let refused = write(&wrong, false).json();
+    assert_eq!(refused["files"], Value::Null);
+    assert_eq!(
+        refused["problems"][0]["path"],
+        json!(["members", "0", "name"])
+    );
+    assert_eq!(write(&value, false).json()["files"][0]["before"], team);
+    assert_eq!(
+        panel.read("data/team.toml"),
+        "# The team\n\n[[members]]\nname = \"Can\"\n\n\
+         [[members]]\nname = \"Ada\" # first\nsince = 2025-03-01\n"
+    );
+    assert_eq!(write(&value, false).error(), (409, "conflict".into()));
+
+    let notes = panel
+        .api("GET", "data/data/notes.yaml", &Value::Null)
+        .json();
+    assert_eq!(notes["writable"], false);
+    let text = |text: &str| {
+        let body = json!({ "path": "data/notes.yaml", "base": notes["hash"], "text": text });
+        panel.api("POST", "data", &body).json()
+    };
+    assert_eq!(text("- a\n- [b\n")["files"], Value::Null);
+    assert!(text("- a # kept\n- b\n")["files"].is_array());
+    assert_eq!(
+        panel
+            .api("GET", "data/data/other.toml", &Value::Null)
+            .error(),
+        (404, "missing".into())
+    );
+    assert_eq!(
+        panel.api("GET", "data/site.toml", &Value::Null).error(),
+        (404, "missing".into())
+    );
+}
+
+#[test]
+fn menus_are_written_into_the_settings() {
+    let panel = Panel::start(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\", menu: \"main\"))<frontmatter>",
+        ),
+        ("content/a.typ", "A"),
+    ]);
+    let seen = panel.overview(|seen| has_page(seen, "/"));
+    let home = seen["pages"].as_array().unwrap();
+    let home = home.iter().find(|page| page["url"] == "/").unwrap();
+    assert_eq!(home["menu"][0]["name"], "main");
+    let menus = panel.api("GET", "menus", &Value::Null).json();
+    assert_eq!(menus["menus"][0]["name"], "main");
+    assert_eq!(menus["menus"][0]["items"], json!([]));
+    let before = panel.read("site.toml");
+    let lang = menus["menus"][0]["lang"].clone();
+    let save = |url: &str| {
+        let body = json!({
+            "base": menus["hash"], "lang": lang, "name": "main",
+            "items": [{ "from": null, "title": "A", "url": url }],
+        });
+        panel.api("POST", "menus", &body)
+    };
+    assert_eq!(save("a").error(), (422, "invalid".into()));
+    assert_eq!(panel.read("site.toml"), before);
+    assert_eq!(save("/a/").status, 200);
+    let now = panel.read("site.toml");
+    assert!(now.starts_with(&before), "{now}");
+    assert!(
+        now.ends_with("[menu]\nmain = [\n  { title = \"A\", url = \"/a/\" },\n]\n"),
+        "{now}"
+    );
+    assert_eq!(save("/b/").error(), (409, "conflict".into()));
+}
+
+#[test]
+fn a_term_is_renamed_merged_and_deleted_on_its_pages() {
+    let page = |tags: &str, more: &str| {
+        format!("#metadata((\n  title: \"T\",\n  tags: {tags},{more}\n))<frontmatter>\n")
+    };
+    let panel = Panel::start(&[
+        ("content/index.typ", "Home"),
+        ("content/a.typ", &page("(\"Typst\", \"web\")", "")),
+        ("content/b.typ", &page("(\"typst\",)", "\n  draft: true,")),
+        ("content/c.typ", &page("(\"rust\",)", "")),
+        ("content/d.typ", &page("(\"ty\" + \"pst\",)", "")),
+    ]);
+    let seen = panel.overview(|seen| has_page(seen, "/d/"));
+    let term = &seen["taxonomies"].as_array().unwrap();
+    let tags = term.iter().find(|it| it["name"] == "tags").unwrap();
+    let typst = tags["terms"].as_array().unwrap();
+    let typst = typst.iter().find(|it| it["name"] == "Typst").unwrap();
+    assert_eq!(typst["spellings"], json!(["Typst", "typst"]));
+    let lang = seen["lang"].clone();
+    let change = |term: &str, to: Option<&str>, dry: bool| {
+        let body = json!({
+            "taxonomy": "tags", "lang": lang, "term": term, "to": to, "dry": dry,
+        });
+        panel.api("POST", "terms", &body)
+    };
+    let dry = change("typst", Some("Yazı"), true).json();
+    assert_eq!(dry["files"], Value::Null);
+    assert_eq!(
+        dry["change"]["pages"],
+        json!(["content/a.typ", "content/b.typ"])
+    );
+    assert_eq!(dry["change"]["skipped"], json!(["content/d.typ"]));
+    assert_eq!(dry["change"]["redirects"], false);
+    assert_eq!(dry["change"]["merges"], false);
+
+    let done = change("web", Some("RUST"), false).json();
+    assert_eq!(done["change"]["to"], "rust");
+    assert_eq!(done["change"]["merges"], true);
+    assert_eq!(done["change"]["redirects"], true);
+    assert_eq!(
+        panel.read("content/a.typ"),
+        page("(\"Typst\", \"rust\")", "")
+    );
+    assert!(
+        panel
+            .read("site.toml")
+            .contains("tags = { renamed = { web = \"rust\" } }")
+    );
+    panel.overview(|seen| {
+        let pages = seen["pages"].as_array().unwrap();
+        let a = pages.iter().find(|page| page["url"] == "/a/");
+        a.is_some_and(|a| a["terms"]["tags"] == json!(["Typst", "rust"]))
+    });
+    assert_eq!(change("rust", None, false).status, 200);
+    assert_eq!(panel.read("content/a.typ"), page("(\"Typst\",)", ""));
+    assert!(!panel.read("content/c.typ").contains("tags"));
+    assert_eq!(
+        change("typst", Some("!"), false).error(),
+        (422, "invalid".into())
+    );
+}

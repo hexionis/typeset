@@ -149,6 +149,7 @@ series = { title = { tr = "Seriler", en = "Series" } }
 - `feed = true`: her terimin kendi beslemesi olur (`/tags/typst/atom.xml`).
 - `paginate = N`: terim sayfaları N'er yazıyla bölünür.
 - `title`: sayfalarda görünen adı (`/tags/` sayfasının başlığı, gezinti yolu, dil bağlantıları). Tek bir metin her dilde geçerlidir; `{ tr = "…", en = "…" }` her dile ayrı ad verir, yazılmayan dilde taksonominin adı (`tags`) kalır. Yazılmazsa taksonominin adı görünür.
+- `renamed = { eski = "yeni" }`: adı değişen terimler. `/tags/eski/` adresini açan `/tags/yeni/` sayfasına gider; bir dilde yeni terimin sayfası yoksa ya da eskisi hâlâ kullanılıyorsa o dilde yönlendirme yapılmaz. Yönetim paneli bir terimin adını değiştirince bunu kendisi yazar.
 - Sayfalar: `/<taksonomi>/` (bütün terimler), `/<taksonomi>/<terim>/`.
 
 ## `[build]`

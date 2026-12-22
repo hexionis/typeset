@@ -115,6 +115,7 @@ Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]
 | `taxonomies.<ad>.feed` | `true`/`false` | Terim beslemeleri | kararlı |
 | `taxonomies.<ad>.paginate` | tam sayı | Terim sayfası başına yazı | kararlı |
 | `taxonomies.<ad>.title` | metin ya da dil → metin | Görünen ad | kararlı |
+| `taxonomies.<ad>.renamed` | eski terim → yeni terim | Adı değişen terimlerin eski adresleri | kararlı |
 | `build` | tablo | Derleme anahtarları | kararlı |
 | `build.minify` | `true`/`false` | Küçültme | kararlı |
 | `build.pdf` | `true`/`false` | Sayfaların PDF sürümü | kararlı |

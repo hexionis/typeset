@@ -74,6 +74,12 @@ impl Desk {
         Ok(result)
     }
 
+    /// `f` with the site, or without it if it cannot be read.
+    pub(crate) fn with_or_without_site<T>(&self, f: impl Fn(Option<&Site>) -> T) -> T {
+        self.with_site(|site| f(Some(site)))
+            .unwrap_or_else(|_| f(None))
+    }
+
     /// The page at `path` with `text`, shown as the draft `name`. `None` if
     /// there is no such page.
     pub(crate) fn proof(

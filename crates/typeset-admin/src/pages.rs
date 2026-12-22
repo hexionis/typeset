@@ -66,7 +66,7 @@ pub(crate) enum PageError {
     Refused { code: &'static str, message: String },
 }
 
-fn refused(code: &'static str, message: impl Into<String>) -> PageError {
+pub(crate) fn refused(code: &'static str, message: impl Into<String>) -> PageError {
     PageError::Refused {
         code,
         message: message.into(),
@@ -76,9 +76,9 @@ fn refused(code: &'static str, message: impl Into<String>) -> PageError {
 /// The site around the pages that are worked on.
 pub(crate) struct Pages<'a> {
     root: &'a Path,
-    files: &'a SiteFiles,
-    config: Config,
-    overview: &'a Overview,
+    pub(crate) files: &'a SiteFiles,
+    pub(crate) config: Config,
+    pub(crate) overview: &'a Overview,
 }
 
 impl<'a> Pages<'a> {

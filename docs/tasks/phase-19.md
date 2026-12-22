@@ -148,12 +148,22 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 ### 19.7 Veri, taksonomi ve menüler
 
-- [ ] Veri dosyaları (Faz 16):
+- [x] Veri dosyaları (Faz 16):
   - Şemadan form ya da tablo düzenleyici; CSV için tablo.
   - Doğrulama yazarken yapılır.
   - Biçim korunur: TOML'da yorumlar ve sıra (`toml_edit`).
-- [ ] Taksonomiler: terimler, sayfa sayıları; terimi yeniden adlandır, birleştir, sil (bütün sayfalarda, önizlemeli).
-- [ ] Menüler: sürükle-bırak sıralama, alt menüler, dil başına menüler; `site.toml`'a yorumlar korunarak yazılır.
+- [x] Taksonomiler: terimler, sayfa sayıları; terimi yeniden adlandır, birleştir, sil (bütün sayfalarda, önizlemeli).
+- [x] Menüler: sürükle-bırak sıralama, alt menüler, dil başına menüler; `site.toml`'a yorumlar korunarak yazılır.
+
+**Yapılan:** `/data`, `/terms`, `/menus`. Sunucu tarafı `data.rs`, `terms.rs`, `menus.rs` (panel) ile `rewrite.rs`, `data_form.rs` (`typeset-site`).
+
+- Dosyanın içindeki her liste bir tablo, öteki alanlar form olur. Alanlar şemadan gelir, şema yoksa dosyadaki değerlerden çıkarılır. Satırlar sürüklenir, Alt ve oklarla taşınır, çoğaltılır, silinir.
+- Yalnızca değişen değerler yazılır; TOML yorumları satırıyla birlikte taşınır. Yazılan dosya yeniden okunup istenen değerlerle karşılaştırılır, uymuyorsa kaydedilmez.
+- YAML yalnızca metin olarak düzenlenir: tabloyla yazılsa yorumları kaybolurdu.
+- Hatalı veri kaydedilemez. Kaydedilmeyen değişiklikler başka ekrana geçince durur.
+- Terim değişikliği önce söylenir: kaç yazı değişir, birleşir mi, adresi ne olur. Eski adres `[taxonomies]` altındaki yeni `renamed` ayarıyla yenisine yönlenir. Etiketini veri dosyasından alan yazılar değiştirilemez, listelenir.
+- Menüde en çok iki sıra kurulur; dosyada daha derini varsa korunur. Kendi menüsü olmayan dil, panelde kaydedilince kendi menüsünü alır. Kendini menüye koyan yazılar altta listelenir, yerleri yazının bilgilerinden değişir.
+- Planda olan "verinin sitede görünüşü" yapılmadı; kullanan yazıların bağlantısı var.
 
 ### 19.8 Ayarlar, tema ve paketler
 

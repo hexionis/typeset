@@ -1,7 +1,7 @@
 //! What the panel's first screen shows of a build: every page of the site,
 //! and what needs correcting.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
@@ -13,9 +13,11 @@ use typeset_site::collections::Collection;
 use typeset_site::config::CONFIG_FILE;
 use typeset_site::discover::{CONTENT_DIR, Source};
 use typeset_site::hooks;
+use typeset_site::menus::MenuPlace;
 use typeset_site::output::STATIC_DIR;
 use typeset_site::problems::Problem;
 use typeset_site::site::{ASSETS_DIR, slash_path};
+use typeset_site::taxonomies::Taxonomy;
 use typeset_typst::{Diagnostic, Severity, SourceLocation};
 
 /// A build of the site, for the first screen.
@@ -55,6 +57,17 @@ struct TaxonomyInfo {
     name: String,
     /// What it is called, by language.
     titles: BTreeMap<String, String>,
+    terms: Vec<TermInfo>,
+}
+
+/// A term in one language.
+#[derive(Debug, Clone, Serialize)]
+struct TermInfo {
+    lang: String,
+    name: String,
+    /// As pages write it: `Typst`, `typst`.
+    spellings: BTreeSet<String>,
+    url: String,
 }
 
 /// Where a new page can go.
@@ -86,9 +99,9 @@ pub(crate) struct PageInfo {
     words: usize,
     pub(crate) draft: bool,
     /// Dated after today.
-    later: bool,
+    pub(crate) later: bool,
     /// It does not compile: what is served is its last good version.
-    failed: bool,
+    pub(crate) failed: bool,
     noindex: bool,
     has_summary: bool,
     /// It has a picture for where it is shared.
@@ -98,7 +111,10 @@ pub(crate) struct PageInfo {
     /// The same for a page and its translations: the first of their URLs.
     pub(crate) group: String,
     /// By taxonomy.
-    terms: BTreeMap<String, Vec<String>>,
+    pub(crate) terms: BTreeMap<String, Vec<String>>,
+    /// Where it puts itself in the menus.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    menu: Vec<MenuPlace>,
     /// What it has in the `fields` of its collection.
     fields: serde_json::Map<String, serde_json::Value>,
     /// When a draft was last written to, in milliseconds since 1970.
@@ -182,6 +198,7 @@ impl Overview {
     /// `build` of `site`, with its findings.
     pub(crate) fn new(site: &Site, build: &Build) -> Self {
         let config = &site.config;
+        let found = typeset_site::taxonomies::build(&build.index.pages, config);
         Self {
             unreadable: false,
             title: config.title.clone(),
@@ -209,6 +226,7 @@ impl Overview {
                         .iter()
                         .map(|lang| (lang.clone(), taxonomy.title(name, lang).to_owned()))
                         .collect(),
+                    terms: terms(name, &found, build),
                 })
                 .collect(),
             folders: folders(site, build),
@@ -252,6 +270,27 @@ impl Finding {
             _ => self.message == other.message && self.places == other.places,
         }
     }
+}
+
+/// The terms of the taxonomy `name` in every language.
+fn terms(name: &str, found: &[Taxonomy], build: &Build) -> Vec<TermInfo> {
+    let mut terms = Vec::new();
+    for taxonomy in found.iter().filter(|taxonomy| taxonomy.name == name) {
+        for term in &taxonomy.terms {
+            let written = |&page: &usize| build.index.pages[page].terms.get(name);
+            let spellings = term.pages.iter().filter_map(written).flatten();
+            terms.push(TermInfo {
+                lang: taxonomy.lang.clone(),
+                name: term.name.clone(),
+                spellings: spellings
+                    .filter(|it| typeset_site::taxonomies::slug(it) == term.slug)
+                    .cloned()
+                    .collect(),
+                url: term.url.clone(),
+            });
+        }
+    }
+    terms
 }
 
 /// What the collection's list page is called.
@@ -396,6 +435,7 @@ fn pages(site: &Site, build: &Build) -> Vec<PageInfo> {
                     translations: Vec::new(),
                     group: page.url.clone(),
                     terms: BTreeMap::new(),
+                    menu: Vec::new(),
                     fields: serde_json::Map::new(),
                     modified: None,
                 });
@@ -433,6 +473,7 @@ fn pages(site: &Site, build: &Build) -> Vec<PageInfo> {
                     .cloned()
                     .unwrap_or_default(),
                 terms: entry.terms.clone(),
+                menu: entry.menu.clone(),
                 fields: members
                     .get(&i)
                     .map(|it| listed_fields(it, site))

@@ -49,7 +49,7 @@ export interface Overview {
   base_url: string;
   collections: Collection[];
   /** `titles` is what it is called in each language. */
-  taxonomies: { name: string; titles: Record<string, string> }[];
+  taxonomies: { name: string; titles: Record<string, string>; terms: Term[] }[];
   folders: Folder[];
   pages: Page[];
   findings: Finding[];
@@ -57,6 +57,15 @@ export interface Overview {
   hooks: HookRun[];
   /** A check of the site as it is published; `findings` are what only that found. */
   checked: { at: number; ms: number; pages: number; findings: Finding[] } | null;
+}
+
+/** A term of a taxonomy in one language. */
+export interface Term {
+  lang: string;
+  name: string;
+  /** As pages write it. */
+  spellings: string[];
+  url: string;
 }
 
 export interface Collection {
@@ -101,6 +110,8 @@ export interface Page {
   group: string;
   /** By taxonomy. */
   terms: Record<string, string[]>;
+  /** Where it puts itself in the menus. */
+  menu?: { name: string; title?: string; weight: number; parent?: string }[];
   /** What it has in the `fields` of its collection. */
   fields: Record<string, unknown>;
   /** When a draft was last written to, in milliseconds since 1970. */
@@ -332,7 +343,7 @@ export type FormField = {
 export type Input =
   | { type: "string"; min: number | null; max: number | null; pattern: string | null }
   | { type: "int" | "float"; min: number | null; max: number | null }
-  | { type: "bool" | "color" | "url" | "date" | "datetime" | "image" | "markup" | "page" }
+  | { type: "bool" | "color" | "url" | "date" | "datetime" | "image" | "markup" | "page" | "other" }
   | { type: "enum" | "item"; options: string[] }
   | { type: "collected"; collection: string }
   | { type: "list"; items: Input; min: number | null; max: number | null }
@@ -405,6 +416,95 @@ export const copies = async (path: string) =>
 
 export const deletePicture = async (path: string) =>
   (await request<{ deleted: Deleted }>("POST", "trash/picture", { path })).deleted;
+
+// ---- Data files (`src/data.rs`). ----
+
+export interface DataFile {
+  name: string;
+  path: string;
+  count: number | null;
+  broken: boolean;
+  used_in: string[];
+}
+
+/** Something wrong; `path` is the names and numbers on the way to it. */
+export interface DataProblem {
+  path: string[];
+  message: string;
+  line: number | null;
+}
+
+export interface OpenedData {
+  path: string;
+  text: string;
+  hash: string;
+  /** Its values can be written; else only its text. */
+  writable: boolean;
+  /** Dates are `{ $date }`; `null` if it cannot be read. */
+  value: unknown;
+  input: Input | null;
+  problems: DataProblem[];
+}
+
+export const dataFiles = async () =>
+  (await request<{ files: DataFile[] }>("GET", "data")).files;
+
+export const openData = (path: string) => request<OpenedData>("GET", `data/${encoded(path)}`);
+
+/** Writes all of the values, or the text; `files` is `null` if it is only
+    tried (`dry`) or has problems. An item with `$from` is the one that was there. */
+export const writeData = (
+  path: string,
+  base: string,
+  to: { value: unknown } | { text: string },
+  dry: boolean,
+) =>
+  request<{ text: string; problems: DataProblem[]; files: Edited[] | null }>("POST", "data", {
+    path,
+    base,
+    ...to,
+    dry,
+  });
+
+// ---- Menus (`src/menus.rs`) and terms (`src/terms.rs`). ----
+
+export interface MenuItem {
+  /** Its place in the file; `null` for a new one. */
+  from: number | null;
+  title: string;
+  url: string;
+  weight: number;
+  children: MenuItem[];
+}
+
+export interface MenuOf {
+  lang: string;
+  name: string;
+  /** It is the one of every language that has none of its own. */
+  shared: boolean;
+  items: MenuItem[];
+}
+
+export const menus = () => request<{ hash: string; menus: MenuOf[] }>("GET", "menus");
+
+export const saveMenu = async (base: string, lang: string, name: string, items: MenuItem[]) =>
+  (await request<{ files: Edited[] }>("POST", "menus", { base, lang, name, items })).files;
+
+export interface TermChange {
+  to: string | null;
+  to_url: string | null;
+  merges: boolean;
+  redirects: boolean;
+  pages: string[];
+  /** Pages that have it from a data file or a computation. */
+  skipped: string[];
+}
+
+/** Renames a term on its pages, or takes it off them (`to: null`). */
+export const changeTerm = (
+  it: { taxonomy: string; lang: string; term: string; to: string | null },
+  dry: boolean,
+) => request<{ change: TermChange; files: Edited[] | null }>("POST", "terms", { ...it, dry });
 
 /** Makes a page, a draft, and gives its version. */
 export async function newPage(path: string, title: string): Promise<string> {

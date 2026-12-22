@@ -146,6 +146,7 @@ series = { title = { en = "Series", tr = "Seriler" } }
 - `feed = true`: generates feeds for every term (`/tags/typst/atom.xml`).
 - `paginate = N`: paginates term pages at `N` posts per page.
 - `title`: display name on `/tags/`, breadcrumbs, and language links. A string applies to all languages; a table (`{ en = "…", tr = "…" }`) sets per-language names. Defaults to the taxonomy key.
+- `renamed = { old = "new" }`: terms that were renamed. `/tags/old/` leads to `/tags/new/`; a language gets no redirect if the new term has no pages in it or the old one still does. The admin panel writes this when it renames a term.
 - Generated pages: `/<taxonomy>/` (all terms) and `/<taxonomy>/<term>/`.
 
 ## `[build]`

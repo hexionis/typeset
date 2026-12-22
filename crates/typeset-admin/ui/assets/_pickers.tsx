@@ -146,7 +146,7 @@ export function PagePicker({
 }) {
   const [text, setText] = useState("");
   const wanted = low(text.trim());
-  const url = /^(https?:\/\/|mailto:)\S+$/.test(text.trim()) ? text.trim() : undefined;
+  const url = /^(https?:\/\/|mailto:|\/)\S*$/.test(text.trim()) ? text.trim() : undefined;
   const starts = (page: Page) => Number(low(titleOf(page)).startsWith(wanted));
   const list = pages
     .filter((page) => low(`${titleOf(page)} ${page.path}`).includes(wanted))
@@ -166,7 +166,7 @@ export function PagePicker({
         value={text}
         placeholder={
           outside
-            ? t("Sayfa adı ya da https:// adresi", "A page, or an https:// address")
+            ? t("Sayfa adı ya da adresi", "A page, or an address")
             : t("Sayfa adı", "A page")
         }
         aria-label={t("Nereye?", "Where to?")}

@@ -115,6 +115,7 @@ Details: [Configuration](../configuration.md). Every key can also be set via `[e
 | `taxonomies.<name>.feed` | bool | Term feeds | stable |
 | `taxonomies.<name>.paginate` | int | Items per term page | stable |
 | `taxonomies.<name>.title` | string or lang → string | Display name | stable |
+| `taxonomies.<name>.renamed` | old term → new term | Old addresses of renamed terms | stable |
 | `build` | table | Build switches | stable |
 | `build.minify` | bool | Minify HTML and CSS | stable |
 | `build.pdf` | bool | Generate page PDFs | stable |

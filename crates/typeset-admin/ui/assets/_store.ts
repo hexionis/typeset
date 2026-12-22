@@ -195,6 +195,11 @@ export function explain(error: unknown): string {
         "Yazının bilgileri başka bir yerden geliyor; panel onları değiştiremez.",
         "The page's details come from elsewhere; the panel cannot change them.",
       );
+    case "settings":
+      return t(
+        "Sitenin ayarları okunamıyor; önce Panodaki hata düzeltilmeli.",
+        "The site's settings cannot be read; correct the error on the overview first.",
+      );
     case "building":
       return t(
         "Site ilk kez derleniyor; bitince yeniden deneyin.",
