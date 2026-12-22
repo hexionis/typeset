@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.95
+- **Sürüm:** 0.96
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -379,6 +379,8 @@ flowchart TD
   - `desk.rs`: düzenleyicinin arkası. Kaydedilmemiş metin `Site::preview` ile bellekte derlenir (`Environment::set_unsaved`), diske yazılmaz ve sayfa önbelleğine girmez; sonuç sitenin adresinde `/_typeset/draft/<ad>` altında gösterilir. Bu sayfaların blokları `data-typeset-line` taşır: kaydırma eşlemesi buradan gelir. `client/draft.js` yeni sürümün yalnızca değişen yerlerini yazar, sitenin betiklerinin yaptığına dokunmaz. Form `Site::form`'dan gelir; bir alan değişince yalnızca `#metadata` bloğundaki o değer yazılır.
   - `media.rs`: sitenin görselleri. Kullanım yerleri her istekte dosyaların metninden okunur (`typeset_typst::written_strings`); derlemenin bilgisine dayanmaz, taslaklarda ve bozuk sitede de çalışır. Yüklenen dosya yalnızca `content/`, `assets/` ve `static/` altına, var olanın üstüne geçmeden yazılır. Varyantlar derlemenin önbelleğinden (`.typeset/cache/images`) gösterilir.
   - `data.rs`, `menus.rs`, `terms.rs`: veri dosyaları, menüler ve terimler. Panel yeni içeriğin tamamını gönderir, her liste öğesi eski sırasını (`$from`) taşır; `typeset_site::rewrite` yalnızca değişeni yazar, yorumları ve biçimi korur, sonucu yeniden okuyup karşılaştırır. Alanlar ve hatalar `typeset_site::data_form`'dan gelir. Adı değişen terimin eski adresini `renamed` ayarı yönlendirir.
+  - `settings.rs`: `site.toml`, form ve metin olarak. Alanlar ve hatalar `typeset_site::settings_form`'dan gelir (şeması `settings.toml`). `LoadOptions::unsaved` ile site, kaydedilmemiş ayarlarla ikinci kez yüklenir; `desk.rs` tema önizlemesini bununla yapar.
+  - `theme.rs`, `packages.rs`: `typeset theme` ve `typeset add/remove` ile aynı işlevler (`install`, `upgrade`, `npm`); aynı anda yalnızca biri çalışır.
   - `ui.rs`, `ui/`, `bundle/`: arayüz. `ui/` TypeScript + Preact'tir; `typeset-assets`'in hattı (tsc + rolldown + lightningcss) onu `bundle/`'a derler, `build.rs` `bundle/`'ı programa gömer. Derlenmiş paket depodadır: Typeset'i derlemek TypeScript ve npm istemez. `tests/bundle.rs` paketin kaynaklarıyla aynı olduğunu her CI'da denetler (`UPDATE_BUNDLE=1` yeniler).
 - **Bağımlılıklar:** `typeset-server`, `typeset-site`, `axum`, `rustix`.
 
@@ -1532,3 +1534,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.93 | 22.12.2026 | 19.5: panelde düzenleyici ve kaydedilmemiş yazının önizlemesi (`desk.rs`, `preview.rs`, `form.rs`, `drafts.rs`) |
 | 0.94 | 22.12.2026 | 19.6: panelde medya kitaplığı (`media.rs`): yükleme, kullanım yerleri, alt metin, varyantlar |
 | 0.95 | 22.12.2026 | 19.7: panelde veri dosyaları, terimler ve menüler; değerleri yorumları koruyarak yazan `rewrite.rs`; `[taxonomies]` için `renamed` |
+| 0.96 | 22.12.2026 | 19.8: panelde ayarlar, tema, npm paketleri ve kancalar; `settings_form.rs`, kaydedilmemiş ayarlarla önizleme |

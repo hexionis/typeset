@@ -222,6 +222,14 @@ fn installs_a_tree_like_npm() {
     assert!(!exists(&site.root, "node_modules/f"));
     assert!(exists(&site.root, "node_modules/a/LICENSE"));
 
+    let packages = site.npm(false).packages().unwrap();
+    let names: Vec<&str> = packages.iter().map(|it| it.name.as_str()).collect();
+    assert_eq!(names, ["@s/c", "a", "e", "f"]);
+    assert_eq!(packages[1].version.as_deref(), Some("2.0.0"));
+    assert!(packages[2].dev && packages[3].version.is_none());
+    let latest = site.npm(true).latest(&["b".into()]).unwrap();
+    assert_eq!(latest["b"], "1.0.0");
+
     let lock = site.json("package-lock.json");
     assert_eq!(lock["lockfileVersion"], 3);
     let packages = &lock["packages"];

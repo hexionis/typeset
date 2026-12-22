@@ -1,0 +1,239 @@
+# The settings of `site.toml` as a form: what each is called and what it is
+# for (docs/configuration.md says more). What is only known from the site
+# itself (languages, taxonomies, profiles) is added by `settings_form.rs`.
+
+[title]
+type = "string"
+required = true
+min = 1
+label = { tr = "Sitenin adı", en = "Name of the site" }
+description = { tr = "Tarayıcı sekmesinde, beslemelerde ve paylaşım kartlarında görünür.", en = "Shown in the browser tab, in feeds and on sharing cards." }
+
+[author]
+type = "string"
+label = { tr = "Yazar", en = "Author" }
+description = { tr = "Kendi yazarı olmayan sayfaların yazarı.", en = "The author of pages that name none." }
+
+[base_url]
+type = "url"
+required = true
+label = { tr = "Adresi", en = "Address" }
+description = { tr = "Sitenin yayımlanacağı tam adres: https://ornek.com", en = "The full address the site is published at: https://example.com" }
+
+[default_lang]
+type = "string"
+default = "en"
+min = 2
+label = { tr = "Ana dil", en = "Main language" }
+description = { tr = "Dil kodu: tr, en, en-US", en = "A language code: tr, en, en-US" }
+
+[languages]
+type = "list"
+items = "string"
+label = { tr = "Diller", en = "Languages" }
+description = { tr = "Çok dilli sitede bütün diller; ana dil de içinde olmalı.", en = "All languages of the site, with the main one among them." }
+
+[build]
+type = "object"
+
+[build.fields.search]
+type = "bool"
+default = true
+label = { tr = "Sitede arama", en = "Search on the site" }
+description = { tr = "Arama dizini derlemede hazırlanır, sunucu gerekmez.", en = "The build makes the index; no server is needed." }
+
+[build.fields.pdf]
+type = "bool"
+default = false
+label = { tr = "Sayfaların PDF'i", en = "PDFs of the pages" }
+description = { tr = "Her sayfanın yanına PDF'i de konur. Bir yazı bunu kendi bilgilerinden değiştirebilir.", en = "Every page also gets a PDF. A page can change this in its details." }
+
+[build.fields.og_images]
+type = "bool"
+default = false
+label = { tr = "Paylaşım görselleri", en = "Sharing pictures" }
+description = { tr = "Kendi görseli olmayan sayfalar için çizilir.", en = "Drawn for pages without a picture of their own." }
+
+[build.fields.math]
+type = "enum"
+values = ["mathml", "svg"]
+default = "mathml"
+label = { tr = "Formüller", en = "Formulas" }
+description = { tr = "mathml: seçilebilir ve sesli okunur. svg: resim olarak çizilir.", en = "mathml: can be selected and read aloud. svg: drawn as pictures." }
+
+[build.fields.reading_speed]
+type = "int"
+min = 1
+default = 200
+label = { tr = "Okuma hızı", en = "Reading speed" }
+description = { tr = "Dakikada kaç sözcük; okuma süresi bununla hesaplanır.", en = "Words a minute; the reading time comes from it." }
+
+[build.fields.related]
+type = "object"
+label = { tr = "Benzer yazılar", en = "Related pages" }
+
+[build.fields.related.fields.limit]
+type = "int"
+min = 0
+default = 3
+label = { tr = "En çok", en = "At most" }
+description = { tr = "0 yazılırsa gösterilmez.", en = "None with 0." }
+
+[build.fields.related.fields.by]
+type = "list"
+items = "string"
+label = { tr = "Neye göre", en = "Compared by" }
+description = { tr = "tags, categories gibi; boşsa seriler dışında hepsi.", en = "Such as tags, categories; all but series if empty." }
+
+[build.fields.drafts]
+type = "bool"
+default = false
+label = { tr = "Taslakları da yayımla", en = "Publish drafts too" }
+
+[build.fields.future]
+type = "bool"
+default = false
+label = { tr = "Tarihi gelmemişleri de yayımla", en = "Publish pages dated in the future" }
+
+[build.fields.minify]
+type = "bool"
+default = true
+label = { tr = "Dosyaları küçült", en = "Minify files" }
+description = { tr = "Boşluklar atılır, sayfalar daha hızlı açılır.", en = "Spaces are left out; pages open faster." }
+
+[build.fields.sitemap]
+type = "bool"
+default = true
+label = { tr = "Site haritası", en = "Sitemap" }
+description = { tr = "Arama motorları için sitemap.xml.", en = "sitemap.xml, for search engines." }
+
+[build.fields.robots]
+type = "bool"
+default = true
+label = { tr = "robots.txt", en = "robots.txt" }
+
+[build.fields.not_found]
+type = "bool"
+default = true
+label = { tr = "Bulunamadı sayfası", en = "Page for wrong addresses" }
+description = { tr = "Kendi 404 sayfası olmayan diller için.", en = "For languages without a 404 page of their own." }
+
+[images]
+type = "object"
+
+[images.fields.widths]
+type = "list"
+default = [480, 800, 1200, 1600, 2000]
+label = { tr = "Genişlikler", en = "Widths" }
+description = { tr = "Her görselin bu genişliklerde (piksel) kopyası yapılır, tarayıcı uygun olanı indirir.", en = "Each picture gets copies this wide, in pixels; the browser takes the one that fits." }
+
+[images.fields.widths.items]
+type = "int"
+min = 16
+max = 8192
+
+[images.fields.avif]
+type = "bool"
+default = true
+label = { tr = "AVIF kopyaları", en = "AVIF copies" }
+description = { tr = "Aynı görüntü çok daha küçük dosyada.", en = "The same picture in a much smaller file." }
+
+[images.fields.quality]
+type = "int"
+min = 1
+max = 100
+default = 70
+label = { tr = "AVIF kalitesi", en = "AVIF quality" }
+description = { tr = "1 ile 100 arası; büyüdükçe dosya da büyür.", en = "From 1 to 100; files grow with it." }
+
+[feeds]
+type = "object"
+
+[feeds.fields.formats]
+type = "list"
+min = 1
+default = ["atom", "rss", "json"]
+label = { tr = "Biçimler", en = "Formats" }
+description = { tr = "Okuyucu programların yeni yazıları izlediği dosyalar.", en = "The files feed readers follow new pages with." }
+
+[feeds.fields.formats.items]
+type = "enum"
+values = ["atom", "rss", "json"]
+
+[feeds.fields.limit]
+type = "int"
+min = 1
+default = 20
+label = { tr = "Yazı sayısı", en = "Number of pages" }
+description = { tr = "Beslemedeki en yeni yazılar.", en = "The newest pages in a feed." }
+
+[seo]
+type = "object"
+
+[seo.fields.image]
+type = "image"
+label = { tr = "Paylaşım görseli", en = "Sharing picture" }
+description = { tr = "Kendi görseli olmayan sayfalar paylaşılınca görünür; 1200 × 630 piksel önerilir.", en = "Shown when a page without a picture is shared; 1200 × 630 pixels is best." }
+
+[seo.fields.twitter]
+type = "string"
+label = { tr = "X hesabı", en = "X account" }
+description = { tr = "@hesabim", en = "@myaccount" }
+
+[scripts]
+type = "object"
+
+[scripts.fields.minify]
+type = "bool"
+label = { tr = "Betikleri küçült", en = "Minify scripts" }
+description = { tr = "Yazılmazsa \"Dosyaları küçült\" geçerlidir.", en = "If it is not set, \"Minify files\" decides." }
+
+[scripts.fields.typecheck]
+type = "enum"
+values = ["auto", "always", "off"]
+default = "auto"
+label = { tr = "Tür denetimi", en = "Type checking" }
+description = { tr = "auto: hatalar yalnızca yayımlanan siteyi durdurur. always: hep durdurur. off: bakılmaz.", en = "auto: errors stop only the published site. always: they always do. off: not checked." }
+
+[scripts.fields.integrity]
+type = "bool"
+default = false
+label = { tr = "Bütünlük denetimi", en = "Integrity check" }
+description = { tr = "Tarayıcı, yolda değiştirilmiş bir betiği çalıştırmaz.", en = "The browser does not run a script that was changed on its way." }
+
+[scripts.fields.budget_kb]
+type = "int"
+min = 0
+label = { tr = "Boyut sınırı (KB)", en = "Size limit (KB)" }
+description = { tr = "Bir sayfanın betikleri bunu aşarsa uyarılır.", en = "Warns when the scripts of a page are larger." }
+
+[hooks]
+type = "object"
+
+[hooks.fields.pre_build]
+type = "list"
+items = "string"
+default = []
+label = { tr = "Derlemeden önce", en = "Before the build" }
+description = { tr = "Sırayla çalışan programlar: scripts/veri-cek.sh", en = "Programs that run one after another: scripts/fetch-data.sh" }
+
+[hooks.fields.post_build]
+type = "list"
+items = "string"
+default = []
+label = { tr = "Derlemeden sonra", en = "After the build" }
+description = { tr = "Site hatasız derlenince çalışır.", en = "They run once the site is built without errors." }
+
+[hooks.fields.timeout]
+type = "int"
+min = 1
+default = 60
+label = { tr = "En çok kaç saniye", en = "Seconds at most" }
+description = { tr = "Aşan kanca durdurulur ve derleme hatayla biter.", en = "A hook that takes longer is stopped and the build fails." }
+
+[hooks.fields.runtime]
+type = "enum"
+values = ["auto", "node", "bun", "deno"]
+default = "auto"
+label = { tr = "JavaScript'i çalıştıran", en = "What runs JavaScript" }
+description = { tr = "auto: bilgisayarda bulunan ilki.", en = "auto: the first one found." }

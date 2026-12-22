@@ -72,7 +72,24 @@ pub fn rewrite_toml(text: &str, path: &[&str], new: &Json) -> Result<String, Str
     let head = head.and_then(|name| take_head(&mut document, &name));
     let Some((name, folders)) = path.split_last() else {
         let new = new.as_object().ok_or("the file is a table")?;
+        let is_table = |document: &DocumentMut, name: &str| {
+            document.get(name).is_some_and(Item::is_table_like)
+        };
+        let added: Vec<&String> = new
+            .keys()
+            .filter(|name| !is_table(&document, name))
+            .collect();
         update_table(document.as_table_mut(), new, false);
+        for name in added {
+            // A new section gets a header of its own.
+            if is_table(&document, name)
+                && let Some(item) = document.as_table_mut().remove(name)
+                && let Ok(mut table) = item.into_table()
+            {
+                table.decor_mut().set_prefix("\n");
+                document.insert(name, Item::Table(table));
+            }
+        }
         if let Some(head) = head {
             put_head(&mut document, &head);
         }
@@ -904,6 +921,19 @@ joined = 2026-01-10
 [other]
 x = 1
 ";
+
+    #[test]
+    fn new_sections_have_headers() {
+        let text = "a = 1 # one\ntheme = \"x\"\n\n[b]\nc = 1\n";
+        let new = json!({
+            "a": 1, "b": { "c": 1 }, "d": { "e": 2 },
+            "theme": { "name": "x", "options": { "f": true } },
+        });
+        assert_eq!(
+            rewrite_toml(text, &[], &new).unwrap(),
+            "a = 1 # one\n\n[b]\nc = 1\n\n[d]\ne = 2\n\n[theme]\nname = \"x\"\noptions = { f = true }\n"
+        );
+    }
 
     #[test]
     fn only_what_changed_is_written() {

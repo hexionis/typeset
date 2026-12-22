@@ -195,6 +195,8 @@ export function explain(error: unknown): string {
         "Yazının bilgileri başka bir yerden geliyor; panel onları değiştiremez.",
         "The page's details come from elsewhere; the panel cannot change them.",
       );
+    case "install":
+      return t(`Yapılamadı. ${error.message}`, `It did not work. ${error.message}`);
     case "settings":
       return t(
         "Sitenin ayarları okunamıyor; önce Panodaki hata düzeltilmeli.",

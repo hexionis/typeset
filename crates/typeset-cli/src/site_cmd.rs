@@ -140,6 +140,7 @@ pub(crate) fn site_options(
             default_profile: default_profile.into(),
             vars: std::env::vars().collect(),
             overrides,
+            unsaved: None,
         },
         offline: args.offline,
         system_fonts: args.system_fonts,

@@ -24,6 +24,13 @@
 //! | `GET menus` | the menus of `site.toml` ([`crate::menus`]): `menus`, `hash` |
 //! | `POST menus` | gives a menu other `items`: `files` |
 //! | `POST terms` | renames, merges or deletes a term ([`crate::terms`]): what changes, `files` |
+//! | `GET settings` | `site.toml` ([`crate::settings`]): `text`, `hash`, its `value`, `fields` and `problems` |
+//! | `POST settings` | writes `value` or `text` into it: `text`, `problems`, `files` |
+//! | `POST look` | a page with settings that are not saved: where it is `shown` |
+//! | `GET theme` | the themes, and the settings and files of the one in use ([`crate::theme`]) |
+//! | `POST theme/add`, `theme/remove`, `theme/upgrade`, `theme/eject` | what `typeset theme` does |
+//! | `GET packages` | the npm packages ([`crate::packages`]); `GET packages/latest`: their latest versions |
+//! | `POST packages` | adds or removes some: the packages |
 //! | `GET trash` | the deleted pages ([`crate::trash`]) |
 //! | `POST trash` | deletes the pages `paths`: `deleted` |
 //! | `POST trash/picture` | deletes the picture `path`: `deleted` |
@@ -66,8 +73,9 @@ use crate::overview::Overview;
 use crate::pages::{Move, PageError, Pages};
 use crate::panel::{Checked, News, Panel, Seen};
 use crate::preferences::Preferences;
+use crate::settings::{self, NewSettings};
 use crate::terms::NewTerm;
-use crate::{git, panel, thumbnail, ui};
+use crate::{git, packages, panel, theme, thumbnail, ui};
 use typeset_site::preview::PreviewKind;
 use typeset_typst::Diagnostic;
 
@@ -118,6 +126,15 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         .route("/data/{*path}", get(open_data))
         .route("/menus", get(list_menus).post(save_menu))
         .route("/terms", post(change_term))
+        .route("/settings", get(open_settings).post(write_settings))
+        .route("/look", post(look))
+        .route("/theme", get(list_themes))
+        .route("/theme/add", post(add_theme))
+        .route("/theme/remove", post(remove_theme))
+        .route("/theme/upgrade", post(upgrade_theme))
+        .route("/theme/eject", post(eject_file))
+        .route("/packages", get(list_packages).post(change_packages))
+        .route("/packages/latest", get(latest_packages))
         .route("/trash", get(list_trash).post(delete_pages))
         .route("/trash/picture", post(delete_picture))
         .route("/trash/restore", post(restore_pages))
@@ -572,6 +589,106 @@ async fn change_term(
     Ok(Json(serde_json::json!({ "change": change, "files": files })).into_response())
 }
 
+async fn open_settings(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    let found = blocking(move || settings::open(&panel)).await??;
+    Ok(Json(found).into_response())
+}
+
+async fn write_settings(
+    State(panel): State<Arc<Panel>>,
+    new: Result<Json<NewSettings>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(new) = new?;
+    let written = blocking(move || settings::write(&panel, &new)).await??;
+    Ok(Json(written).into_response())
+}
+
+#[derive(Deserialize)]
+struct ToLook {
+    path: String,
+    /// What the interface calls the draft; the next one takes its place.
+    name: String,
+    settings: NewSettings,
+}
+
+async fn look(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<ToLook>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(it) = it?;
+    check_draft(&it.name)?;
+    let path = SitePath::new(&it.path)?;
+    let proof = blocking(move || {
+        let text = it.settings.text(&panel)?;
+        Ok::<_, DataError>(panel.desk.look(path.as_str(), text, &it.name))
+    })
+    .await??;
+    proof.map_or_else(|| Err(no_page()), |proof| Ok(Json(proof).into_response()))
+}
+
+/// What `f` does to the site's themes or packages, off the server's threads.
+/// Its errors are in its own words.
+async fn install<T: Serialize + Send + 'static>(
+    f: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<Response, ApiError> {
+    let done = blocking(f)
+        .await?
+        .map_err(|message| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "install", message))?;
+    Ok(Json(done).into_response())
+}
+
+async fn list_themes(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    install(move || theme::list(&panel)).await
+}
+
+async fn add_theme(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<theme::Add>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(it) = it?;
+    install(move || theme::add(&panel, &it)).await
+}
+
+async fn remove_theme(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<theme::Remove>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(it) = it?;
+    install(move || theme::remove(&panel, &it)).await
+}
+
+async fn upgrade_theme(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<theme::Upgrade>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(it) = it?;
+    install(move || theme::upgrade(&panel, &it)).await
+}
+
+async fn eject_file(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<theme::Eject>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(it) = it?;
+    install(move || theme::eject(&panel, &it)).await
+}
+
+async fn list_packages(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    install(move || packages::list(&panel)).await
+}
+
+async fn latest_packages(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    install(move || packages::latest(&panel)).await
+}
+
+async fn change_packages(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<packages::Change>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(it) = it?;
+    install(move || packages::change(&panel, &it)).await
+}
+
 async fn list_trash(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
     let deleted = blocking(move || panel.trash.list()).await?;
     Ok(Json(serde_json::json!({ "deleted": deleted })).into_response())
@@ -646,11 +763,7 @@ async fn proof(
     it: Result<Json<ToProof>, JsonRejection>,
 ) -> Result<Response, ApiError> {
     let Json(it) = it?;
-    let letters = |c: char| c.is_ascii_alphanumeric();
-    if it.name.is_empty() || it.name.len() > 32 || !it.name.chars().all(letters) {
-        let message = "the name of a draft is up to 32 letters and digits";
-        return Err(ApiError::new(StatusCode::BAD_REQUEST, "name", message));
-    }
+    check_draft(&it.name)?;
     let kind = if it.pdf {
         PreviewKind::Pdf
     } else {
@@ -658,6 +771,15 @@ async fn proof(
     };
     let proof = blocking(move || panel.desk.proof(&it.path, it.text, kind, &it.name)).await?;
     proof.map_or_else(|| Err(no_page()), |proof| Ok(Json(proof).into_response()))
+}
+
+fn check_draft(name: &str) -> Result<(), ApiError> {
+    let letters = |c: char| c.is_ascii_alphanumeric();
+    if name.is_empty() || name.len() > 32 || !name.chars().all(letters) {
+        let message = "the name of a draft is up to 32 letters and digits";
+        return Err(ApiError::new(StatusCode::BAD_REQUEST, "name", message));
+    }
+    Ok(())
 }
 
 fn no_page() -> ApiError {

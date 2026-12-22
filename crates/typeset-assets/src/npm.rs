@@ -160,6 +160,17 @@ pub struct Summary {
     pub unchanged: usize,
 }
 
+/// A package a site asks for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Package {
+    pub name: String,
+    /// The versions that will do: `^1.2.0`.
+    pub range: String,
+    pub dev: bool,
+    /// The one that is installed.
+    pub version: Option<String>,
+}
+
 /// The npm packages of one site.
 #[derive(Debug, Clone)]
 pub struct Npm {
@@ -293,6 +304,49 @@ impl Npm {
         }
         self.write_json(&self.root.join(MANIFEST), &manifest)?;
         self.install()
+    }
+
+    /// The packages `package.json` asks for, by name, with the versions that
+    /// are installed.
+    pub fn packages(&self) -> Result<Vec<Package>, String> {
+        let Some(manifest) = self.manifest()? else {
+            return Ok(Vec::new());
+        };
+        let installed = read_lockfile(&self.root.join(INSTALLED), INSTALLED)?
+            .map(|lock| lock.packages)
+            .unwrap_or_default();
+        let mut packages: Vec<Package> = declared(&manifest)
+            .into_iter()
+            .filter(|(section, _)| *section != "peerDependencies")
+            .flat_map(|(section, deps)| deps.into_iter().map(move |it| (section, it)))
+            .map(|(section, (name, range))| Package {
+                version: installed
+                    .get(&format!("{MODULES}/{name}"))
+                    .and_then(|entry| entry.version.clone()),
+                name,
+                range,
+                dev: section == "devDependencies",
+            })
+            .collect();
+        packages.sort_by(|a, b| a.name.cmp(&b.name));
+        packages.dedup_by(|a, b| a.name == b.name);
+        Ok(packages)
+    }
+
+    /// The latest version of each of `names` in the registry.
+    pub fn latest(&self, names: &[String]) -> Result<BTreeMap<String, String>, String> {
+        let mut registry = Registry::new(self.registry_url()?, self.online);
+        let mut latest = BTreeMap::new();
+        for name in names {
+            check_name(name)?;
+            latest.insert(name.clone(), registry.latest(name)?);
+        }
+        Ok(latest)
+    }
+
+    /// The other tool that manages the site's packages: `yarn`, `pnpm`, `bun`.
+    pub fn manager(&self) -> Option<&'static str> {
+        self.other_tool().map(|(_, tool)| tool)
     }
 
     fn manifest(&self) -> Result<Option<Value>, String> {

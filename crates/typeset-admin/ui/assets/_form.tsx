@@ -2,7 +2,7 @@
 // `#metadata` block of the text, and what is written there shows here.
 
 import type { ComponentChildren } from "preact";
-import { useId, useState } from "preact/hooks";
+import { useEffect, useId, useState } from "preact/hooks";
 
 import { type FormField, type Input, type Page, thumbnail } from "./_api";
 import type { Remark } from "./_margin";
@@ -43,7 +43,7 @@ const COMMON: Record<string, [tr: string, en: string, trWhy?: string, enWhy?: st
 /** Always in the form; the others once they are used or asked for. */
 const ALWAYS = ["title", "date", "draft", "summary", "image"];
 
-const inLanguage = (texts: Record<string, string>) =>
+export const inLanguage = (texts: Record<string, string>) =>
   texts[get().lang] ?? texts[""] ?? Object.values(texts)[0];
 
 /** What the field is called; a taxonomy by its title. */
@@ -370,7 +370,7 @@ export function Control(props: ControlProps) {
       const written = textOf(value);
       const isOurs = written && !/^(https?:)?\/\//.test(written);
       // A data file names it by its address.
-      const isData = page.path.startsWith("data/");
+      const isData = page.path === "site.toml" || page.path.startsWith("data/");
       const path = !isOurs
         ? undefined
         : isData && !/^\/(static|content)\//.test(written)
@@ -433,7 +433,28 @@ export function Control(props: ControlProps) {
           {value === undefined || value === null ? t("yok", "none") : JSON.stringify(value)}
         </span>
       );
+    case "map":
+      return <Named {...props} input={input} />;
     case "list":
+      if (input.items.type === "enum") {
+        const { options } = input.items;
+        const chosen = itemsOf(value);
+        return (
+          <div class="seg small" role="group" aria-label={label}>
+            {options.map((it) => (
+              <button
+                key={it}
+                type="button"
+                aria-pressed={chosen.includes(it)}
+                onClick={() => set(options.filter((x) => (x === it) !== chosen.includes(x)))}
+              >
+                {it}
+              </button>
+            ))}
+          </div>
+        );
+      }
+      if (input.items.type === "int") return <Numbers {...props} />;
       return props.words ? <Words {...props} words={props.words} /> : <Items {...props} input={input} />;
     case "object": {
       const inside = (value && typeof value === "object" ? value : {}) as Values;
@@ -445,7 +466,7 @@ export function Control(props: ControlProps) {
               <Control
                 {...{ page, facts }}
                 input={field}
-                value={inside[field.name]}
+                value={inside[field.name] ?? field.default ?? undefined}
                 label={nameOf(field, facts)}
                 set={(to) => {
                   const { [field.name]: _, ...rest } = dated(input, inside) as Values;
@@ -569,6 +590,105 @@ function Items({
           {t("Ekle", "Add")}
         </button>
       )}
+    </div>
+  );
+}
+
+/** Whole numbers with commas between them. */
+function Numbers({ value, set, label }: ControlProps) {
+  const written = itemsOf(value).join(", ");
+  const [text, setText] = useState(written);
+  const read = (text: string) => text.split(/[\s,;]+/).filter(Boolean).map(Number);
+  useEffect(() => {
+    if (read(text).join(", ") !== written) setText(written);
+  }, [written]);
+  return (
+    <input
+      type="text"
+      class="mono"
+      inputMode="numeric"
+      aria-label={label}
+      value={text}
+      autocomplete="off"
+      onInput={(event) => {
+        setText(event.currentTarget.value);
+        const all = read(event.currentTarget.value);
+        if (all.every(Number.isInteger)) set(all.length ? all : null);
+      }}
+    />
+  );
+}
+
+/** Values under names of their own. */
+function Named({
+  input,
+  value,
+  set,
+  page,
+  facts,
+  label,
+}: ControlProps & { input: Extract<Input, { type: "map" }> }) {
+  const [name, setName] = useState("");
+  const all = (value && typeof value === "object" ? value : {}) as Values;
+  const wanted = name.trim();
+  const can = /^[\p{L}\p{N}_-]+$/u.test(wanted) && !(wanted in all);
+  const add = () => {
+    if (!can) return;
+    set({ ...all, [wanted]: input.items.type === "object" ? {} : "" });
+    setName("");
+  };
+  return (
+    <div class="named" role="group" aria-label={label}>
+      {Object.entries(all).map(([key, it]) => (
+        <div key={key}>
+          <span class="row between">
+            <b class="mono">{key}</b>
+            <button
+              type="button"
+              class="act"
+              onClick={() => {
+                const { [key]: _, ...rest } = all;
+                set(rest);
+              }}
+            >
+              {t("Kaldır", "Remove")}
+              <span class="sr"> {key}</span>
+            </button>
+          </span>
+          {it !== null && typeof it === "object" && input.items.type !== "object" ? (
+            <span class="soft mono">{JSON.stringify(it)}</span>
+          ) : (
+            <Control
+              {...{ page, facts }}
+              input={
+                typeof it === "boolean" ? { type: "bool" } : typeof it === "number" ? { type: "float", min: null, max: null } : input.items
+              }
+              value={it}
+              label={key}
+              set={(to) => set({ ...all, [key]: to ?? (input.items.type === "object" ? {} : "") })}
+            />
+          )}
+        </div>
+      ))}
+      <span class="row">
+        <input
+          type="text"
+          class="mono"
+          value={name}
+          autocomplete="off"
+          aria-label={t(`${label ?? ""}: yeni ad`, `${label ?? ""}: new name`)}
+          placeholder={t("yeni ad", "new name")}
+          onInput={(event) => setName(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            add();
+          }}
+        />
+        <button type="button" class="act" disabled={!can} onClick={add}>
+          {t("Ekle", "Add")}
+        </button>
+      </span>
     </div>
   );
 }

@@ -778,3 +778,97 @@ fn data_menus_and_terms_are_edited_and_keep_their_comments() {
     assert_eq!(page.problems, Vec::<String>::new());
     assert!(server.interrupt(Duration::from_secs(5)));
 }
+
+/// Settings as a form and as the file, the look of the theme before it is
+/// saved, and the hooks run by hand.
+#[test]
+fn settings_and_the_theme_are_seen_before_they_are_saved() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nWords\n",
+        ),
+        (
+            "themes/paper/theme.toml",
+            "schema_version = 1\nname = \"paper\"\nversion = \"1.0.0\"\n\n[options.accent]\n\
+             type = \"color\"\ndefault = \"#112233\"\n",
+        ),
+        (
+            "themes/paper/templates/page.html",
+            "<!doctype html><html><head><title>{{ page.title }}</title></head>\
+             <body><p id=\"c\">{{ theme.options.accent }}</p>{{ page.content }}</body></html>",
+        ),
+        ("hooks/ok.sh", "#!/bin/sh\ntouch hooks/ran\n"),
+    ]);
+    let root = dir.path();
+    let config = "# Mine\nschema_version = 1\ntitle = \"T\" # short\n\
+                  base_url = \"https://example.com/\"\ntheme = \"paper\"\n\n\
+                  [images]\nquality = 70\n\n[hooks]\npost_build = [[\"sh\", \"hooks/ok.sh\"]]\n";
+    write(root, "site.toml", config);
+    let settings = || fs::read_to_string(root.join("site.toml")).unwrap();
+    let wait_for = |is_so: &dyn Fn() -> bool| {
+        let start = std::time::Instant::now();
+        while !is_so() {
+            assert!(start.elapsed() < Duration::from_secs(20), "{}", settings());
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    let (mut server, link) = Server::admin(root);
+    let mut page = Page::open(&browser);
+    page.goto(&link);
+    page.wait("document.querySelector('.margin a[href=\"/settings\"]')");
+    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    let open = |page: &mut Page, href: &str| {
+        page.eval(&format!(
+            "document.querySelector('a[href=\"{href}\"]').click()"
+        ));
+    };
+
+    // A wrong value says so in its place and is not saved.
+    open(&mut page, "/settings");
+    page.wait("document.querySelector('#s-images')");
+    let quality = "#s-images [aria-label=\"AVIF quality\"]";
+    fill(&mut page, quality, "300");
+    page.wait("document.querySelector('#s-images .bad')?.textContent.includes('at most 100')");
+    page.wait("document.querySelector('.savebar .first').disabled");
+    fill(&mut page, quality, "50");
+    page.wait("document.querySelector('.changed-lines')?.textContent.includes('quality = 50')");
+    page.wait("!document.querySelector('.savebar .first').disabled");
+    click(&mut page, ".savebar .first", "Save");
+    wait_for(&|| settings() == config.replace("70", "50"));
+    page.wait("!document.querySelector('.savebar .first')");
+
+    // The theme with another colour, before and after it is saved.
+    open(&mut page, "/theme");
+    page.wait("document.querySelector('.looking iframe')");
+    fill(&mut page, ".looking input[type=text]", "#ffcc00");
+    page.wait("document.querySelector('.looking iframe').src.includes('/_typeset/draft/look')");
+    page.wait("document.querySelector('.looking .details .act')?.textContent === 'Make it darker'");
+    assert!(!settings().contains("accent"));
+    click(&mut page, ".looking .details .act", "Make it darker");
+    page.wait("document.querySelector('.looking input[type=text]').value !== '#ffcc00'");
+    page.wait("!document.querySelector('.savebar .first').disabled");
+    click(&mut page, ".savebar .first", "Save");
+    wait_for(&|| settings().contains("accent = \"#"));
+    assert!(settings().starts_with("# Mine\nschema_version = 1\ntitle = \"T\" # short\n"));
+
+    // A file of the theme as the site's own.
+    page.wait("document.querySelector('.theme-files')");
+    page.eval("document.querySelector('.theme-files').open = true");
+    click(&mut page, ".theme-files .act", "Copy");
+    wait_for(&|| root.join("templates/page.html").exists());
+
+    // The hooks, by hand.
+    open(&mut page, "/settings");
+    page.wait("document.querySelector('a[href=\"/settings/hooks\"]')");
+    open(&mut page, "/settings/hooks");
+    page.wait("document.querySelector('.rows-of')?.textContent.includes('ok.sh')");
+    let _ = fs::remove_file(root.join("hooks/ran"));
+    click(&mut page, ".narrow .btn", "Run them now");
+    wait_for(&|| root.join("hooks/ran").exists());
+    page.wait("document.querySelector('.rows-of').textContent.includes('ran, ')");
+    assert!(server.interrupt(Duration::from_secs(5)));
+}

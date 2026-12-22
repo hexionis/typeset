@@ -120,7 +120,7 @@
   padding: 0 8px 4px;
 }
 .details .v > .switch ~ .hint {
-  flex-basis: auto;
+  flex: 1 1 0;
   padding: 0;
 }
 .details :is(input:not([type="checkbox"], [type="color"]), textarea, select) {

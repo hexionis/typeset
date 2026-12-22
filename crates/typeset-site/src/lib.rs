@@ -44,6 +44,7 @@ pub mod route;
 pub mod schema;
 pub mod search;
 mod seo;
+pub mod settings_form;
 pub mod site;
 pub mod sitemap;
 pub mod taxonomies;

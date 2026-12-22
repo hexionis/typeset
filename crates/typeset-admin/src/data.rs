@@ -150,10 +150,10 @@ pub(crate) struct NewData {
 
 #[derive(Debug, Serialize)]
 pub(crate) struct Written {
-    text: String,
+    pub(crate) text: String,
     /// With one of these, nothing is saved.
-    problems: Vec<DataProblem>,
-    files: Option<Vec<Edited>>,
+    pub(crate) problems: Vec<DataProblem>,
+    pub(crate) files: Option<Vec<Edited>>,
 }
 
 #[derive(Debug, thiserror::Error)]

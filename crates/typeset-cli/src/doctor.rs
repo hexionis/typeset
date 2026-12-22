@@ -122,6 +122,7 @@ fn check_site(report: &mut Report, root: &Path, args: &DoctorArgs) {
             default_profile: "production".into(),
             vars: std::env::vars().collect(),
             overrides: Vec::new(),
+            unsaved: None,
         },
         offline: true,
         ..SiteOptions::default()

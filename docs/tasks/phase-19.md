@@ -167,16 +167,27 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 ### 19.8 Ayarlar, tema ve paketler
 
-- [ ] `site.toml` formu, bölümlere ayrılmış (genel, diller, derleme, görseller, betikler, kancalar, profiller):
+- [x] `site.toml` formu, bölümlere ayrılmış (genel, diller, derleme, görseller, betikler, kancalar, profiller):
   - Yazarken doğrulama; her alan için `docs/configuration.md`'den kısa açıklama.
   - "Ham TOML" sekmesi: aynı dosyayı kod olarak düzenleme.
-- [ ] Tema (Faz 14):
+- [x] Tema (Faz 14):
   - Kurulu tema, sürüm, kaynak.
   - Tema ayarları formu (şemadan) ve canlı önizleme.
   - Tema yükleme ve güncelleme: farkın görsel gösterimi, ezilen dosyaların uyarısı.
   - `eject`.
-- [ ] npm paketleri: liste, ekle, kaldır, güncellenebilir paketler (`typeset add/remove` ile aynı yol).
-- [ ] Kancalar: tanımlı kancalar, son çalışma sonuçları ve süreleri; elle "şimdi çalıştır".
+- [x] npm paketleri: liste, ekle, kaldır, güncellenebilir paketler (`typeset add/remove` ile aynı yol).
+- [x] Kancalar: tanımlı kancalar, son çalışma sonuçları ve süreleri; elle "şimdi çalıştır".
+
+**Yapılan:** `/settings` (form, `site.toml`, paketler, kancalar) ve `/theme`. Sunucu tarafı `settings.rs`, `theme.rs`, `packages.rs` (panel) ile `settings.toml`, `settings_form.rs` (`typeset-site`).
+
+- Ayarların adı, açıklaması, varsayılanı ve sınırı `settings.toml` şemasındadır; bir test varsayılanların derlemenin kullandıklarıyla aynı olduğunu denetler. Diller, etiket türleri ve profiller sitenin kendisinden eklenir.
+- Form ve dosya aynı taslağı değiştirir. Değişecek satırlar yanda görünür, hatalı değer kendi yerinde söylenir ve kaydedilmez. Varsayılana dönen, dosyada da olmayan ayar yazılmaz.
+- Tema ayarları kaydedilmeden sitede görünür (`POST look`): site, bellekteki `site.toml` ile bir kez daha yüklenir. Zor okunan vurgu rengi için "Koyult" ya da "Aç" önerilir.
+- Tema kurma siteyi değiştirmez; tema önce denenir, sonra kaydedilir. Güncelleme önce ne değişeceğini ve sitenin kendi kopyası olan dosyaların farkını gösterir. Elle değiştirilmiş temada kaybolacak değişiklikler söylenir.
+- Paketleri yarn, pnpm ya da bun yönetiyorsa panel yalnızca listeler.
+- "Şimdi çalıştır" kancaları tek başına değil, yayımlanacak sitenin denetimiyle birlikte çalıştırır: kancalar derlenen siteyi okuyabilir.
+- Argümanı olan kanca formda değiştirilmez, dosyada değiştirilir.
+- 19.12 için: panelden kanca yazabilen ve tema kurabilen biri sunucuda program çalıştırabilir. Sunucu kipinde bu ekranlar ayrıca ele alınmalı.
 
 ### 19.9 Derleme, denetim ve yayımlama
 

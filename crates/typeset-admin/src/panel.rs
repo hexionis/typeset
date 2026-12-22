@@ -1,20 +1,21 @@
 //! What the panel knows: the site's files and how its last builds went.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use tokio::sync::broadcast;
 use typeset_server::{BuildThread, DevServer, Event, HookWindow};
+use typeset_site::data_form::DataProblem;
 use typeset_site::discover::CONTENT_DIR;
 use typeset_site::site::slash_path;
-use typeset_site::{Config, Site, SiteOptions};
+use typeset_site::{Config, Site, SiteOptions, settings_form};
 
 use crate::access::Access;
 use crate::desk::Desk;
 use crate::files::SiteFiles;
-use crate::overview::{Finding, Overview};
+use crate::overview::{Finding, HookRun, Overview};
 use crate::preferences::Kept;
 use crate::trash::Trash;
 
@@ -35,6 +36,8 @@ pub(crate) struct Panel {
     /// The files whose change is being built.
     changed: Mutex<Vec<String>>,
     seen: RwLock<Seen>,
+    /// Held while themes or packages are installed.
+    installing: Mutex<()>,
     pub(crate) news: broadcast::Sender<News>,
 }
 
@@ -108,6 +111,7 @@ pub(crate) struct Checked {
     pages: usize,
     /// What the builds of the panel do not find.
     findings: Vec<Finding>,
+    hooks: Vec<HookRun>,
 }
 
 impl Panel {
@@ -130,6 +134,7 @@ impl Panel {
             build: RwLock::default(),
             changed: Mutex::default(),
             seen: RwLock::default(),
+            installing: Mutex::default(),
             news: broadcast::channel(64).0,
         }
     }
@@ -151,6 +156,18 @@ impl Panel {
         Config::parse(text, &self.published.config)
             .map(drop)
             .map_err(|err| err.to_string())
+    }
+
+    /// What is wrong with `text` as the site's settings.
+    pub(crate) fn problems_of(&self, text: &str) -> Vec<DataProblem> {
+        settings_form::check(&self.root, text, &self.published.config)
+    }
+
+    /// Waits for other themes and packages to be installed.
+    pub(crate) fn installing(&self) -> MutexGuard<'_, ()> {
+        self.installing
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     pub(crate) fn seen(&self) -> Seen {
@@ -280,6 +297,7 @@ impl Panel {
             at: now(),
             ms: millis(started.elapsed()),
             pages: overview.pages.len(),
+            hooks: overview.hooks,
             findings: overview
                 .findings
                 .into_iter()

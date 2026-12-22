@@ -56,7 +56,7 @@ export interface Overview {
   large_files: LargeFile[];
   hooks: HookRun[];
   /** A check of the site as it is published; `findings` are what only that found. */
-  checked: { at: number; ms: number; pages: number; findings: Finding[] } | null;
+  checked: { at: number; ms: number; pages: number; findings: Finding[]; hooks: HookRun[] } | null;
 }
 
 /** A term of a taxonomy in one language. */
@@ -344,6 +344,7 @@ export type Input =
   | { type: "string"; min: number | null; max: number | null; pattern: string | null }
   | { type: "int" | "float"; min: number | null; max: number | null }
   | { type: "bool" | "color" | "url" | "date" | "datetime" | "image" | "markup" | "page" | "other" }
+  | { type: "map"; items: Input }
   | { type: "enum" | "item"; options: string[] }
   | { type: "collected"; collection: string }
   | { type: "list"; items: Input; min: number | null; max: number | null }
@@ -456,15 +457,124 @@ export const openData = (path: string) => request<OpenedData>("GET", `data/${enc
 export const writeData = (
   path: string,
   base: string,
-  to: { value: unknown } | { text: string },
+  to: Rewrite,
   dry: boolean,
 ) =>
-  request<{ text: string; problems: DataProblem[]; files: Edited[] | null }>("POST", "data", {
+  request<Written>("POST", "data", {
     path,
     base,
     ...to,
     dry,
   });
+
+// ---- Settings (`src/settings.rs`), themes and packages. ----
+
+/** What is written, or would be; `files` is `null` if nothing was. */
+export interface Written {
+  text: string;
+  problems: DataProblem[];
+  files: Edited[] | null;
+}
+
+/** What a file is to become: other values, or another text. */
+export type Rewrite = { value: unknown } | { text: string };
+
+export interface Settings {
+  text: string;
+  hash: string;
+  /** `null` if it cannot be read. */
+  value: Record<string, unknown> | null;
+  fields: FormField[];
+  problems: DataProblem[];
+}
+
+export const settings = () => request<Settings>("GET", "settings");
+
+export const writeSettings = (base: string, to: Rewrite, dry: boolean) =>
+  request<Written>("POST", "settings", { base, ...to, dry });
+
+/** Shows a page with other settings as the draft `name`. */
+export const look = (path: string, base: string, to: Rewrite, name: string) =>
+  request<Proof>("POST", "look", { path, name, settings: { base, ...to } });
+
+export interface Theme {
+  name: string;
+  version: string | null;
+  description: string | null;
+  homepage: string | null;
+  /** Where it was installed from; `null` if it is the site's own. */
+  source: string | null;
+  /** Its files are not as they were installed. */
+  changed: boolean;
+  missing: boolean;
+  base_of: string[];
+  options: Extract<Input, { type: "object" }> | null;
+}
+
+export interface Themes {
+  used: string | null;
+  themes: Theme[];
+  /** Those of the one in use, and whether the site has its own instead. */
+  files: { path: string; own: boolean }[];
+}
+
+export const themes = () => request<Themes>("GET", "theme");
+
+export const addTheme = (source: string) =>
+  request<{
+    name: string;
+    version: string;
+    missing_parent: string | null;
+    missing_npm: string[];
+  }>("POST", "theme/add", { source });
+
+export const removeTheme = (name: string) => request<null>("POST", "theme/remove", { name });
+
+export interface ThemeUpgrade {
+  from: string;
+  to: string;
+  same: boolean;
+  added: string[];
+  changed: string[];
+  removed: string[];
+  /** Files the site has its own copy of, and how the theme's changed. */
+  overridden: { path: string; diff: string }[];
+  changed_by_hand: boolean;
+  errors: string[];
+  renames: [string, string][];
+  notes: string[];
+  done: boolean;
+}
+
+export const upgradeTheme = (name: string, to: string, dry: boolean, force = false) =>
+  request<ThemeUpgrade>("POST", "theme/upgrade", { name, to: to || null, dry, force });
+
+/** Copies a file of the theme into the site; a template can also only add to
+    the theme's (`extend`). */
+export const ejectFile = (name: string, file: string, extend: boolean) =>
+  request<{ path: string }>("POST", "theme/eject", { name, file, extend });
+
+export interface Package {
+  name: string;
+  range: string;
+  dev: boolean;
+  /** `null` if it is not installed. */
+  version: string | null;
+}
+
+export interface Packages {
+  packages: Package[];
+  /** Another tool that manages them. */
+  manager: string | null;
+}
+
+export const packages = () => request<Packages>("GET", "packages");
+
+/** The latest version of each, by name. */
+export const latestPackages = () => request<Record<string, string>>("GET", "packages/latest");
+
+export const changePackages = (to: { add?: string[]; dev?: boolean; remove?: string[] }) =>
+  request<Packages>("POST", "packages", to);
 
 // ---- Menus (`src/menus.rs`) and terms (`src/terms.rs`). ----
 

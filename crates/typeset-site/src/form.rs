@@ -94,6 +94,10 @@ pub enum Input {
     Object {
         fields: Vec<FormField>,
     },
+    /// Values under names that are chosen freely.
+    Map {
+        items: Box<Input>,
+    },
     /// Something a form has no control for.
     Other,
 }
@@ -150,65 +154,94 @@ impl Site {
         Some(form)
     }
 
-    pub(crate) fn fields(&self, schema: &Schema) -> Vec<FormField> {
-        let field = |(name, field): &(String, Field)| FormField {
-            name: name.clone(),
-            label: by_language(field.label.as_ref()),
-            description: by_language(field.description.as_ref()),
-            input: self.input(&field.kind),
-            required: field.required,
-            default: field.default.clone(),
-            deprecated: field.deprecated.clone(),
-            own: true,
-        };
-        schema.fields.iter().map(field).collect()
+    pub fn fields(&self, schema: &Schema) -> Vec<FormField> {
+        fields_of(schema, &|path, key| {
+            let names = self.data_files.names(path, key).unwrap_or_default();
+            let mut names: Vec<String> = names.into_iter().collect();
+            names.sort();
+            names
+        })
     }
+}
 
-    fn input(&self, kind: &Kind) -> Input {
-        match kind {
-            Kind::String { pattern, min, max } => Input::String {
-                min: *min,
-                max: *max,
-                pattern: pattern.as_ref().map(|pattern| pattern.as_str().to_owned()),
-            },
-            Kind::Int { min, max } => Input::Int {
-                min: *min,
-                max: *max,
-            },
-            Kind::Float { min, max } => Input::Float {
-                min: *min,
-                max: *max,
-            },
-            Kind::Bool => Input::Bool,
-            Kind::Color => Input::Color,
-            Kind::Url => Input::Url,
-            Kind::Date => Input::Date,
-            Kind::Datetime => Input::Datetime,
-            Kind::Enum(options) => Input::Enum {
-                options: options.clone(),
-            },
-            Kind::Image => Input::Image,
-            Kind::Markup => Input::Markup,
-            Kind::Ref(Target::Page) => Input::Page,
-            Kind::Ref(Target::Collection(name)) => Input::Collected {
-                collection: name.clone(),
-            },
-            Kind::Ref(Target::Data { path, key }) => Input::Item {
-                options: {
-                    let names = self.data_files.names(path, key).unwrap_or_default();
-                    let mut names: Vec<String> = names.into_iter().collect();
-                    names.sort();
-                    names
-                },
-            },
-            Kind::List { items, min, max } => Input::List {
-                items: Box::new(self.input(items)),
-                min: *min,
-                max: *max,
-            },
-            Kind::Object(schema) => Input::Object {
-                fields: self.fields(schema),
-            },
+/// The form of a schema. `names` are those of the items of a data file, by
+/// its path and their key.
+pub(crate) fn fields_of(
+    schema: &Schema,
+    names: &dyn Fn(&str, &str) -> Vec<String>,
+) -> Vec<FormField> {
+    let field = |(name, field): &(String, Field)| FormField {
+        name: name.clone(),
+        label: by_language(field.label.as_ref()),
+        description: by_language(field.description.as_ref()),
+        input: input(&field.kind, names),
+        required: field.required,
+        default: field.default.clone(),
+        deprecated: field.deprecated.clone(),
+        own: true,
+    };
+    schema.fields.iter().map(field).collect()
+}
+
+fn input(kind: &Kind, names: &dyn Fn(&str, &str) -> Vec<String>) -> Input {
+    match kind {
+        Kind::String { pattern, min, max } => Input::String {
+            min: *min,
+            max: *max,
+            pattern: pattern.as_ref().map(|pattern| pattern.as_str().to_owned()),
+        },
+        Kind::Int { min, max } => Input::Int {
+            min: *min,
+            max: *max,
+        },
+        Kind::Float { min, max } => Input::Float {
+            min: *min,
+            max: *max,
+        },
+        Kind::Bool => Input::Bool,
+        Kind::Color => Input::Color,
+        Kind::Url => Input::Url,
+        Kind::Date => Input::Date,
+        Kind::Datetime => Input::Datetime,
+        Kind::Enum(options) => Input::Enum {
+            options: options.clone(),
+        },
+        Kind::Image => Input::Image,
+        Kind::Markup => Input::Markup,
+        Kind::Ref(Target::Page) => Input::Page,
+        Kind::Ref(Target::Collection(name)) => Input::Collected {
+            collection: name.clone(),
+        },
+        Kind::Ref(Target::Data { path, key }) => Input::Item {
+            options: names(path, key),
+        },
+        Kind::List { items, min, max } => Input::List {
+            items: Box::new(input(items, names)),
+            min: *min,
+            max: *max,
+        },
+        Kind::Object(schema) => Input::Object {
+            fields: fields_of(schema, names),
+        },
+    }
+}
+
+/// Puts the fields in the order their schema is `written` in; others last.
+pub fn in_written_order(fields: &mut [FormField], written: &Value) {
+    let names: Vec<&String> = written
+        .as_object()
+        .into_iter()
+        .flat_map(|it| it.keys())
+        .collect();
+    fields.sort_by_key(|field| {
+        let place = names.iter().position(|name| **name == field.name);
+        place.unwrap_or(names.len())
+    });
+    for field in fields {
+        if let (Input::Object { fields }, Some(written)) =
+            (&mut field.input, written.get(&field.name))
+        {
+            in_written_order(fields, &written["fields"]);
         }
     }
 }

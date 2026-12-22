@@ -33,7 +33,8 @@ export function Preview({
   shown?: string;
   /** The PDF, once it is wanted and made. */
   pdf?: string;
-  wantPdf: (want: boolean) => void;
+  /** Without it there is no PDF to ask for. */
+  wantPdf?: (want: boolean) => void;
   /** Why it is not the text as it is now. */
   stale?: string;
   /** The page this one is a translation of. */
@@ -95,7 +96,7 @@ export function Preview({
 
   const print = (want: boolean) => {
     setPrint(want);
-    wantPdf(want);
+    wantPdf?.(want);
   };
   const scale = width && width > room.width ? room.width / width : 1;
   const sizes = [
@@ -148,7 +149,7 @@ export function Preview({
         <button type="button" aria-pressed={isDark} onClick={() => setDark(!isDark)}>
           {t("Koyu", "Dark")}
         </button>
-        {isOurs && (
+        {isOurs && wantPdf && (
           <button type="button" aria-pressed={isPrint} onClick={() => print(!isPrint)}>
             PDF
           </button>

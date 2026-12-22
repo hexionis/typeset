@@ -168,6 +168,141 @@
   cursor: grabbing;
 }
 
+/* Settings. */
+.narrow {
+  max-width: 760px;
+  display: grid;
+  gap: 18px;
+}
+.rows-of li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--hair);
+}
+.rows-of li > .end {
+  margin-left: auto;
+  display: flex;
+  flex: none;
+  gap: 4px 16px;
+}
+.rows-of.scroll {
+  max-height: 340px;
+  overflow-y: auto;
+}
+.of-form .of-list:first-child {
+  margin-top: 0;
+}
+.of-form .of-list {
+  scroll-margin-top: 20px;
+}
+.of-form > aside {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 22px;
+}
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.changed-lines ul {
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.changed-lines li {
+  padding: 3px 8px;
+}
+.is-new {
+  background: var(--blue-wash);
+}
+.is-old {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.is-old > span:first-child {
+  display: inline-block;
+}
+.named {
+  display: grid;
+  gap: 12px;
+  flex: 1 1 240px;
+}
+.named .between {
+  display: flex;
+  justify-content: space-between;
+}
+.named > div {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--field);
+  border-radius: var(--r);
+}
+
+/* The theme: its settings with the site beside them. */
+.looking {
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+.looking > aside {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  height: calc(100vh - 220px);
+  min-height: 420px;
+}
+.looking .details {
+  grid-template-columns: 130px minmax(0, 1fr);
+}
+.theme-files summary {
+  cursor: pointer;
+  font-weight: 560;
+  padding: 8px 0;
+}
+.theme-files[open] {
+  display: grid;
+  gap: 10px;
+}
+.themes li {
+  flex-wrap: nowrap;
+}
+.themes p {
+  margin-top: 2px;
+}
+.themes + form,
+.will-do + form {
+  margin-top: 18px;
+}
+.will-do form.row {
+  flex-wrap: nowrap;
+}
+.plan-files dt {
+  font-weight: 560;
+}
+.plan-files dd {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.diff {
+  max-height: 260px;
+  overflow: auto;
+  padding: 10px;
+  background: var(--field);
+  border-radius: var(--r);
+  font: 12.5px/18px var(--mono);
+}
+.diff .is-old {
+  text-decoration: none;
+}
+
 /* Terms. */
 .beside {
   display: grid;
@@ -334,6 +469,16 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
+  .looking {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .looking > aside,
+  .of-form > aside {
+    position: static;
+  }
+  .of-form > aside {
+    order: -1;
+  }
   /* The one that was chosen is above the list. */
   .beside.chosen .term {
     order: -1;
@@ -380,6 +525,12 @@
   }
   .cells td:first-child {
     display: none;
+  }
+  .looking .details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .themes li {
+    flex-wrap: wrap;
   }
   .cell-in {
     min-height: 44px;

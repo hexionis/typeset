@@ -287,7 +287,7 @@ Sahibin kararları (12.12.2026): panel hem bilgisayarda hem sunucuda çalışır
 - [x] 19.5 Düzenleyici: CodeMirror 6 ile Typst, yazarken tanılar, kaydetmeden canlı önizleme ve kaydırma senkronu, tamamlama ve ekleme yardımcıları, şemadan frontmatter formu (iki yönlü), otomatik kayıt
 - [x] 19.6 Medya kitaplığı: yükleme, kullanım yerleri, kullanılmayan dosyalar, varyant önizlemesi, alt metin denetimi
 - [x] 19.7 Veri dosyaları (form/tablo), taksonomiler (yeniden adlandır/birleştir), menüler (sürükle-bırak); yorumlar korunarak yazım
-- [ ] 19.8 Ayarlar (`site.toml` formu + ham TOML), tema ayarları ve güncelleme, npm paketleri, kancalar
+- [x] 19.8 Ayarlar (`site.toml` formu + ham TOML), tema ayarları ve güncelleme, npm paketleri, kancalar
 - [ ] 19.9 Derleme, denetim, git (fark, commit, gönder, sayfa geçmişi, geri dönme) ve tek düğmeyle yayımlama (isteğe bağlı dağıtım webhook'u)
 - [ ] 19.10 Komut paleti, kısayollar, sekmeler, bildirimler, Türkçe/İngilizce arayüz, 5.000 sayfada hız
 - [ ] 19.11 Belgeler (`docs/admin.md`), API ve Chromium uçtan uca testleri, güvenlik gözden geçirmesi

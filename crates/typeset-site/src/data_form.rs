@@ -127,7 +127,7 @@ pub struct DataProblem {
 }
 
 /// What goes where all of `values` are.
-fn infer(values: &[&Json]) -> Input {
+pub(crate) fn infer(values: &[&Json]) -> Input {
     let values: Vec<&Json> = values.iter().copied().filter(|it| !it.is_null()).collect();
     let all = |is: fn(&Json) -> bool| values.iter().all(|value| is(value));
     let date = |value: &Json| Some(value.get(DATE)?.as_str()?.to_owned());

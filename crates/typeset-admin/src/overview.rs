@@ -37,7 +37,7 @@ pub(crate) struct Overview {
     pub(crate) pages: Vec<PageInfo>,
     pub(crate) findings: Vec<Finding>,
     large_files: Vec<LargeFile>,
-    hooks: Vec<HookRun>,
+    pub(crate) hooks: Vec<HookRun>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -169,7 +169,7 @@ struct LargeFile {
 }
 
 #[derive(Debug, Clone, Serialize)]
-struct HookRun {
+pub(crate) struct HookRun {
     stage: &'static str,
     hook: String,
     ms: u64,

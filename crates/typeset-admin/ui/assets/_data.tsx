@@ -5,6 +5,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
 import {
+  type Rewrite,
   type DataFile,
   type DataProblem,
   dataFiles,
@@ -12,25 +13,23 @@ import {
   type Input,
   type OpenedData,
   openData,
-  undoFiles,
   writeData,
 } from "./_api";
-import { SaveBar, useDraft } from "./_draft";
-import { Control, dated, nameOf } from "./_form";
+import { useWriting } from "./_draft";
+import { inWords } from "./_errors";
+import { Control, dated, inLanguage, nameOf } from "./_form";
 import { Pop, Said, useFlip } from "./_parts";
 import { editing, type Facts, titleOf, useFacts } from "./_site";
-import { done, explain, say, t, useStore } from "./_store";
+import { explain, t, useStore } from "./_store";
 import { digits } from "./_text";
 
 type Fields = Record<string, unknown>;
-/** What the file is to become: other values, or another text. */
-type Change = { value: unknown } | { text: string };
 
-const isObject = (it: unknown): it is Fields =>
+export const isObject = (it: unknown): it is Fields =>
   typeof it === "object" && it !== null && !Array.isArray(it);
 
 /** Without the marks of dates: controls show them as texts. */
-function plain(value: unknown): unknown {
+export function plain(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(plain);
   if (!isObject(value)) return value;
   if (typeof value.$date === "string" && Object.keys(value).length === 1) return value.$date;
@@ -163,54 +162,18 @@ function Sheet({
   setText: (is: boolean) => void;
 }) {
   const { input } = opened;
-  const draft = useDraft<Change | undefined>(opened.path, opened.hash, undefined);
-  const [tried, setTried] = useState<{ of?: Change; text: string; problems: DataProblem[] }>();
-  const [isBusy, setBusy] = useState(false);
-  const change = draft.value;
-  const stale = draft.dirty && draft.base !== opened.hash;
+  const toSend = (it: Rewrite) =>
+    "text" in it ? it : { value: unnamed(input ? dated(input, it.value) : it.value) };
+  const { draft, change, problems, written, bar } = useWriting({
+    key: opened.path,
+    hash: opened.hash,
+    problems: opened.problems,
+    write: (base, to, dry) => writeData(opened.path, base, toSend(to), dry),
+    load,
+    saved: t(`${file.name} kaydedildi.`, `${file.name} was saved.`),
+  });
   const canTable = opened.writable && input !== null && opened.value !== null;
   const showsText = isText || !canTable || (change !== undefined && "text" in change);
-  const toSend = (it: Change) =>
-    "text" in it ? it : { value: unnamed(input ? dated(input, it.value) : it.value) };
-
-  // The program says what would be written, and what is wrong with that.
-  useEffect(() => {
-    if (!change || stale) return;
-    let isLast = true;
-    const timer = setTimeout(() => {
-      writeData(opened.path, draft.base, toSend(change), true).then(
-        ({ text, problems }) => isLast && setTried({ of: change, text, problems }),
-        (error: unknown) => isLast && say(explain(error)),
-      );
-    }, 200);
-    return () => {
-      isLast = false;
-      clearTimeout(timer);
-    };
-  }, [change, stale]);
-  const problems = change ? (tried?.problems ?? []) : opened.problems;
-
-  const save = async () => {
-    if (!change || isBusy) return;
-    setBusy(true);
-    try {
-      const { files, text, problems } = await writeData(
-        opened.path,
-        draft.base,
-        toSend(change),
-        false,
-      );
-      if (files) {
-        draft.drop();
-        await load();
-        done(t(`${file.name} kaydedildi.`, `${file.name} was saved.`), () => undoFiles(files));
-      } else setTried({ of: change, text, problems });
-    } catch (error) {
-      say(explain(error));
-      await load();
-    }
-    setBusy(false);
-  };
 
   const value = change && "value" in change ? change.value : input && held(opened.value, input);
   const set = (value: unknown) => draft.set({ value });
@@ -223,14 +186,7 @@ function Sheet({
       <header class="head">
         <h1>{t("Veri", "Data")}</h1>
         {tabs}
-        <SaveBar
-          dirty={draft.dirty}
-          stale={stale}
-          bad={change && tried?.of === change ? problems.length : 0}
-          busy={isBusy}
-          save={() => void save()}
-          back={draft.drop}
-        />
+        {bar}
       </header>
       <div class="row between wraps about">
         <p class="soft">
@@ -275,7 +231,7 @@ function Sheet({
         <TextOf
           opened={opened}
           change={change}
-          written={tried?.of === change ? tried?.text : undefined}
+          written={written}
           canTable={canTable}
           problems={problems}
           set={(text) => (text === opened.text ? draft.drop() : draft.set({ text }))}
@@ -293,7 +249,7 @@ function Sheet({
 }
 
 /** The file as text. While its table has changes, it only shows them. */
-function TextOf({
+export function TextOf({
   opened,
   change,
   written,
@@ -301,8 +257,8 @@ function TextOf({
   problems,
   set,
 }: {
-  opened: OpenedData;
-  change?: Change;
+  opened: Pick<OpenedData, "text" | "value" | "writable">;
+  change?: Rewrite;
   written?: string;
   canTable: boolean;
   problems: DataProblem[];
@@ -315,8 +271,8 @@ function TextOf({
       {isShown && (
         <p class="hint">
           {t(
-            "Tablodaki değişiklikler böyle yazılacak. Burada düzenlemek için önce onları kaydedin.",
-            "The changes in the table will be written like this. Save them first to edit here.",
+            "Yaptığınız değişiklikler böyle yazılacak. Burada düzenlemek için önce onları kaydedin.",
+            "Your changes will be written like this. Save them first to edit here.",
           )}
         </p>
       )}
@@ -437,28 +393,32 @@ function Values({
 const isEmpty = (value: unknown) => value === undefined || value === null || value === "";
 
 /** What is wrong with a value, in the panel's words where it has some. */
-const Wrong = ({ it, field, value }: { it: DataProblem; field?: FormField; value: unknown }) =>
-  field?.required && isEmpty(value) ? (
-    <>{t("Boş kalamaz.", "It cannot be empty.")}</>
-  ) : (
-    <span lang="en">
-      <Said text={it.message} />
+export function Wrong({ it, field, value }: { it: DataProblem; field?: FormField; value: unknown }) {
+  if (field?.required && isEmpty(value)) return <>{t("Boş kalamaz.", "It cannot be empty.")}</>;
+  const words = inWords(it.message);
+  return (
+    <span lang={words ? undefined : "en"}>
+      <Said text={words ? `${words.charAt(0).toUpperCase()}${words.slice(1)}.` : it.message} />
     </span>
   );
+}
 
-function Field({
+export function Field({
   field,
   value,
   set,
   problems,
+  children,
   ...around
 }: Around & {
   field: FormField;
   value: unknown;
   set: (value: unknown) => void;
   problems: DataProblem[];
+  children?: ComponentChildren;
 }) {
   const name = nameOf(field, around.facts);
+  const why = inLanguage(field.description);
   return (
     <>
       <span class="l">
@@ -467,6 +427,12 @@ function Field({
       </span>
       <div class={`v ${problems.length ? "bad" : ""}`}>
         <Control {...around} input={field} value={value} set={set} label={name} />
+        {children}
+        {why && (
+          <p class="hint">
+            <Said text={why} />
+          </p>
+        )}
         {problems.map((it) => (
           <p key={it.path.join(".") + it.message} class="hint bad" role="alert">
             <Wrong it={it} field={field} value={value} />

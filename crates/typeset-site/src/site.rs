@@ -365,8 +365,7 @@ impl Site {
         let mut theme = theme;
         let mut theme_warnings = Vec::new();
         if let Some(theme) = &mut theme {
-            let site_toml =
-                std::fs::read_to_string(root.join(crate::config::CONFIG_FILE)).unwrap_or_default();
+            let site_toml = options.config.text(root).unwrap_or_default();
             let (errors, warnings) = theme.apply_options(&config.theme_options, &site_toml);
             if !errors.is_empty() {
                 return Err(LoadError::ThemeOptions(errors));

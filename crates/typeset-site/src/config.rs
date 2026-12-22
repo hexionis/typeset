@@ -561,6 +561,18 @@ pub struct LoadOptions {
     pub vars: Vec<(String, String)>,
     /// Command-line options, in order.
     pub overrides: Vec<Override>,
+    /// The text to take for `site.toml`: settings that are not saved yet.
+    pub unsaved: Option<String>,
+}
+
+impl LoadOptions {
+    /// The text of `site.toml` in the site's root folder.
+    pub fn text(&self, root: &Path) -> std::io::Result<String> {
+        match &self.unsaved {
+            Some(text) => Ok(text.clone()),
+            None => std::fs::read_to_string(root.join(CONFIG_FILE)),
+        }
+    }
 }
 
 /// Why the configuration could not be loaded.
@@ -597,8 +609,9 @@ impl Config {
     /// Loads `site.toml` from the site's root folder.
     pub fn load(root: &Path, options: &LoadOptions) -> Result<Self, ConfigError> {
         let path = root.join(CONFIG_FILE);
-        let text =
-            std::fs::read_to_string(&path).map_err(|source| ConfigError::Read { path, source })?;
+        let text = options
+            .text(root)
+            .map_err(|source| ConfigError::Read { path, source })?;
         Self::parse(&text, options)
     }
 

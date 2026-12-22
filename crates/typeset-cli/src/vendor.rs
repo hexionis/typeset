@@ -43,6 +43,7 @@ pub(crate) fn run(args: &VendorArgs) -> ExitCode {
             default_profile: "production".into(),
             vars: std::env::vars().collect(),
             overrides: Vec::new(),
+            unsaved: None,
         },
         offline: args.offline,
         jobs: args.jobs,

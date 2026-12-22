@@ -54,6 +54,8 @@ const Editor = later(async () => (await import("./_editor")).Editor);
 const Data = later(async () => (await import("./_data")).Data);
 const Terms = later(async () => (await import("./_terms")).Terms);
 const Menus = later(async () => (await import("./_menus")).Menus);
+const Theme = later(async () => (await import("./_theme")).Theme);
+const Settings = later(async () => (await import("./_settings")).Settings);
 
 const screens = (): [href: string, name: string, screen: ComponentType][] => [
   ["/", t("Pano", "Overview"), Overview],
@@ -62,6 +64,8 @@ const screens = (): [href: string, name: string, screen: ComponentType][] => [
   ["/data", t("Veri", "Data"), Data],
   ["/terms", t("Etiketler", "Terms"), Terms],
   ["/menus", t("Menüler", "Menus"), Menus],
+  ["/theme", t("Görünüm", "Appearance"), Theme],
+  ["/settings", t("Ayarlar", "Settings"), Settings],
   ["/edit", t("Yazı", "Page"), Editor],
 ];
 

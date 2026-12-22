@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use typeset_server::{DevServer, Drafts, Shown};
 use typeset_site::form::FormField;
-use typeset_site::preview::PreviewKind;
+use typeset_site::preview::{Preview, PreviewKind};
 use typeset_site::{Site, SiteOptions};
 use typeset_typst::Diagnostic;
 
@@ -23,6 +23,8 @@ pub(crate) struct Desk {
     changes: AtomicU64,
     /// The site after so many changes.
     site: Mutex<Option<(u64, Site)>>,
+    /// The same with settings that are not saved, and those.
+    other: Mutex<Option<(u64, String, Site)>>,
     drafts: Drafts,
 }
 
@@ -50,6 +52,7 @@ impl Desk {
             },
             changes: AtomicU64::new(0),
             site: Mutex::new(None),
+            other: Mutex::new(None),
             drafts: server.drafts(),
         }
     }
@@ -90,6 +93,45 @@ impl Desk {
         name: &str,
     ) -> Option<Proof> {
         let made = self.with_site(|site| site.preview(Path::new(path), text, kind));
+        self.shown(made, kind, name)
+    }
+
+    /// The page at `path` as it is, with `settings` for `site.toml`.
+    pub(crate) fn look(&self, path: &str, settings: String, name: &str) -> Option<Proof> {
+        let text = std::fs::read_to_string(self.root.join(path)).ok()?;
+        let made = self.with_settings(settings, |site| {
+            site.preview(Path::new(path), text, PreviewKind::Page)
+        });
+        self.shown(made, PreviewKind::Page, name)
+    }
+
+    fn with_settings<T>(
+        &self,
+        settings: String,
+        f: impl FnOnce(&mut Site) -> T,
+    ) -> Result<T, Vec<Diagnostic>> {
+        let mut other = self.other.lock().unwrap_or_else(PoisonError::into_inner);
+        let changes = self.changes.load(Ordering::Relaxed);
+        let mut loaded = match other.take() {
+            Some((seen, text, site)) if seen == changes && text == settings => site,
+            _ => {
+                let mut options = self.options.clone();
+                options.config.unsaved = Some(settings.clone());
+                Site::load(&self.root, &options).map_err(|err| err.diagnostics(&self.root))?
+            }
+        };
+        let result = typeset_typst::catch_panic("while previewing the page", || f(&mut loaded));
+        let result = result.map_err(|crash| vec![*crash])?;
+        *other = Some((changes, settings, loaded));
+        Ok(result)
+    }
+
+    fn shown(
+        &self,
+        made: Result<Option<Preview>, Vec<Diagnostic>>,
+        kind: PreviewKind,
+        name: &str,
+    ) -> Option<Proof> {
         let preview = match made {
             Ok(preview) => preview?,
             Err(errors) => {

@@ -109,6 +109,22 @@ impl Panel {
         panel
     }
 
+    /// What the site itself serves at `path`.
+    fn site(&self, path: &str) -> String {
+        let status = self.api("GET", "status", &Value::Null).json();
+        let site = status["site_url"].as_str().unwrap();
+        let host = site.trim_start_matches("http://").trim_end_matches('/');
+        let mut stream = TcpStream::connect(host).unwrap();
+        write!(
+            stream,
+            "GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        answer
+    }
+
     fn root(&self) -> &Path {
         self.dir.path()
     }
@@ -1386,4 +1402,142 @@ fn a_term_is_renamed_merged_and_deleted_on_its_pages() {
         change("typst", Some("!"), false).error(),
         (422, "invalid".into())
     );
+}
+
+#[test]
+fn settings_are_written_value_by_value_and_shown_before() {
+    let panel = Panel::start(&[
+        (
+            "site.toml",
+            "# My site\nschema_version = 1\ntitle = \"T\" # short\nbase_url = \"https://example.com/\"\n\n[build]\nminify = false\n",
+        ),
+        (
+            "templates/page.html",
+            "<title>{{ site.title }}</title>{{ page.content }}",
+        ),
+    ]);
+    let opened = panel.api("GET", "settings", &Value::Null).json();
+    assert_eq!(opened["value"]["build"]["minify"], false);
+    assert_eq!(opened["fields"][0]["name"], "title");
+    assert_eq!(opened["problems"], json!([]));
+    let write = |value: &Value, dry: bool| {
+        let body = json!({ "base": opened["hash"], "value": value, "dry": dry });
+        panel.api("POST", "settings", &body).json()
+    };
+    let mut value = opened["value"].clone();
+    value["title"] = json!("");
+    let refused = write(&value, false);
+    assert_eq!(refused["files"], Value::Null);
+    assert_eq!(refused["problems"][0]["path"], json!(["title"]));
+    assert_eq!(refused["problems"][0]["line"], 3);
+
+    value["title"] = json!("New");
+    value["images"] = json!({ "quality": 50 });
+    // A page shows it before it is saved.
+    let body = json!({
+        "path": "content/index.typ", "name": "look",
+        "settings": { "base": opened["hash"], "value": value },
+    });
+    let shown = panel.api("POST", "look", &body).json();
+    assert_eq!(shown["errors"], json!([]));
+    let page = panel.site(shown["shown"].as_str().unwrap());
+    assert!(page.contains("<title>New</title>"), "{page}");
+
+    let written = write(&value, true);
+    assert_eq!(written["files"], Value::Null);
+    assert!(panel.read("site.toml").contains("title = \"T\""));
+    assert_eq!(write(&value, false)["files"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        panel.read("site.toml"),
+        "# My site\nschema_version = 1\ntitle = \"New\" # short\nbase_url = \"https://example.com/\"\n\n[build]\nminify = false\n\n[images]\nquality = 50\n"
+    );
+}
+
+#[test]
+fn themes_are_installed_copied_from_and_removed() {
+    let theme = "schema_version = 1\nname = \"paper\"\nversion = \"1.0.0\"\n\n[options.accent]\ntype = \"color\"\ndefault = \"#112233\"\n";
+    let panel = Panel::start(&[
+        ("elsewhere/paper/theme.toml", theme),
+        (
+            "elsewhere/paper/templates/page.html",
+            "{% block a %}{{ page.content }}{% endblock %}",
+        ),
+    ]);
+    let post = |path: &str, body: Value| panel.api("POST", path, &body);
+    let added = post("theme/add", json!({ "source": "./elsewhere/paper" })).json();
+    assert_eq!(added["name"], "paper");
+    let again = post("theme/add", json!({ "source": "./elsewhere/paper" }));
+    assert_eq!(again.error(), (422, "install".into()));
+    let themes = panel.api("GET", "theme", &Value::Null).json();
+    assert_eq!(themes["used"], Value::Null);
+    assert_eq!(
+        themes["themes"][0]["options"]["fields"][0]["name"],
+        "accent"
+    );
+    assert_eq!(themes["themes"][0]["changed"], false);
+
+    let opened = panel.api("GET", "settings", &Value::Null).json();
+    let mut value = opened["value"].clone();
+    value["theme"] = json!({ "name": "paper", "options": { "accent": "red" } });
+    let write = |value: &Value| {
+        post(
+            "settings",
+            json!({ "base": opened["hash"], "value": value }),
+        )
+        .json()
+    };
+    let path = write(&value)["problems"][0]["path"].clone();
+    assert_eq!(path, json!(["theme", "options", "accent"]));
+    value["theme"]["options"]["accent"] = json!("#ff0000");
+    assert_eq!(write(&value)["problems"], json!([]));
+
+    let used = post("theme/remove", json!({ "name": "paper" }));
+    assert_eq!(used.error(), (422, "install".into()));
+    let outside = json!({ "name": "../elsewhere/paper", "file": "templates/page.html" });
+    assert_eq!(post("theme/eject", outside).status, 422);
+    let file = json!({ "name": "paper", "file": "templates/page.html", "extend": true });
+    assert_eq!(post("theme/eject", file).status, 200);
+    assert!(
+        panel
+            .read("templates/page.html")
+            .contains("@theme/page.html")
+    );
+    let themes = panel.api("GET", "theme", &Value::Null).json();
+    assert_eq!(themes["used"], "paper");
+    assert_eq!(
+        themes["files"][0],
+        json!({ "path": "templates/page.html", "own": true })
+    );
+
+    let new = theme.replace("1.0.0", "1.1.0");
+    fs::write(panel.root().join("elsewhere/paper/theme.toml"), new).unwrap();
+    let plan = json!({ "name": "paper", "dry": true });
+    let plan = post("theme/upgrade", plan).json();
+    assert_eq!(
+        (&plan["from"], &plan["to"]),
+        (&json!("1.0.0"), &json!("1.1.0"))
+    );
+    assert!(panel.read("themes/paper/theme.toml").contains("1.0.0"));
+    assert_eq!(
+        post("theme/upgrade", json!({ "name": "paper" })).status,
+        200
+    );
+    assert!(panel.read("themes/paper/theme.toml").contains("1.1.0"));
+}
+
+#[test]
+fn packages_are_listed() {
+    let panel = Panel::start(&[]);
+    let none = panel.api("GET", "packages", &Value::Null).json();
+    assert_eq!(none, json!({ "packages": [], "manager": null }));
+    let manifest =
+        "{ \"dependencies\": { \"b\": \"^1\" }, \"devDependencies\": { \"a\": \"^2\" } }";
+    fs::write(panel.root().join("package.json"), manifest).unwrap();
+    fs::write(panel.root().join("yarn.lock"), "").unwrap();
+    let found = panel.api("GET", "packages", &Value::Null).json();
+    assert_eq!(found["manager"], "yarn");
+    let first = json!({ "name": "a", "range": "^2", "dev": true, "version": null });
+    assert_eq!(found["packages"][0], first);
+    let add = panel.api("POST", "packages", &json!({ "add": ["c"] }));
+    assert_eq!(add.error(), (422, "install".into()));
 }
