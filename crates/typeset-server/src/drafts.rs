@@ -11,8 +11,11 @@ use typeset_site::site::SiteAsset;
 pub(crate) const PREFIX: &str = "_typeset/draft/";
 
 /// Follows the editor's cursor, tells it where the reader is, and takes over
-/// a new version without losing the place.
-const SCRIPT: &str = include_str!("client/draft.js");
+/// a new version without losing the place; lets somebody write on the page.
+const SCRIPT: &str = concat!(
+    include_str!("client/draft.js"),
+    include_str!("client/write.js"),
+);
 
 /// How many are kept; the oldest goes first.
 const KEPT: usize = 8;

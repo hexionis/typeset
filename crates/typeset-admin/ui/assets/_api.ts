@@ -370,7 +370,32 @@ export interface Proof {
   frontmatter: Record<string, unknown> | null;
   words: number;
   minutes: number;
+  /** What can be written in on the page itself. */
+  blocks: Block[];
 }
+
+/** A part of a page's text (`typeset_typst::writing::Block`). */
+export interface Block {
+  kind: string;
+  start: number;
+  end: number;
+  fields: { start: number; end: number }[];
+}
+
+/** One range of a text that says something else, and where the new text can
+    be written in. */
+export interface Change {
+  start: number;
+  end: number;
+  text: string;
+  fields: number[];
+  offset: number | null;
+}
+
+/** What `edit`, done on the page itself, changes in `text`; without it, only
+    what the text is made of. */
+export const writeOn = (text: string, edit?: object) =>
+  request<{ change?: Change; refused?: string; blocks: Block[] }>("POST", "write", { text, edit });
 
 /** A field of a page's frontmatter; texts by language, `""` for any. */
 export type FormField = {

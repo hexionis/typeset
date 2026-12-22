@@ -844,13 +844,14 @@ async fn proof(
 #[serde(deny_unknown_fields)]
 struct ToWrite {
     text: String,
-    edit: writing::Edit,
+    /// Without it, only the blocks of the text are asked for.
+    edit: Option<writing::Edit>,
 }
 
 /// What something done on the page changes in its text. Nothing is saved.
 async fn write(it: Result<Json<ToWrite>, JsonRejection>) -> Result<Response, ApiError> {
     let Json(it) = it?;
-    let written = blocking(move || desk::write(&it.text, &it.edit)).await?;
+    let written = blocking(move || desk::write(&it.text, it.edit.as_ref())).await?;
     Ok(Json(written).into_response())
 }
 

@@ -963,6 +963,14 @@ fn writing_on_the_page_changes_its_text() {
         .collect();
     assert_eq!(starts, [0, 5, 10]);
 
+    // Without anything done, it only says what the text is made of.
+    let read = write(Value::Null).json();
+    assert_eq!(read["blocks"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        (&read["change"], &read["refused"]),
+        (&Value::Null, &Value::Null)
+    );
+
     let done = write(json!({ "do": "back", "field": 99 })).json();
     assert_eq!(
         (&done["refused"], &done["change"]),

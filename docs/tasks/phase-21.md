@@ -33,15 +33,18 @@ Denendi (1.1.0, 22.12.2026): aşağıdakiler derlemede uyarı vermeden kayboluyo
 
 ### 21.3 Düzenleyicinin temeli
 
-- [ ] Typst metni ile sayfadaki parçalar arasında kayıpsız gidiş dönüş. Düzenlenmeyen parçanın baytları değişmez; rastgele girdi testi bunu denetler.
-- [ ] Sayfadaki sonucu asıl derleyici üretir, taslaktaki taklit kullanılmaz.
-- [ ] Yazma, seçme, geri alma, yapıştırma (Word ve web sayfası), Türkçe klavye ve telefon klavyesi.
+- [x] Typst metni ile sayfadaki parçalar arasında kayıpsız gidiş dönüş. Düzenlenmeyen parçanın baytları değişmez; rastgele girdi testi bunu denetler.
+- [x] Sayfadaki sonucu asıl derleyici üretir, taslaktaki taklit kullanılmaz.
+- [x] Yazma, seçme, geri alma, yapıştırma (Word ve web sayfası), Türkçe klavye ve telefon klavyesi.
 
 Kararlar (22.12.2026):
 
 - Metin tek kaynaktır (CodeMirror belgesi, geri alma da onun geçmişidir). Sayfada yapılan her iş `typeset_typst::writing::change` ile tek bir aralığın değişmesine çevrilir; yazılan geri okunup karşılaştırılmadan verilmez.
 - Yazma, önizleme çerçevesindeki gerçek sayfada olur (`crates/typeset-server/src/client/`); parçaların yeri dönüştürücünün kaydedilmemiş sayfaya yazdığı satır işaretinden bulunur, buna bayt yeri eklenir.
-- Yeni düzenleyici hazır olana kadar ayrı bir adreste durur, menüde görünmez.
+- Yeni düzenleyici hazır olana kadar ayrı bir adreste durur, menüde görünmez: `/write/<dosya yolu>`, örneğin `/write/content/blog/yazi.typ`.
+- Yazılan alan sayfada kendi yerinde açılır (`client/write.js`); derleyicinin yeni sayfası gelince açık alana dokunulmaz, imleç ve yarım kalmış harf korunur. Metnin her sürümünün bir numarası vardır; sayfa geride kalsa da yerler bu numaralarla bulunur.
+- Bu adımda sayfada yazılanlar: başlık, paragraf, liste, terim, alıntı. Formül, dipnot, gönderme gibi satır içi parçalar bir bütün olarak durur. Tablo hücresi, kod bloğu ve resim sonraki adımlarda.
+- Telefon klavyesi yalnız taklit edilerek denendi; gerçek telefonda 21.8'den önce denenecek.
 
 ### 21.4 Biçim ve ekleme düğmeleri
 

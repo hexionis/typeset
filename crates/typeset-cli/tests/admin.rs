@@ -562,6 +562,170 @@ fn a_page_is_written_with_its_preview_details_and_corrections() {
     assert!(server.interrupt(Duration::from_secs(5)));
 }
 
+/// A key pressed in what has the focus, also in a frame.
+fn key(page: &mut Page, key: &str, code: u32, modifiers: u32) {
+    let text = if key == "Enter" { "\r" } else { "" };
+    let mut event = serde_json::json!({
+        "type": if text.is_empty() { "rawKeyDown" } else { "keyDown" },
+        "key": key, "text": text, "windowsVirtualKeyCode": code, "modifiers": modifiers,
+    });
+    page.call("Input.dispatchKeyEvent", event.clone());
+    event["type"] = "keyUp".into();
+    page.call("Input.dispatchKeyEvent", event);
+}
+
+/// The value of an expression in the page's only frame, once it is true.
+fn in_frame(page: &mut Page, expression: &str) -> serde_json::Value {
+    let start = std::time::Instant::now();
+    loop {
+        let tree = page.call("Page.getFrameTree", serde_json::json!({}));
+        let frame = &tree["frameTree"]["childFrames"][0]["frame"]["id"];
+        if frame.is_string() {
+            let world = page.call(
+                "Page.createIsolatedWorld",
+                serde_json::json!({ "frameId": frame }),
+            );
+            let answer = page.call(
+                "Runtime.evaluate",
+                serde_json::json!({
+                    "expression": expression,
+                    "contextId": world["executionContextId"],
+                    "returnByValue": true,
+                }),
+            );
+            let value = &answer["result"]["value"];
+            if !matches!(
+                value,
+                serde_json::Value::Null | serde_json::Value::Bool(false)
+            ) {
+                return value.clone();
+            }
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(20),
+            "waited for {expression}"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// Clicks right after `text` on the page in the frame.
+fn click_after(page: &mut Page, text: &str) {
+    let place = in_frame(
+        page,
+        &format!(
+            "(() => {{
+               const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+               while (nodes.nextNode()) {{
+                 const node = nodes.currentNode;
+                 const at = node.data.indexOf('{text}');
+                 if (at < 0 || !node.parentElement.closest('[data-typeset-can]')) continue;
+                 const range = document.createRange();
+                 range.setStart(node, at + {length});
+                 const box = range.getBoundingClientRect();
+                 return [box.x, box.y + box.height / 2];
+               }}
+             }})()",
+            length = text.encode_utf16().count(),
+        ),
+    );
+    let frame = page
+        .eval("(({ x, y }) => [x, y])(document.querySelector('iframe').getBoundingClientRect())");
+    let sum = |i: usize| place[i].as_f64().unwrap() + frame[i].as_f64().unwrap();
+    for kind in ["mousePressed", "mouseReleased"] {
+        page.call(
+            "Input.dispatchMouseEvent",
+            serde_json::json!({
+                "type": kind, "x": sum(0), "y": sum(1), "button": "left", "clickCount": 1,
+            }),
+        );
+    }
+}
+
+#[test]
+fn a_page_is_written_on_the_page_itself() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let path = "content/first.typ";
+    // What nobody touches is not how the program would write it.
+    let text = "#metadata((title: \"First\"))<frontmatter>\n\n=  Part <part>\n\nSome words -- and\n  #strong[bold] ones.\n\n- one\n- two\n\n#let x = 1 // stays\n\nThe \"end\".\n";
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (path, text),
+    ]);
+    let wait_for_file = |wanted: &str| {
+        let start = std::time::Instant::now();
+        loop {
+            let now = fs::read_to_string(dir.path().join(path)).unwrap();
+            if now == wanted {
+                return;
+            }
+            assert!(
+                start.elapsed() < Duration::from_secs(20),
+                "{now}\ninstead of\n{wanted}"
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    let (_server, link) = Server::admin(dir.path());
+    let mut page = Page::open(&browser);
+    page.goto(&link);
+    page.wait("document.querySelector('main h1')");
+    page.eval(&format!("location.assign('/write/{path}')"));
+    page.wait("document.querySelector('.write-page')?.getAttribute('aria-busy') === 'false'");
+
+    // A word more, with a sign that has to stay as it was right after it.
+    click_after(&mut page, "Some words");
+    type_text(&mut page, " here");
+    let one = text.replace("Some words", "Some words here");
+    wait_for_file(&one);
+
+    // A paragraph more, and it is undone.
+    click_after(&mut page, "The “end”.");
+    key(&mut page, "Enter", 13, 0);
+    type_text(&mut page, "Şimdi yeni.");
+    let two = one.replace("The \"end\".\n", "The \"end\".\n\nŞimdi yeni.\n");
+    wait_for_file(&two);
+    key(&mut page, "z", 90, 2);
+    key(&mut page, "s", 83, 2);
+    wait_for_file(&one);
+
+    // A new line at the very end.
+    click_after(&mut page, "The “end”.");
+    key(&mut page, "Enter", 13, 8);
+    type_text(&mut page, "low");
+    let three = one.replace("The \"end\".", "The \"end\". \\ low");
+    wait_for_file(&three);
+
+    // Something copied elsewhere becomes text of this page.
+    click_after(&mut page, "two");
+    in_frame(
+        &mut page,
+        "(() => {
+           const clipboardData = new DataTransfer();
+           clipboardData.setData('text/html', '<p> and <b>more</b></p>');
+           document.activeElement.dispatchEvent(
+             new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+           return true;
+         })()",
+    );
+    key(&mut page, "s", 83, 2);
+    wait_for_file(&three.replace("- two", "- two and *more*"));
+
+    // The compiler's page takes over, and nothing of the editor's is left.
+    key(&mut page, "Escape", 27, 0);
+    in_frame(
+        &mut page,
+        "!document.querySelector('[data-typeset-field], [data-typeset-gone]')
+         && [...document.querySelectorAll('li')].some((it) => it.textContent === 'two and more' && it.querySelector('strong'))",
+    );
+    assert_eq!(page.problems, Vec::<String>::new());
+}
+
 #[test]
 fn pictures_are_uploaded_described_used_and_deleted() {
     let Some(browser) = browser::find() else {

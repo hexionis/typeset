@@ -58,14 +58,19 @@ pub(crate) struct Written {
 }
 
 /// `edit` in `text`, without looking at the page.
-pub(crate) fn write(text: &str, edit: &Edit) -> Written {
-    match writing::change(text, edit) {
-        Ok(change) => Written {
+pub(crate) fn write(text: &str, edit: Option<&Edit>) -> Written {
+    match edit.map(|edit| writing::change(text, edit)) {
+        None => Written {
+            blocks: writing::blocks(text),
+            change: None,
+            refused: None,
+        },
+        Some(Ok(change)) => Written {
             blocks: writing::blocks(&change.apply(text)),
             change: Some(change),
             refused: None,
         },
-        Err(refused) => Written {
+        Some(Err(refused)) => Written {
             blocks: writing::blocks(text),
             change: None,
             refused: Some(refused),

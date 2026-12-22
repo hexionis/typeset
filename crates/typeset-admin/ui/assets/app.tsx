@@ -21,6 +21,8 @@ function App() {
     document.title = `${name} · ${title || "Typeset"}`;
   }, [title, lang, name]);
   const Screen = screen?.[2] ?? NoScreen;
+  // The new editor (21.3) has the window for itself; no menu leads there yet.
+  if (Screen === Write) return <Write />;
   return (
     <Shell>
       <Screen />
@@ -32,6 +34,7 @@ const Content = later(async () => (await import("./_content")).Content, <div cla
 const Media = later(async () => (await import("./_media")).Media, <div class="pad" />);
 const Editor = later(async () => (await import("./_editor")).Editor, <div class="pad" />);
 
+const Write = later(async () => (await import("./_write")).Write, <div class="write" />);
 const Data = later(async () => (await import("./_data")).Data, <div class="pad" />);
 const Terms = later(async () => (await import("./_terms")).Terms, <div class="pad" />);
 const Menus = later(async () => (await import("./_menus")).Menus, <div class="pad" />);
@@ -52,6 +55,7 @@ const screens = (): [href: string, name: string, screen: ComponentType][] => [
   ["/settings", t("Ayarlar", "Settings"), Settings],
   ["/publish", t("Yayımla", "Publish"), Publish],
   ["/edit", t("Yazı", "Page"), Editor],
+  ["/write", t("Yazı", "Page"), Write],
 ];
 
 const NoScreen = () => (
