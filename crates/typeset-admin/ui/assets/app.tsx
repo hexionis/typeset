@@ -21,9 +21,11 @@ function App() {
         ? t("Pano", "Overview")
         : isContent
           ? t("İçerik", "Content")
-          : isEditor
-            ? t("Yazı", "Page")
-            : t("Bulunamadı", "Not found");
+          : at === "/media"
+            ? t("Medya", "Media")
+            : isEditor
+              ? t("Yazı", "Page")
+              : t("Bulunamadı", "Not found");
     document.title = `${screen} · ${title || "Typeset"}`;
   }, [title, lang, at]);
   return <Shell>
@@ -31,6 +33,8 @@ function App() {
         <Overview />
       ) : isContent ? (
         <Content />
+      ) : at === "/media" ? (
+        <Media />
       ) : isEditor ? (
         <Editor />
       ) : (
@@ -59,6 +63,7 @@ function later(load: () => Promise<ComponentType>) {
 }
 
 const Content = later(async () => (await import("./_content")).Content);
+const Media = later(async () => (await import("./_media")).Media);
 const Editor = later(async () => (await import("./_editor")).Editor);
 
 const NoScreen = () => (

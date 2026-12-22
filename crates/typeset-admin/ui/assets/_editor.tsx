@@ -59,9 +59,10 @@ import { Pop, Said } from "./_parts";
 import { FormulaPicker, PagePicker, PicturePicker, TablePicker } from "./_pickers";
 import { type Follower, Preview } from "./_proof";
 import { editing, type Facts, pathFrom, titleOf, useFacts } from "./_site";
-import { explain, get, go, say, t, useStore } from "./_store";
+import { explain, get, go, say, set, t, useStore } from "./_store";
 import { clock, digits, language, many } from "./_text";
 import { completion, missingImport, typst } from "./_typst";
+import { hasFiles, takeIn } from "./_upload";
 
 /** A text that is not saved, and the version it was made from. */
 interface Text {
@@ -256,6 +257,7 @@ type Tab = "text" | "preview" | "form";
 
 function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile }) {
   const { path } = page;
+  const folder = path.slice(0, path.lastIndexOf("/"));
   const lang = useStore((state) => state.lang);
   const builds = useStore((state) => state.builds);
   const [start] = useState<Text>(() => unsaved.get(path) ?? { text: file.text, base: file.hash });
@@ -293,6 +295,7 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
     wantPdf: false,
     saving: false,
     save: () => {},
+    bring: (_files: File[]) => {},
   });
   Object.assign(live.current, { page, facts });
 
@@ -463,6 +466,23 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
             // Esc and then Tab leaves the editor.
             indentWithTab,
           ]),
+          EditorView.domEventHandlers({
+            paste(event) {
+              const files = [...(event.clipboardData?.files ?? [])];
+              // A table copied from a program is a picture too: its text is meant.
+              if (!files.length || event.clipboardData?.types.includes("text/plain")) return false;
+              live.current.bring(files);
+              return true;
+            },
+            drop(event, view) {
+              if (!hasFiles(event)) return false;
+              event.preventDefault();
+              const at = view.posAtCoords({ x: event.clientX, y: event.clientY });
+              if (at !== null) view.dispatch({ selection: { anchor: at } });
+              live.current.bring([...(event.dataTransfer?.files ?? [])]);
+              return true;
+            },
+          }),
           EditorView.updateListener.of((update) => {
             if (searchPanelOpen(update.state) && !searchPanelOpen(update.startState)) {
               v.dom.querySelector(".cm-panels")?.scrollIntoView({ block: "center" });
@@ -674,6 +694,24 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
     });
   };
   const quoted = (text: string) => text.replace(/["\\]/g, "\\$&");
+  const insertPicture = (picture: string) => {
+    const alt = t("görselde ne var", "what is in the picture");
+    const from = quoted(pathFrom(path, picture, ""));
+    insert(`#image("${from}", alt: "${alt}")`, { block: true, select: alt });
+  };
+  /** Takes in pictures that were dropped or pasted, beside the page. */
+  const bring = async (files: File[]) => {
+    for (const picture of await takeIn(files, folder)) insertPicture(picture);
+  };
+  live.current.bring = (files) => void bring(files);
+  useEffect(() => {
+    const { putting } = get();
+    const v = view.current;
+    if (!putting || !v) return;
+    set({ putting: undefined });
+    v.dispatch({ selection: { anchor: v.state.doc.length } });
+    insertPicture(putting);
+  }, []);
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
@@ -844,12 +882,10 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
             <Pop kind="" label={t("Görsel", "Picture")}>
               {(close) => (
                 <PicturePicker
+                  folder={folder}
                   take={(picture) => {
                     close();
-                    const alt = t("görselde ne var", "what is in the picture");
-                    if (!picture) return;
-                    const from = quoted(pathFrom(path, picture, ""));
-                    insert(`#image("${from}", alt: "${alt}")`, { block: true, select: alt });
+                    if (picture) insertPicture(picture);
                   }}
                 />
               )}

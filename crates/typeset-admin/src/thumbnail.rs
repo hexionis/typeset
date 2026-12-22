@@ -5,13 +5,11 @@ use axum::response::{IntoResponse, Response};
 use typeset_assets::{ImageOptions, has_variants, variants};
 
 use crate::files::{FileError, SitePath};
+use crate::media::MAX_PICTURE;
 use crate::panel::Panel;
 
 /// How wide they are, in pixels.
 const WIDTH: u32 = 320;
-
-/// The largest picture that is read.
-const MAX_PICTURE: usize = 64 * 1024 * 1024;
 
 /// Where they are kept.
 const CACHE: &str = ".typeset/cache/thumbnails";
@@ -19,16 +17,18 @@ const CACHE: &str = ".typeset/cache/thumbnails";
 /// What an SVG may do if it is opened on its own: nothing.
 const POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
-pub(crate) fn answer(panel: &Panel, path: &SitePath) -> Result<Response, FileError> {
+/// The picture, or all of it with `full`.
+pub(crate) fn answer(panel: &Panel, path: &SitePath, full: bool) -> Result<Response, FileError> {
     let name = path.as_str();
     let kind = typeset_server::content_type(name);
     if !kind.starts_with("image/") {
         return Err(FileError::NotPicture(name.to_owned()));
     }
     let mut data = panel.files.read(path, MAX_PICTURE)?;
-    let is_resized = name
-        .rsplit_once('.')
-        .is_some_and(|(_, extension)| has_variants(extension));
+    let is_resized = !full
+        && name
+            .rsplit_once('.')
+            .is_some_and(|(_, extension)| has_variants(extension));
     if is_resized {
         let options = ImageOptions {
             widths: vec![WIDTH],

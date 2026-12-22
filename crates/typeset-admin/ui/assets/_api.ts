@@ -175,7 +175,7 @@ export interface TextFile {
 /** One correction (`src/edits.rs`). */
 export type Edit =
   | { kind: "field"; path: string; name: string; value: string }
-  | { kind: "alt"; path: string; image: string; line: number; column: number; value: string }
+  | { kind: "alt"; path: string; image: string; line: number; column: number; was?: string | null; value: string }
   | { kind: "text"; path: string; from: string; to: string }
   | { kind: "draft"; path: string; value: boolean }
   /** `2026-12-24` or `2026-12-24T09:30`. */
@@ -213,6 +213,7 @@ export interface Deleted {
   title: string | null;
   at: number;
   text: string;
+  is_picture: boolean;
 }
 
 /** How the panel looks (`src/preferences.rs`); `null`: as the browser says. */
@@ -239,13 +240,21 @@ const token = document.querySelector<HTMLMetaElement>('meta[name="typeset-token"
 
 type Method = "GET" | "PUT" | "POST" | "DELETE";
 
+/** `body` is sent as JSON, a file as it is. */
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { "x-typeset-token": token };
-  if (body !== undefined) headers["content-type"] = "application/json";
+  const isFile = body instanceof Blob;
+  if (body !== undefined) {
+    headers["content-type"] = isFile ? "application/octet-stream" : "application/json";
+  }
   let response: Response;
   let answer;
   try {
-    response = await fetch(`/api/v1/${path}`, { method, headers, body: JSON.stringify(body) });
+    response = await fetch(`/api/v1/${path}`, {
+      method,
+      headers,
+      body: isFile ? body : JSON.stringify(body),
+    });
     answer = await response.json();
   } catch (error) {
     throw new ApiError("offline", String(error));
@@ -350,6 +359,52 @@ export const pictures = async () =>
 
 /** The address of a small copy of a picture of the site. */
 export const thumbnail = (path: string) => `/api/v1/thumbnail/${encoded(path)}`;
+
+/** The address of the picture itself. */
+export const picture = (path: string) => `${thumbnail(path)}?full`;
+
+// ---- Pictures (`src/media.rs`). ----
+
+/** A place in a Typst source that uses a picture. */
+export interface PictureUse {
+  file: string;
+  line: number;
+  column: number;
+  written: string;
+  /** `none`: no call of `image`; `computed`: only known when it runs. */
+  alt: { is: "none" | "missing" | "computed" } | { is: "text"; text: string };
+}
+
+export interface Picture {
+  path: string;
+  bytes: number;
+  modified: number;
+  /** Only of JPEG and PNG. */
+  size: [width: number, height: number] | null;
+  uses: PictureUse[];
+  /** Other files that name it: templates, styles, data. */
+  named_in: string[];
+}
+
+/** A copy of a picture that is published. */
+export interface Copy {
+  format: string;
+  width: number;
+  bytes: number;
+}
+
+export const media = async () =>
+  (await request<{ pictures: Picture[] }>("GET", "media")).pictures;
+
+/** Takes in a picture and gives its path: another name if that one is taken. */
+export const upload = async (path: string, file: File) =>
+  (await request<{ path: string }>("PUT", `media/${encoded(path)}`, file)).path;
+
+export const copies = async (path: string) =>
+  (await request<{ copies: Copy[] }>("GET", `copies/${encoded(path)}`)).copies;
+
+export const deletePicture = async (path: string) =>
+  (await request<{ deleted: Deleted }>("POST", "trash/picture", { path })).deleted;
 
 /** Makes a page, a draft, and gives its version. */
 export async function newPage(path: string, title: string): Promise<string> {

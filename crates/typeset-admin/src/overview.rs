@@ -631,7 +631,7 @@ fn image_alt(root: &Path, diagnostic: &Diagnostic) -> Known {
 }
 
 /// The path `written` in the source `file`, relative to the site.
-fn beside(file: &str, written: &str) -> Option<String> {
+pub(crate) fn beside(file: &str, written: &str) -> Option<String> {
     let (mut parts, rest): (Vec<&str>, &str) = match written.strip_prefix('/') {
         Some(rooted) => (Vec::new(), rooted),
         None => {

@@ -28,9 +28,9 @@ pub use diag::{
     Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,
 };
 pub use edit::{
-    frontmatter_strings, has_frontmatter, image_path, is_field_name, remove_frontmatter,
-    replace_strings, rewrite_strings, set_frontmatter, set_image_alt, string_array, string_literal,
-    string_locations,
+    ImageAlt, WrittenString, frontmatter_strings, has_frontmatter, image_path, is_field_name,
+    remove_frontmatter, replace_strings, rewrite_strings, set_frontmatter, set_image_alt,
+    string_array, string_literal, string_locations, written_strings,
 };
 pub use field::{frontmatter_location, frontmatter_string, markup_error};
 pub use guard::catch_panic;

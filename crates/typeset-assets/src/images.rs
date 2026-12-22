@@ -175,6 +175,19 @@ fn decode(data: &[u8], format: ImageFormat) -> Result<DynamicImage, String> {
     Ok(image)
 }
 
+/// The size of the JPEG or PNG at `path` as it is shown (after its EXIF
+/// orientation), from the head of the file.
+pub fn picture_size(path: &Path) -> Option<(u32, u32)> {
+    let reader = ImageReader::open(path).ok()?.with_guessed_format().ok()?;
+    let mut decoder = reader.into_decoder().ok()?;
+    let (width, height) = decoder.dimensions();
+    use image::metadata::Orientation::{Rotate90, Rotate90FlipH, Rotate270, Rotate270FlipH};
+    match decoder.orientation() {
+        Ok(Rotate90 | Rotate270 | Rotate90FlipH | Rotate270FlipH) => Some((height, width)),
+        _ => Some((width, height)),
+    }
+}
+
 fn scaled_height(width: u32, height: u32, target: u32) -> u32 {
     ((u64::from(height) * u64::from(target) + u64::from(width) / 2) / u64::from(width)).max(1)
         as u32

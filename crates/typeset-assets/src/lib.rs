@@ -41,7 +41,9 @@ pub mod typescript;
 
 pub use props::{IslandProps, PropsError};
 
-pub use images::{ImageOptions, ImageSet, Variant, VariantFormat, has_variants, variants};
+pub use images::{
+    ImageOptions, ImageSet, Variant, VariantFormat, has_variants, picture_size, variants,
+};
 
 use lightningcss::bundler::{Bundler, ResolveResult, SourceProvider};
 use lightningcss::dependencies::{Dependency, DependencyOptions};

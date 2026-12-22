@@ -9,7 +9,10 @@
 //! | `GET files/<path>` | a text file: `path`, `text`, `hash` |
 //! | `PUT files/<path>` | saves `text` over the version `base` (a new file without it): `hash` |
 //! | `DELETE files/<path>` | deletes the version `base` |
-//! | `GET thumbnail/<path>` | a small copy of a picture of the site |
+//! | `GET thumbnail/<path>` | a small copy of a picture of the site; the picture with `?full` |
+//! | `GET media` | the pictures and where they are used ([`crate::media`]): `pictures` |
+//! | `PUT media/<path>` | takes in a picture, the body: `path`, where it is now |
+//! | `GET copies/<path>` | the copies of a picture that are published: `copies` |
 //! | `POST pages` | a new page, a draft called `title`, at `path`: `hash` |
 //! | `POST moves` | moves pages ([`crate::pages`]), all or none: `moved`, `files`; only `moved` when `dry` |
 //! | `POST copies` | a copy of a page, a draft called `title`, at `to`: `files` |
@@ -17,8 +20,9 @@
 //! | `POST links` | the files that link to each of `paths`: `links` |
 //! | `GET trash` | the deleted pages ([`crate::trash`]) |
 //! | `POST trash` | deletes the pages `paths`: `deleted` |
-//! | `POST trash/restore` | puts the pages `ids` back |
-//! | `POST trash/empty` | deletes the pages `ids` for good |
+//! | `POST trash/picture` | deletes the picture `path`: `deleted` |
+//! | `POST trash/restore` | puts `ids` back |
+//! | `POST trash/empty` | deletes `ids` for good |
 //! | `POST edits` | makes corrections ([`crate::edits`]), all or none: `files` |
 //! | `POST undo` | takes `files`, as another request returned them, back: `files` |
 //! | `POST check` | builds the site as it is published; `overview` has what that found |
@@ -31,7 +35,8 @@
 use std::convert::Infallible;
 use std::sync::Arc;
 
-use axum::extract::rejection::JsonRejection;
+use axum::body::Bytes;
+use axum::extract::rejection::{BytesRejection, JsonRejection};
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{Next, from_fn_with_state};
@@ -48,6 +53,7 @@ use crate::changes::{self, Edited};
 use crate::desk;
 use crate::edits::{self, Edit, EditError};
 use crate::files::{FileError, MAX_TEXT, SitePath};
+use crate::media::{self, MAX_PICTURE};
 use crate::overview::Overview;
 use crate::pages::{Move, PageError, Pages};
 use crate::panel::{Checked, News, Panel, Seen};
@@ -88,12 +94,19 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
             get(open_file).put(save_file).delete(delete_file),
         )
         .route("/thumbnail/{*path}", get(show_thumbnail))
+        .route("/media", get(list_media))
+        .route(
+            "/media/{*path}",
+            put(upload).layer(DefaultBodyLimit::max(MAX_PICTURE)),
+        )
+        .route("/copies/{*path}", get(copies))
         .route("/pages", post(new_page))
         .route("/moves", post(move_pages))
         .route("/copies", post(copy_page))
         .route("/translations", post(translate_page))
         .route("/links", post(links))
         .route("/trash", get(list_trash).post(delete_pages))
+        .route("/trash/picture", post(delete_picture))
         .route("/trash/restore", post(restore_pages))
         .route("/trash/empty", post(empty_trash))
         .route("/edits", post(correct))
@@ -280,14 +293,51 @@ async fn delete_file(
     Ok(Json(serde_json::json!({})).into_response())
 }
 
+#[derive(Deserialize)]
+struct ThumbnailQuery {
+    full: Option<String>,
+}
+
 async fn show_thumbnail(
+    State(panel): State<Arc<Panel>>,
+    Path(path): Path<String>,
+    Query(query): Query<ThumbnailQuery>,
+) -> Result<Response, ApiError> {
+    let path = SitePath::new(&path)?;
+    blocking(move || thumbnail::answer(&panel, &path, query.full.is_some()))
+        .await?
+        .map_err(ApiError::from)
+}
+
+async fn list_media(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    let pictures = blocking(move || media::list(&panel.root)).await?;
+    Ok(Json(serde_json::json!({ "pictures": pictures })).into_response())
+}
+
+async fn upload(
+    State(panel): State<Arc<Panel>>,
+    Path(path): Path<String>,
+    data: Result<Bytes, BytesRejection>,
+) -> Result<Response, ApiError> {
+    let data = data.map_err(|err| {
+        let code = if err.status() == StatusCode::PAYLOAD_TOO_LARGE {
+            "too_large"
+        } else {
+            "invalid"
+        };
+        ApiError::new(err.status(), code, err.body_text())
+    })?;
+    let path = blocking(move || media::upload(&panel.files, &path, &data)).await??;
+    Ok(Json(serde_json::json!({ "path": path })).into_response())
+}
+
+async fn copies(
     State(panel): State<Arc<Panel>>,
     Path(path): Path<String>,
 ) -> Result<Response, ApiError> {
     let path = SitePath::new(&path)?;
-    blocking(move || thumbnail::answer(&panel, &path))
-        .await?
-        .map_err(ApiError::from)
+    let copies = blocking(move || media::copies(&panel, &path)).await??;
+    Ok(Json(serde_json::json!({ "copies": copies })).into_response())
 }
 
 #[derive(Deserialize)]
@@ -483,6 +533,22 @@ struct Ids {
     ids: Vec<String>,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OnePath {
+    path: String,
+}
+
+async fn delete_picture(
+    State(panel): State<Arc<Panel>>,
+    it: Result<Json<OnePath>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(OnePath { path }) = it?;
+    let deleted =
+        blocking(move || panel.trash.put_picture(&panel.files, &path, panel::now())).await??;
+    Ok(Json(serde_json::json!({ "deleted": deleted })).into_response())
+}
+
 async fn restore_pages(
     State(panel): State<Arc<Panel>>,
     ids: Result<Json<Ids>, JsonRejection>,
@@ -595,7 +661,7 @@ async fn snippet(
 }
 
 async fn pictures(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
-    let pictures = blocking(move || desk::pictures(&panel.root)).await?;
+    let pictures = blocking(move || media::paths(&panel.root)).await?;
     Ok(Json(serde_json::json!({ "pictures": pictures })).into_response())
 }
 
@@ -675,6 +741,7 @@ impl From<FileError> for ApiError {
             FileError::Missing(_) => (StatusCode::NOT_FOUND, "missing"),
             FileError::NotText(_) => (StatusCode::UNSUPPORTED_MEDIA_TYPE, "not_text"),
             FileError::NotPicture(_) => (StatusCode::UNSUPPORTED_MEDIA_TYPE, "not_picture"),
+            FileError::Exists(_) => (StatusCode::CONFLICT, "exists"),
             FileError::TooLarge(_) => (StatusCode::PAYLOAD_TOO_LARGE, "too_large"),
             FileError::Conflict { .. } => (StatusCode::CONFLICT, "conflict"),
             FileError::Io { .. } => (StatusCode::INTERNAL_SERVER_ERROR, "io"),

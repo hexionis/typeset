@@ -8,6 +8,7 @@ import { Said } from "./_parts";
 import { titleOf } from "./_site";
 import { explain, t } from "./_store";
 import { compare, low } from "./_text";
+import { PICTURES, takeIn } from "./_upload";
 
 /** Words of a taxonomy: those there are, or a new one. */
 export function WordPicker({
@@ -59,7 +60,17 @@ export function WordPicker({
   );
 }
 
-export function PicturePicker({ take, at }: { take: (path?: string) => void; at?: string }) {
+export function PicturePicker({
+  take,
+  at,
+  folder,
+}: {
+  take: (path?: string) => void;
+  at?: string;
+  /** Where a picture from this computer goes. */
+  folder: string;
+}) {
+  const chooser = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [all, setAll] = useState<string[]>();
   const [wrong, setWrong] = useState("");
@@ -99,11 +110,26 @@ export function PicturePicker({ take, at }: { take: (path?: string) => void; at?
             : t("Sitede henüz görsel yok.", "The site has no pictures yet.")}
         </p>
       )}
-      {at && (
-        <button type="button" class="act" onClick={() => take()}>
-          {t("Görseli kaldır", "No picture")}
+      <div class="row between">
+        <button type="button" class="btn small" onClick={() => chooser.current?.click()}>
+          {t("Bilgisayardan yükle", "Upload from this computer")}
         </button>
-      )}
+        <input
+          ref={chooser}
+          type="file"
+          accept={PICTURES}
+          hidden
+          onChange={async (event) => {
+            const [path] = await takeIn([...(event.currentTarget.files ?? [])], folder);
+            if (path) take(path);
+          }}
+        />
+        {at && (
+          <button type="button" class="act" onClick={() => take()}>
+            {t("Görseli kaldır", "No picture")}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

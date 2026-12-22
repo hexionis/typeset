@@ -18,12 +18,15 @@ pub(crate) enum Edit {
         value: String,
     },
     /// Gives an image its alternative text: in the call of `image` (the file
-    /// as it is written there) closest to `line` and `column`.
+    /// as it is written there) closest to `line` and `column` that has none,
+    /// or the text `was`.
     Alt {
         path: String,
         image: String,
         line: usize,
         column: usize,
+        #[serde(default)]
+        was: Option<String>,
         value: String,
     },
     /// Writes `to` in place of every string `from`.
@@ -82,9 +85,10 @@ impl Edit {
                 image,
                 line,
                 column,
+                was,
                 value,
                 ..
-            } => typeset_typst::set_image_alt(text, image, (*line, *column), value),
+            } => typeset_typst::set_image_alt(text, image, (*line, *column), was.as_deref(), value),
             Self::Text { path, from, to } if path.ends_with(".typ") => {
                 typeset_typst::replace_strings(text, &[from], to)
             }

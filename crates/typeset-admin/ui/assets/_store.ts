@@ -44,6 +44,8 @@ export interface State {
   letters: boolean;
   dialog?: "new" | "keys";
   toast?: { text: string; undo: boolean };
+  /** A picture to put into the page that is opened next. */
+  putting?: string;
   /** The URL of a page whose correction is to be shown. */
   correct?: string;
 }
@@ -163,6 +165,15 @@ export function explain(error: unknown): string {
         "Düzeltilecek yer bulunamadı; dosya bu arada değişmiş.",
         "The place to correct was not found; the file has changed meanwhile.",
       );
+    case "exists":
+      return t("Orada bu adla bir dosya var.", "There is a file with this name there.");
+    case "not_picture":
+      return t(
+        "Tarayıcıların gösterdiği bir görsel değil (JPEG, PNG, WebP, AVIF, GIF, SVG).",
+        "It is not a picture that browsers show (JPEG, PNG, WebP, AVIF, GIF, SVG).",
+      );
+    case "too_large":
+      return t("Dosya çok büyük (en çok 64 MB).", "The file is too large (64 MB at most).");
     case "missing":
       return t("Dosya artık yok.", "The file is gone.");
     case "taken":

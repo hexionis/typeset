@@ -171,39 +171,6 @@ fn in_typst(value: &Value) -> Option<String> {
 
 const DATE: &str = "$date";
 
-/// The pictures of the site, by path.
-pub(crate) fn pictures(root: &Path) -> Vec<String> {
-    let mut found = Vec::new();
-    for dir in ["content", "assets", "static"] {
-        add_pictures(&root.join(dir), dir, &mut found);
-    }
-    found.sort();
-    found
-}
-
-fn add_pictures(folder: &Path, path: &str, found: &mut Vec<String>) {
-    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let Ok(kind) = entry.file_type() else {
-            continue;
-        };
-        if name.starts_with('.') {
-            continue;
-        }
-        let path = format!("{path}/{name}");
-        if kind.is_dir() {
-            add_pictures(&entry.path(), &path, found);
-        } else if kind.is_file()
-            && let Some((_, extension)) = name.rsplit_once('.')
-            && PICTURES.contains(&extension.to_ascii_lowercase().as_str())
-        {
-            found.push(path);
-        }
-    }
-}
-
-const PICTURES: [&str; 7] = ["avif", "gif", "jpeg", "jpg", "png", "svg", "webp"];
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;

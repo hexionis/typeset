@@ -377,6 +377,7 @@ function Control(props: ControlProps) {
             {(close) => (
               <PicturePicker
                 at={path}
+                folder={page.path.slice(0, page.path.lastIndexOf("/"))}
                 take={(to) => {
                   close();
                   set(to ? pathFrom(page.path, to, "") : null);

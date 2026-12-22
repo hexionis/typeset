@@ -34,14 +34,14 @@ export function Trash() {
       </div>
     );
   }
-  const name = (it: Deleted) => it.title ?? it.path;
+  const name = (it: Deleted) => it.title ?? it.path.slice(it.path.lastIndexOf("/") + 1);
   return (
     <>
       <div class="over">
         <p class="soft">
           {t(
-            "Silinen sayfalar siz boşaltana kadar burada durur.",
-            "Deleted pages stay here until you empty the trash.",
+            "Silinenler siz boşaltana kadar burada durur.",
+            "What you delete stays here until you empty the trash.",
           )}
         </p>
         <button class="btn" onClick={() => setSure(deleted)}>
@@ -90,8 +90,8 @@ export function Trash() {
             {sure.length === 1 && sure[0]
               ? t(`“${name(sure[0])}” kalıcı olarak silinsin mi?`, `Delete “${name(sure[0])}” for good?`)
               : t(
-                  `${digits(sure.length)} sayfa kalıcı olarak silinsin mi?`,
-                  `Delete ${digits(sure.length)} pages for good?`,
+                  `${digits(sure.length)} dosya kalıcı olarak silinsin mi?`,
+                  `Delete ${digits(sure.length)} files for good?`,
                 )}
           </h2>
           <p>{t("Bu geri alınamaz.", "This cannot be undone.")}</p>

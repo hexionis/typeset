@@ -32,24 +32,26 @@ const MADE: &[&str] = &[DEFAULT_OUT_DIR, "target"];
 /// Folders that are closed wherever they are: a theme can have its own.
 const CLOSED: &[&str] = &[".git", ".typeset", "node_modules"];
 
+/// Whether `path` is not of the site's source: something a program made or
+/// keeps.
+pub(crate) fn is_closed(path: &str) -> bool {
+    let is_kept = |part: &str| CLOSED.iter().any(|name| part.eq_ignore_ascii_case(name));
+    let first = path.split('/').next().unwrap_or_default();
+    path.split('/').any(is_kept) || first.starts_with('.') || MADE.contains(&first)
+}
+
 /// The path of a source file of the site: relative to it, with `/`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SitePath(String);
 
 impl SitePath {
     pub(crate) fn new(path: &str) -> Result<Self, FileError> {
-        let is_closed = |part: &str| CLOSED.iter().any(|name| part.eq_ignore_ascii_case(name));
         let is_plain = |part: &str| {
             !matches!(part, "" | "." | "..")
                 && !part.contains('\\')
                 && !part.chars().any(char::is_control)
         };
-        let first = path.split('/').next().unwrap_or_default();
-        if !path.split('/').all(is_plain)
-            || path.split('/').any(is_closed)
-            || first.starts_with('.')
-            || MADE.contains(&first)
-        {
+        if !path.split('/').all(is_plain) || is_closed(path) {
             return Err(FileError::Closed(path.to_owned()));
         }
         Ok(Self(path.to_owned()))
@@ -86,6 +88,9 @@ pub(crate) enum FileError {
     NotText(String),
     #[error("`{0}` is not a picture")]
     NotPicture(String),
+    /// A new file would take its place.
+    #[error("there is already a file `{0}`")]
+    Exists(String),
     #[error("`{0}` is too large")]
     TooLarge(String),
     /// The file on disk is not the version it would be saved over.
@@ -191,10 +196,36 @@ impl SiteFiles {
         Ok(hash(text.as_bytes()))
     }
 
+    /// Writes a new file of any kind; its folders are made too.
+    pub(crate) fn create(&self, path: &SitePath, data: &[u8]) -> Result<(), FileError> {
+        let _one = self.saving.lock().unwrap_or_else(PoisonError::into_inner);
+        let failed = |errno: Errno| refused("save", path, errno);
+        let (folder, name) = path.split();
+        if folder != "." {
+            self.make_folder(folder).map_err(failed)?;
+        }
+        let folder = self
+            .below(folder, OFlags::PATH | OFlags::DIRECTORY)
+            .map_err(failed)?;
+        let new = Temporary::write(&folder, data, None)
+            .map_err(|source| io_error("save", path, source))?;
+        new.rename(name, RenameFlags::NOREPLACE).map_err(failed)
+    }
+
+    /// Deletes a file of any kind.
+    pub(crate) fn remove(&self, path: &SitePath) -> Result<(), FileError> {
+        let _one = self.saving.lock().unwrap_or_else(PoisonError::into_inner);
+        self.unlink(path)
+    }
+
     /// Deletes the file, if it is still the version with the hash `base`.
     pub(crate) fn delete(&self, path: &SitePath, base: &str) -> Result<(), FileError> {
         let _one = self.saving.lock().unwrap_or_else(PoisonError::into_inner);
         self.expect(path, Some(base))?;
+        self.unlink(path)
+    }
+
+    fn unlink(&self, path: &SitePath) -> Result<(), FileError> {
         let (folder, name) = path.split();
         self.below(folder, OFlags::PATH | OFlags::DIRECTORY)
             .and_then(|folder| rustix::fs::unlinkat(&folder, name, AtFlags::empty()))
@@ -313,6 +344,7 @@ fn refused(what: &'static str, path: &SitePath, errno: Errno) -> FileError {
         // A link, or a way out of the folder.
         Errno::LOOP | Errno::XDEV => FileError::Closed(path.0.clone()),
         Errno::NOENT | Errno::NOTDIR | Errno::ISDIR => FileError::Missing(path.0.clone()),
+        Errno::EXIST => FileError::Exists(path.0.clone()),
         _ => io_error(what, path, errno.into()),
     }
 }

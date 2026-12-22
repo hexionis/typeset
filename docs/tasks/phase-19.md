@@ -130,12 +130,21 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 ### 19.6 Medya kitaplığı
 
-- [ ] Yükleme: sürükle-bırak, çoklu dosya. Hedef: sayfanın klasörü ya da `static/`.
-- [ ] Hangi sayfaların hangi görseli kullandığı (geriye dönük kullanım).
-- [ ] Kullanılmayan dosyalar listesi.
-- [ ] Görsel varyantlarının önizlemesi (`[images]` genişlikleri, AVIF/WebP); boyut uyarıları.
-- [ ] Alt metin denetimi: alt metni olmayan görseller listelenir ve panelden eklenir.
-- [ ] Kırpma ve odak noktası yok; özgün dosya değiştirilmez.
+- [x] Yükleme: sürükle-bırak, çoklu dosya. Hedef: sayfanın klasörü ya da `static/`.
+- [x] Hangi sayfaların hangi görseli kullandığı (geriye dönük kullanım).
+- [x] Kullanılmayan dosyalar listesi.
+- [x] Görsel varyantlarının önizlemesi (`[images]` genişlikleri, AVIF/WebP); boyut uyarıları.
+- [x] Alt metin denetimi: alt metni olmayan görseller listelenir ve panelden eklenir.
+- [x] Kırpma ve odak noktası yok; özgün dosya değiştirilmez.
+
+**Yapılan:** `/media`. Sunucu tarafı `media.rs` (panel).
+
+- Yükleme klasörü düğmenin yanında seçilir; kendiliğinden en çok görselin durduğu klasördür. Düzenleyicide yazıya bırakılan ya da yapıştırılan görsel yazının klasörüne gider ve satırı eklenir.
+- Aynı adda dosya varsa üstüne yazılmaz, yenisi `-2` alır; aynı dosya ikinci kez yüklenmez. En çok 64 MB; adı görsel olup içi olmayan dosya geri çevrilir.
+- Kullanım, dosyaların metninden okunur: `.typ` kaynaklarındaki yollar, öteki dosyalarda (şablon, CSS, veri, ayar) dosya adı. Adı program parçalayarak üreten bir yazı bulunamaz; bu yüzden silinen görsel çöp kutusuna gider.
+- Alt metin `image("…")` çağrılarına yazılır. Birkaç yerde aynı metin varsa birlikte değişir. Boş alt metin (`alt: ""`) süs sayılır, eksik sayılmaz.
+- Varyantlar derlemenin kendi önbelleğinde hazırlanır: sonraki derleme onları yeniden yapmaz.
+- Görsellerin adını değiştirmek ya da taşımak yok.
 
 ### 19.7 Veri, taksonomi ve menüler
 

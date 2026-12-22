@@ -544,3 +544,103 @@ fn a_page_is_written_with_its_preview_details_and_corrections() {
     assert_eq!(page.problems, Vec::<String>::new());
     assert!(server.interrupt(Duration::from_secs(5)));
 }
+
+#[test]
+fn pictures_are_uploaded_described_used_and_deleted() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let note = "content/notes/first.typ";
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (
+            note,
+            "#metadata((title: \"First\"))<frontmatter>\n\nSome words.\n",
+        ),
+        (
+            "static/img/free.svg",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"/>",
+        ),
+    ]);
+    let root = dir.path();
+    let wait_for = |path: &str, what: &str| {
+        let start = std::time::Instant::now();
+        loop {
+            let text = fs::read_to_string(root.join(path)).unwrap_or_default();
+            if text.contains(what) {
+                return;
+            }
+            assert!(start.elapsed() < Duration::from_secs(20), "{path}: {text}");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    let (mut server, link) = Server::admin(root);
+    let mut page = Page::open(&browser);
+    page.goto(&link);
+    page.wait("document.querySelector('.margin a[href=\"/media\"]')");
+    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    page.eval("document.querySelector('.margin a[href=\"/media\"]').click()");
+    page.wait("document.querySelectorAll('.frame').length === 1");
+
+    // Two are dropped; one is no picture.
+    let drop = |page: &mut Page, on: &str, name: &str| {
+        page.eval(&format!(
+            "(() => {{ const data = new DataTransfer(); \
+               data.items.add(new File(['<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\"/>'], '{name}', {{ type: 'image/svg+xml' }})); \
+               data.items.add(new File(['words'], 'words.txt', {{ type: 'text/plain' }})); \
+               document.querySelector('{on}').dispatchEvent(new DragEvent('drop', {{ dataTransfer: data, bubbles: true, cancelable: true }})); }})()"
+        ));
+    };
+    drop(&mut page, ".film", "Güneşli Gün.svg");
+    page.wait("document.querySelector('.frame.developing[aria-pressed=true]')");
+    assert!(root.join("static/img/gunesli-gun.svg").exists());
+    page.wait("document.querySelector('.toast')?.textContent.includes('words.txt')");
+    page.wait("document.querySelector('.info h2').textContent === 'gunesli-gun.svg'");
+
+    // From here into a page, where it can be described.
+    click(&mut page, ".info button", "Put into a page");
+    click(&mut page, ".info .choices button", "First");
+    page.wait("location.pathname === '/edit/content/notes/first.typ'");
+    wait_for(note, "gunesli-gun.svg\", alt: \"what is in the picture\")");
+    // Dropped into the text it goes beside the page.
+    drop(&mut page, ".cm-content", "Beside.svg");
+    wait_for(note, "#image(\"beside.svg\", alt: \"");
+    assert!(root.join("content/notes/beside.svg").exists());
+
+    page.eval("document.querySelector('.margin a[href=\"/media\"]').click()");
+    let frame = |name: &str| format!("document.querySelector('.frame[data-key$=\"{name}\"]')");
+    page.wait(&frame("beside.svg"));
+    page.eval(&format!("{}.click()", frame("beside.svg")));
+    fill(&mut page, ".info textarea", "A square");
+    click(&mut page, ".info button", "Save");
+    wait_for(note, "#image(\"beside.svg\", alt: \"A square\")");
+
+    // The keyboard goes through them and enlarges one.
+    page.eval(&format!("{}.focus()", frame("beside.svg")));
+    press(&mut page, "ArrowRight", "");
+    page.wait("document.activeElement.classList.contains('frame') && !document.activeElement.dataset.key.includes('beside')");
+    press(&mut page, " ", "");
+    page.wait("document.querySelector('dialog.large[open] img').naturalWidth > 0");
+    click(&mut page, "dialog.large button", "Close");
+
+    // What nothing uses is deleted, and comes back.
+    click(&mut page, ".tabs button", "Unused");
+    page.wait("document.querySelectorAll('.frame').length === 1");
+    page.wait("document.querySelector('.info h2').textContent === 'free.svg'");
+    click(&mut page, ".info button", "Delete");
+    click(&mut page, "dialog.ask button", "Delete");
+    page.wait("!document.querySelector('.frame')");
+    assert!(!root.join("static/img/free.svg").exists());
+    click(&mut page, ".toast button", "Undo");
+    page.wait("document.querySelectorAll('.frame').length === 1");
+    assert!(root.join("static/img/free.svg").exists());
+    page.resize(390, 844);
+    assert_eq!(
+        page.eval("document.documentElement.scrollWidth <= innerWidth"),
+        true
+    );
+    assert!(server.interrupt(Duration::from_secs(5)));
+}

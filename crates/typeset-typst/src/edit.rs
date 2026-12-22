@@ -184,13 +184,82 @@ pub fn image_path(text: &str, line: usize, column: usize) -> Option<String> {
         .and_then(|call| Some(first_string(&call)?.1))
 }
 
+/// What the call of `image` a string is written in says for screen readers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ImageAlt {
+    Missing,
+    Text(String),
+    /// Something that is only known when it runs.
+    Computed,
+}
+
+/// A string of a source, and where it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenString {
+    pub value: String,
+    pub line: usize,
+    pub column: usize,
+    /// If it is the file of a call of `image`; the place is the call's then.
+    pub image: Option<ImageAlt>,
+}
+
+/// Every string of `text`, in order.
+pub fn written_strings(text: &str) -> Vec<WrittenString> {
+    let source = Source::detached(text);
+    let root = LinkedNode::new(source.root());
+    let mut images = Vec::new();
+    for call in calls(&root) {
+        let is_image = call
+            .cast::<ast::FuncCall<'_>>()
+            .is_some_and(|call| match call.callee() {
+                ast::Expr::Ident(name) => name.get() == "image",
+                ast::Expr::FieldAccess(access) => access.field().get() == "image",
+                _ => false,
+            });
+        if is_image && let Some((name, _)) = first_string(&call) {
+            images.push((name.range(), call.range(), alt_of(&call)));
+        }
+    }
+    let mut found = Vec::new();
+    each_string(&root, &mut |range, value| {
+        let image = images.iter().find(|(name, ..)| *name == range);
+        let at = image.map_or(range.start, |(_, call, _)| call.start);
+        if let Some((line, column)) = source.lines().byte_to_line_column(at) {
+            found.push(WrittenString {
+                value: value.to_owned(),
+                line: line + 1,
+                column: column + 1,
+                image: image.map(|(.., alt)| alt.clone()),
+            });
+        }
+    });
+    found
+}
+
+fn alt_of(call: &LinkedNode<'_>) -> ImageAlt {
+    let args = call.children().find(|node| node.kind() == SyntaxKind::Args);
+    let Some((_, entry)) = args.and_then(|args| field::entry(&args, "alt")) else {
+        return ImageAlt::Missing;
+    };
+    match field::values(&entry).last() {
+        Some(value) if value.kind() == SyntaxKind::None => ImageAlt::Missing,
+        Some(value) => value
+            .cast::<ast::Str<'_>>()
+            .map_or(ImageAlt::Computed, |text| {
+                ImageAlt::Text(text.get().to_string())
+            }),
+        None => ImageAlt::Computed,
+    }
+}
+
 /// `text` with `alt` as the alternative text of the image `path`: of the call
-/// without one that is closest to `line` and `column`. `None` if there is no
-/// such call.
+/// closest to `line` and `column` among those that have `was` now, or none.
+/// `None` if there is no such call.
 pub fn set_image_alt(
     text: &str,
     path: &str,
     (line, column): (usize, usize),
+    was: Option<&str>,
     alt: &str,
 ) -> Option<String> {
     let source = Source::detached(text);
@@ -202,7 +271,13 @@ pub fn set_image_alt(
         .into_iter()
         .filter_map(|call| {
             let (name, written) = first_string(&call)?;
-            (written == path).then_some((call, name))
+            let now = alt_of(&call);
+            let is_it = match (was, &now) {
+                (None, ImageAlt::Missing) => true,
+                (Some(was), ImageAlt::Text(now)) => was == now,
+                _ => false,
+            };
+            (written == path && is_it).then_some((call, name))
         })
         .min_by_key(|(call, _)| call.range().start.abs_diff(at))?;
     let alt = string_literal(alt);
@@ -213,7 +288,7 @@ pub fn set_image_alt(
     match field::entry(&args, "alt") {
         Some((_, entry)) => {
             let value = field::values(&entry).last()?;
-            (value.kind() == SyntaxKind::None).then(|| replaced(text, value.range(), &alt))
+            Some(replaced(text, value.range(), &alt))
         }
         None => {
             let end = name.range().end;
@@ -358,7 +433,7 @@ mod tests {
         assert_eq!(image_path(text, 1, 2).as_deref(), Some("a.png"));
         assert_eq!(image_path(text, 2, 9).as_deref(), Some("a.png"));
         assert_eq!(image_path(text, 4, 20), None);
-        let set = |path, at| set_image_alt(text, path, at, "Bir \"kedi\"");
+        let set = |path, at| set_image_alt(text, path, at, None, "Bir \"kedi\"");
         let line =
             |text: Option<String>, n: usize| text.unwrap().lines().nth(n - 1).unwrap().to_owned();
         assert_eq!(
@@ -375,6 +450,15 @@ mod tests {
             r#"#image("b.png", alt: "Bir \"kedi\"")"#
         );
         assert_eq!(set("d.png", (1, 2)), None);
+        // One that has a text gets another only if that is the text.
+        let text = "#image(\"a.png\", alt: \"A\") #image(\"a.png\", alt: x)";
+        let again = |was| set_image_alt(text, "a.png", (1, 2), was, "B");
+        assert_eq!(again(None), None);
+        assert_eq!(again(Some("C")), None);
+        assert_eq!(
+            again(Some("A")).as_deref(),
+            Some("#image(\"a.png\", alt: \"B\") #image(\"a.png\", alt: x)")
+        );
     }
 
     #[test]

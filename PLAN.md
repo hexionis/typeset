@@ -285,7 +285,7 @@ Sahibin kararları (12.12.2026): panel hem bilgisayarda hem sunucuda çalışır
 - [x] 19.3 Pano: derleme durumu, hatalar ve yerinde düzeltmeler (bağlantı, alt metin, özet; geri almalı), sağlık (kırık bağlantı, erişilebilirlik, eksik özet/görsel/çeviri, büyük görsel, JS bütçesi, kancalar), sayfa haritası ve önizleme, git durumu, yeni yazı ve siteyi denetle
 - [x] 19.4 İçerik yönetimi: içerik ağacı, arama ve süzgeçler, oluştur/taşı/yeniden adlandır (eski adres `aliases`'a, bağlantılar güncellenir), toplu işlemler, zamanlama, çeviri matrisi
 - [x] 19.5 Düzenleyici: CodeMirror 6 ile Typst, yazarken tanılar, kaydetmeden canlı önizleme ve kaydırma senkronu, tamamlama ve ekleme yardımcıları, şemadan frontmatter formu (iki yönlü), otomatik kayıt
-- [ ] 19.6 Medya kitaplığı: yükleme, kullanım yerleri, kullanılmayan dosyalar, varyant önizlemesi, alt metin denetimi
+- [x] 19.6 Medya kitaplığı: yükleme, kullanım yerleri, kullanılmayan dosyalar, varyant önizlemesi, alt metin denetimi
 - [ ] 19.7 Veri dosyaları (form/tablo), taksonomiler (yeniden adlandır/birleştir), menüler (sürükle-bırak); yorumlar korunarak yazım
 - [ ] 19.8 Ayarlar (`site.toml` formu + ham TOML), tema ayarları ve güncelleme, npm paketleri, kancalar
 - [ ] 19.9 Derleme, denetim, git (fark, commit, gönder, sayfa geçmişi, geri dönme) ve tek düğmeyle yayımlama (isteğe bağlı dağıtım webhook'u)

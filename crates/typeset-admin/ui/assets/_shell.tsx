@@ -59,6 +59,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
             [
               ["/", t("Pano", "Overview")],
               ["/content", t("İçerik", "Content")],
+              ["/media", t("Medya", "Media")],
             ] as const
           ).map(([href, name]) => (
             <li key={href}>

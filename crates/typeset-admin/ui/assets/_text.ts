@@ -59,7 +59,9 @@ export function ago(at: number): string {
 }
 
 export const size = (bytes: number) =>
-  `${(bytes / 1024 / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;
+  bytes < 1024 * 1024
+    ? `${digits(Math.ceil(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toLocaleString(locale(), { maximumFractionDigits: 1 })} MB`;
 
 /** "Türkçe", "İngilizce"; "Turkish", "English". */
 export function language(code: string): string {

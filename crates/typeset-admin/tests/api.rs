@@ -1115,3 +1115,89 @@ impl Events {
         }
     }
 }
+
+#[test]
+fn pictures_are_taken_in_described_and_deleted() {
+    let panel = Panel::start(&[(
+        "content/notes/a.typ",
+        "#image(\"dot.svg\")\n#image(\"dot.svg\", alt: \"Old\")\n",
+    )]);
+    let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>";
+    let upload = |path: &str, data: &str| {
+        let origin = format!("http://{}", panel.host);
+        let headers = [
+            ("Host", panel.host.as_str()),
+            ("Cookie", panel.cookie.as_str()),
+            ("X-Typeset-Token", panel.token.as_str()),
+            ("Origin", origin.as_str()),
+        ];
+        panel.send("PUT", &format!("/api/v1/media/{path}"), &headers, data)
+    };
+    let up = upload("content/notes/dot.svg", svg);
+    assert_eq!(
+        (up.status, up.json()["path"].as_str()),
+        (200, Some("content/notes/dot.svg"))
+    );
+    assert_eq!(
+        upload("content/notes/dot.svg", &svg.replace('4', "5")).json()["path"],
+        "content/notes/dot-2.svg"
+    );
+    assert_eq!(upload("content/a.png", svg).error().1, "not_picture");
+    assert_eq!(upload(".typeset/a.svg", svg).status, 415);
+
+    let seen = panel.api("GET", "media", &Value::Null).json();
+    let pictures = seen["pictures"].as_array().unwrap();
+    let dot = pictures
+        .iter()
+        .find(|it| it["path"] == "content/notes/dot.svg")
+        .unwrap();
+    assert_eq!(dot["uses"][0]["alt"], json!({ "is": "missing" }));
+    assert_eq!(
+        dot["uses"][1]["alt"],
+        json!({ "is": "text", "text": "Old" })
+    );
+    let edits: Vec<Value> = [Value::Null, json!("Old")]
+        .into_iter()
+        .zip([1, 2])
+        .map(|(was, line)| {
+            json!({ "kind": "alt", "path": "content/notes/a.typ", "image": "dot.svg",
+                                   "line": line, "column": 2, "was": was, "value": "A dot" })
+        })
+        .collect();
+    assert_eq!(
+        panel
+            .api("POST", "edits", &json!({ "edits": edits }))
+            .status,
+        200
+    );
+    let text = "#image(\"dot.svg\", alt: \"A dot\")\n".repeat(2);
+    assert_eq!(panel.read("content/notes/a.typ"), text);
+    // Nothing is made of an SVG.
+    assert_eq!(
+        panel
+            .api("GET", "copies/content/notes/dot.svg", &Value::Null)
+            .json()["copies"],
+        json!([])
+    );
+
+    let deleted = panel
+        .api(
+            "POST",
+            "trash/picture",
+            &json!({ "path": "content/notes/dot.svg" }),
+        )
+        .json();
+    assert!(!panel.root().join("content/notes/dot.svg").exists());
+    assert_eq!(deleted["deleted"]["is_picture"], true);
+    let ids = json!({ "ids": [deleted["deleted"]["id"]] });
+    // Another took its place: neither is lost.
+    fs::write(panel.root().join("content/notes/dot.svg"), "<svg/>").unwrap();
+    assert_eq!(panel.api("POST", "trash/restore", &ids).error().1, "exists");
+    fs::remove_file(panel.root().join("content/notes/dot.svg")).unwrap();
+    assert_eq!(panel.api("POST", "trash/restore", &ids).status, 200);
+    assert_eq!(panel.read("content/notes/dot.svg"), svg);
+    assert_eq!(
+        panel.api("GET", "trash", &Value::Null).json()["deleted"],
+        json!([])
+    );
+}

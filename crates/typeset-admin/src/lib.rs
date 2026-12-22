@@ -28,6 +28,7 @@ mod desk;
 mod edits;
 mod files;
 mod git;
+mod media;
 mod overview;
 mod pages;
 mod panel;
