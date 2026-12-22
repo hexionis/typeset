@@ -2,27 +2,37 @@
 
 # Başlarken
 
-## Kurulum
+On dakika sonra ekranında, sen yazdıkça değişen bir siten olacak.
 
-Hazır programlar Linux (x86_64, ARM64) içindir. Kurmak için terminalde:
+## 1. Kur
+
+Linux'ta (x86_64 ya da ARM64):
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
-Betik makinenize uygun programı indirir, `~/.typeset/bin` klasörüne koyar ve bu klasörü yola ekler. Yeni bir terminal açıp `typeset --version` ile denetleyin.
+Betik bilgisayarına uygun programı seçer, `~/.typeset/bin` klasörüne koyar ve bu klasörü yola ekler. **Yeni** bir terminal açıp dene:
 
-- **Güncellemek:** aynı komutu yeniden çalıştırın; en son sürüm kurulur.
-- **Elle kurmak:** [Sürümler](https://github.com/hexionis/typeset/releases) sayfasındaki arşivden `typeset` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.
-- **Lisanslar:** Arşivlerdeki `THIRD-PARTY.md`, `FONTS.md` ve `ADMIN.txt`, `typeset`'in içindeki kütüphanelerin, fontların ve yönetim panelinin npm paketlerinin lisanslarıdır.
-- **Neyin değiştiği:** [CHANGELOG.md](../../CHANGELOG.md).
+```sh
+typeset --version
+```
+
+Sonradan güncellemek için aynı komutu yeniden çalıştır.
+
+<details>
+<summary>Elle kurmak</summary>
+
+[Sürümler](https://github.com/hexionis/typeset/releases) sayfasından bir arşiv indir, içindeki `typeset` programını yoldaki bir klasöre koy. Her arşivin yanındaki `.sha256` dosyasıyla indirdiğini doğrulayabilirsin. Arşivdeki `THIRD-PARTY.md`, `FONTS.md` ve `ADMIN.txt`, programın içindekilerin lisanslarıdır.
+
+</details>
 
 ### Kaynaktan kurmak
 
-Henüz yayınlanmamış değişiklikleri denemek için:
+Yalnızca henüz yayımlanmamış değişiklikleri denemek istersen gerekir:
 
-1. Rust'ı kurun: <https://rustup.rs>. Depodaki `rust-toolchain.toml` doğru sürümü kendisi indirir.
-2. Depoyu indirip `typeset`'i kurun:
+1. Rust'ı kur: <https://rustup.rs>. Doğru sürümü depodaki `rust-toolchain.toml` kendisi seçer.
+2. Sonra:
 
    ```sh
    git clone https://github.com/hexionis/typeset
@@ -30,92 +40,108 @@ Henüz yayınlanmamış değişiklikleri denemek için:
    cargo install --path crates/typeset-cli --locked
    ```
 
-İlk kurulum Typst'i de derlediği için birkaç dakika sürer ve çok bellek kullanır. Derleme bellek yetmediği için kesilirse `-j 2` ekleyerek yeniden deneyin. Güncellemek için depoda `git pull`, sonra aynı `cargo install` komutu.
+İlk derleme Typst'i de derler: birkaç dakika sürer ve çok bellek ister. Bellek yetmediği için kesilirse `-j 2` ekle. Güncellemek için `git pull`, sonra aynı `cargo install`.
 
-## İlk site
+## 2. Bir site oluştur
 
 ```sh
 typeset create sitem --lang tr
+cd sitem
 ```
 
-`sitem/` klasörü oluşur:
+Hepsi bu kadar:
 
 ```text
 sitem/
-├── site.toml                  sitenin ayarları: ad, adres, dil, menü
-├── content/                   sayfalar; klasör yapısı = adres yapısı
-│   ├── index.typ              ana sayfa → /
+├── site.toml                  ad, adres, dil, menü
+├── content/                   sayfaların; klasörler adres olur
+│   ├── index.typ              → /
 │   ├── hakkinda.typ           → /hakkinda/
-│   └── yazilar/               bir koleksiyon (blog)
-│       ├── _collection.toml   koleksiyon ayarları; liste sayfası kendiliğinden üretilir
+│   └── yazilar/               bir koleksiyon: burada blog
+│       ├── _collection.toml   ayarları; liste sayfası kendiliğinden çıkar
 │       └── ilk-yazi.typ       → /yazilar/ilk-yazi/
+├── tsconfig.json              betik yazarsan düzenleyicin için
 └── .gitignore                 dist/ ve .typeset/ git'e girmez
 ```
 
-`--lang tr` örnek metinleri Türkçe yazar; verilmezse İngilizce olur.
+`--lang tr` örnek metinleri Türkçe yazar. Yazmazsan site İngilizce olur; başka bir dil kodu da verebilirsin, örnekler o zaman İngilizcedir.
 
-Sonradan ekleyebileceğiniz klasörler:
-
-| Klasör | Ne için |
-|---|---|
-| `templates/` | Kendi sayfa şablonlarınız ([Şablonlar ve temalar](templates.md)) |
-| `themes/<ad>/` | Bir tema (şablonlar ve CSS) |
-| `assets/` | CSS ve tasarım görselleri; işlenir, adları içerik özetli olur |
-| `data/` | Sayfaların, şablonların ve betiklerin okuduğu veri dosyaları: TOML, JSON, YAML, CSV ([İçerik yazmak](content.md#veri-dosyaları-data-file)) |
-| `i18n/` | Şablonlardaki arayüz sözcükleri, her dil için bir dosya: `i18n/tr.toml` ([Şablonlar ve temalar](templates.md#arayüz-sözcükleri-i18n)) |
-| `static/` | Olduğu gibi kopyalanan dosyalar (`favicon.ico`, `humans.txt`, indirilebilir dosyalar) |
-| `fonts/` | Typst'in kullanacağı ek fontlar (matematik ve çizimler için) |
-| `vendor/packages/` | Siteyle birlikte saklanan Typst paketleri ([Yayına almak](deploy.md)) |
-
-## Yazarken: `typeset dev`
+## 3. Yaz
 
 ```sh
-cd sitem
 typeset dev --open
 ```
 
-- Site <http://127.0.0.1:1111> adresinde açılır (`--port` ile değişir).
-- Bir dosyayı kaydettiğiniz anda site yeniden derlenir ve tarayıcı kendiliğinden yenilenir.
-- Hata varsa sayfanın üstünde dosya, satır ve açıklamayla bir panel çıkar; düzeltince kaybolur. Hata sürerken son çalışan sürüm gösterilmeye devam eder.
-- Taslaklar ve ileri tarihli yazılar burada görünür (`site.toml`'daki `[env.development]` ayarı), yayında görünmez.
-- Durdurmak için terminalde `Ctrl+C`.
+Siten <http://127.0.0.1:1111> adresinde. `content/index.typ` dosyasını bir metin düzenleyicide aç, bir cümleyi değiştir, kaydet. Başını kaldırdığında tarayıcı çoktan göstermiş olur.
 
-Terminal yerine tarayıcıdan çalışmak isterseniz: `typeset admin` ([Yönetim paneli](admin.md)).
+- **Hata mı yaptın?** Mesaj, dosya ve satırıyla birlikte sayfanın üstünde çıkar. Düzeltene kadar altında çalışan son sürüm durur.
+- **Taslaklar ve ileri tarihli yazılar** burada görünür, yalnızca burada.
+- **Bitti mi?** Terminalde `Ctrl+C`.
 
-## Yeni sayfa
+Tarayıcıda yazmayı seversen bunun yerine `typeset admin` çalıştır: [Yönetim paneli](admin.md).
+
+## 4. Sayfa ekle
 
 ```sh
 typeset new page yazilar/ikinci-yazi
 ```
 
-`content/yazilar/ikinci-yazi.typ` oluşur: başlığı dosya adından (`ikinci yazi`; düzeltmeniz gerekebilir), tarihi bugün, `draft: true`. Hazır olunca `draft: true` satırını silin. Sayfanın yapısı [İçerik yazmak](content.md)'ta anlatılıyor.
+`content/yazilar/ikinci-yazi.typ` oluşur. Tarihi bugündür, başlığı dosya adından gelir ve içinde şu satır vardır:
 
-Yeni bir koleksiyon (ör. `notlar/`) için: `typeset new collection notlar`.
+```typst
+  // Remove this line to publish the page.
+  draft: true,
+```
 
-## Yayına hazır site: `typeset build`
+Altına yaz, başlığı düzelt, yazı hazır olunca `draft: true` satırını sil. Yepyeni bir bölüm için, örneğin `notlar/`: `typeset new collection notlar`.
+
+## 5. Derle
+
+Önce `site.toml`'a gerçek adresini yaz. Beslemelerdeki, site haritasındaki ve paylaşım kartlarındaki bağlantılar onunla kurulur:
+
+```toml
+base_url = "https://www.sitem.com"
+```
+
+Sonra:
 
 ```sh
 typeset build
 ```
 
-- Site `dist/` klasörüne üretilir. Bu klasör herhangi bir statik dosya sunucusuyla yayınlanabilir.
-- Taslaklar ve ileri tarihli yazılar dışarıda kalır.
-- Özet terminalde görünür: `built 3 pages: 0 errors, 0 warnings; wrote 9 files to dist in 0.1 s`.
-- Hata varsa `dist/` değişmez; eski sürüm olduğu gibi kalır.
-- `typeset preview` derlenen siteyi yayındaki gibi (yönlendirmeler ve 404 sayfalarıyla) bilgisayarınızda gösterir.
+```text
+built 4 pages: 0 errors, 0 warnings; left out: 1 drafts (--drafts), 0 future pages (--future); wrote 26 files to dist in 0.0 s
+```
 
-Yayından önce `site.toml`'daki `base_url`'i sitenin gerçek adresiyle değiştirin. Bağlantılar, beslemeler ve site haritası bu adresle yazılır.
+`dist/` artık web siten: her sunucunun verebileceği düz dosyalar. Bir hata varsa hiçbir şey yazılmaz, çalışan son `dist/` olduğu gibi kalır. `typeset preview` sonucu sunucudaki gibi gösterir; yönlendirmeler ve 404 sayfası da çalışır.
 
-Yayına alma (Docker, Coolify) için: [Yayına almak](deploy.md).
+Sırada: [yayına almak](deploy.md).
 
-## Sorun çıkınca
+## Öteki klasörler
 
-- `typeset check`: siteyi yazmadan derler. Hataları, kırık bağlantıları ve erişilebilirlik uyarılarını gösterir. `--external` başka sitelere verilen bağlantıları da dener.
-- `typeset doctor`: sayfaları derlemeden kurulumu denetler (`site.toml`, klasörler, fontlar, paketler, önbellek) ve ne gördüğünü anlatır.
-- `typeset util render content/yazilar/ilk-yazi.typ`: tek bir dosyanın HTML'ini terminale yazar; bir öğenin neye çevrildiğini görmek için.
-- `typeset clean`: `dist/` ve `.typeset/` (önbellek) klasörlerini siler. Garip bir durumda temiz başlangıç için.
+Bunları gerektiğinde kendin oluştur:
 
-Hata mesajları İngilizcedir; dosyayı, satırı ve sorunlu yeri gösterir:
+| Klasör | Ne için |
+|---|---|
+| `templates/` | kendi sayfa düzenlerin ([Şablonlar](templates.md)) |
+| `themes/<ad>/` | bir tema ([Temalar](themes.md)) |
+| `assets/` | CSS, betikler ve tasarım görselleri; işlenir ve önbelleğe uygun adlar alır |
+| `data/` | sayfaların okuduğu tablolar ve listeler: TOML, JSON, YAML, CSV ([Veri dosyaları](content.md#veri-dosyaları-data-file)) |
+| `i18n/` | arayüz sözcükleri, her dil için bir dosya ([Arayüz sözcükleri](templates.md#arayüz-sözcükleri-i18n)) |
+| `static/` | olduğu gibi kopyalanan dosyalar: `favicon.ico`, indirilecekler |
+| `fonts/` | Typst'in çizimleri ve formülleri için ek yazı tipleri |
+| `vendor/packages/` | siteyle birlikte saklanan Typst paketleri ([Yayına almak](deploy.md)) |
+
+## Bir şey ters gidince
+
+| Dene | Ne söyler |
+|---|---|
+| `typeset check` | hatalar, kırık bağlantılar ve erişilebilirlik sorunları; hiçbir şey yazmaz. `--external` başka sitelere giden bağlantıları da dener |
+| `typeset doctor` | ayarlar, klasörler, yazı tipleri, paketler ve önbellek yerinde mi |
+| `typeset util render content/hakkinda.typ` | tek bir dosyanın dönüştüğü HTML |
+| `typeset clean` | bir şey söylemez: `dist/`'i ve önbelleği siler, temiz bir başlangıç yapar |
+
+Mesajlar İngilizcedir ve yeri gösterir:
 
 ```text
 error: frontmatter field `date` must be a datetime, like `datetime(year: 2026, month: 12, day: 1)`, not str
@@ -123,5 +149,8 @@ error: frontmatter field `date` must be a datetime, like `datetime(year: 2026, m
   |
 1 | #metadata((
   |  ^^^^^^^^^^
-built 5 pages: 1 errors, 0 warnings; ... nothing was written
 ```
+
+---
+
+[Kılavuz](README.md) · sonraki: [İçerik yazmak →](content.md)

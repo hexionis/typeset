@@ -1,25 +1,43 @@
 [English](../README.md) · **Türkçe**
 
-# Typeset kullanım kılavuzu
+# Typeset kılavuzu
 
-*[English documentation →](../README.md)*
+Sayfalarını Typst ile yazarsın, Typeset onlardan bir web sitesi yapar. Bu kılavuz seni ilk sayfadan yayındaki siteye götürür, sonra da ardından gelen soruları yanıtlar.
 
-`typeset`, Typst ile yazdığınız sayfalardan statik bir web sitesi üretir. Bu kılavuz siteyi kuran ve içeriğini yazan kişi içindir; programlama bilgisi gerekmez, Typst'i biraz bilmek yeter.
+Typst'i iyi bilmen gerekmez: başlık `= Başlık`, liste maddesi `- madde` diye yazılır, gerisi bekleyebilir.
 
-1. [Başlarken](getting-started.md): kurulum, ilk site, `typeset dev` ile çalışmak, siteyi derlemek.
-2. [İçerik yazmak](content.md): sayfalar ve adresler, frontmatter, koleksiyonlar, etiketler ve kategoriler, taslaklar, görseller, matematik, kod, paketler, `@typeset/web`, çok dilli siteler.
-3. [Yapılandırma](configuration.md): `site.toml`'un her ayarı, profiller ve ortam değişkenleri.
-4. [Şablonlar ve temalar](templates.md): sayfa iskeleti, `default` teması, CSS, şablonlarda kullanılabilen veriler.
-   [Temalar](themes.md): tema paketi (`theme.toml`), temaları kullanmak ve yazmak.
-5. [TypeScript betikleri](scripts.md): tema ve sayfa betikleri, Typst'ten betiğe veri, npm paketleri, tür denetimi.
-6. [Etkileşimli parçalar](islands.md): sayfaya yerleşen bileşenler (`island()`; TypeScript, Preact, React, Solid, Vue, Svelte, Web Components), ne zaman yüklenecekleri.
-7. [Yayına almak](deploy.md): `dist/` klasörü, Docker ve Caddy, Coolify, ağsız derleme.
-8. [Komutlar](commands.md): her komut ve seçenekleri.
-9. [Yönetim paneli](admin.md): siteyi tarayıcıdan yönetmek; yazmak, görseller, ayarlar, yayımlamak, kısayollar, güvenlik. Telefondan ya da başka yerden kullanmak için: [Paneli sunucuda kullanmak](admin-server.md).
-10. [Typeset'i genişletmek](extending.md): derleme kancaları (kabuk betiği ya da TypeScript), şablonları genişletmek, hangi ihtiyaca hangi yol.
-11. [Açık yüzey](reference/surface.md): sitelerin ve temaların güvenebileceği her şeyin listesi (kararlı / iç).
-12. [Uyumluluk politikası](compatibility.md): 1.0+ SemVer sözü, Typst yükseltmeleri ve desteklenen platformlar.
+## Önce bunları oku
 
-Örnek olarak [`examples/showcase/`](../../examples/showcase/) sitesine (hangi özelliğin nerede olduğu [README'sinde](../../examples/showcase/README.md) yazılıdır) ve Typeset'in hazır `docs` temasıyla üretilmiş iki dilli belge sitesi [`examples/docs/`](../../examples/docs/) örneğine bakın.
+1. **[Başlarken](getting-started.md)**: Typeset'i kur, bir site oluştur, yazdıkça değiştiğini gör. On dakika.
+2. **[İçerik yazmak](content.md)**: bir sayfaya konabilecek her şey ve sayfaların nasıl bloga dönüştüğü.
+3. **[Yayına almak](deploy.md)**: siteyi internete aç.
 
-Tasarım kararları ve iç yapı için [ARCHITECTURE.md](../ARCHITECTURE.md)'ye bakın.
+Eksiksiz bir site için bunlar yeter. Aşağıdakiler ihtiyacın olduğunda.
+
+## Gerekeni seç
+
+**Dosya yerine düğme istiyorsan**
+- [Yönetim paneli](admin.md): tarayıcıdan yaz, görsel ekle, ayarları değiştir, yayımla.
+- [Paneli sunucuda kullanmak](admin-server.md): aynısı, telefonundan.
+
+**Başka türlü görünsün istiyorsan**
+- [Temalar](themes.md): bir tema kur, ayarla ya da kendininkini yaz.
+- [Şablonlar ve stil](templates.md): sayfanın çevresindeki HTML, CSS, paylaşım görselleri, PDF.
+
+**Daha fazlasını yapsın istiyorsan**
+- [Betikler](scripts.md): sayfalarında TypeScript, npm paketleri.
+- [Etkileşimli parçalar](islands.md): sevdiğin kütüphaneyle ya da kütüphanesiz.
+- [Typeset'i genişletmek](extending.md): derlemeden önce ve sonra kendi programların.
+
+**Bir şeye bakacaksan**
+- [Yapılandırma](configuration.md): `site.toml`'un bütün ayarları.
+- [Komutlar](commands.md): bütün komutlar ve seçenekleri.
+- [Açık yüzey](reference/surface.md): güvenebileceğin bütün adlar.
+- [Uyumluluk](compatibility.md): yeni sürümde ne değişebilir, ne değişemez.
+
+## Çalışan sitelerden öğren
+
+- [`examples/showcase/`](../../examples/showcase/) her özelliği bir kez kullanır. Neyin nerede olduğu [kendi README'sinde](../../examples/showcase/README.md) yazılı.
+- [`examples/docs/`](../../examples/docs/) `docs` temasıyla yapılmış, iki dilli küçük bir belge sitesidir.
+
+İçinin nasıl çalıştığını merak ediyorsan: [ARCHITECTURE.md](../ARCHITECTURE.md) tasarımı ve nedenlerini anlatır.

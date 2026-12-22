@@ -1,23 +1,43 @@
 **English** · [Türkçe](tr/README.md)
 
-# Typeset User Guide
+# The Typeset guide
 
-`typeset` turns pages written in Typst (`.typ`) into a fast, accessible, search-ready static website. This guide is written for site authors and theme authors; basic familiarity with Typst is enough.
+You write pages in Typst. Typeset makes a website of them. This guide takes you from the first page to a site that is online, and then answers the questions that come after.
 
-1. [Getting Started](getting-started.md): installation, creating your first site, working with `typeset dev`, and building for production.
-2. [Writing Content](content.md): pages and URLs, frontmatter, collections, schemas, pages from data files, queries, related pages, series, menus, taxonomies, drafts, images, math, code, packages, `@typeset/web`, and multilingual sites.
-3. [Configuration](configuration.md): every setting in `site.toml`, profiles, environment variables, and `_collection.toml`.
-4. [Templates and Styling](templates.md): page layouts, template inheritance, CSS, assets, Open Graph images, PDFs, and template variables.
-   [Themes](themes.md): installing, configuring, upgrading, authoring, and publishing themes (`theme.toml`, `typeset.lock`).
-5. [TypeScript Scripts](scripts.md): site and page scripts, passing data from Typst, data files in TypeScript, npm packages, and type checking.
-6. [Interactive Islands](islands.md): mounting interactive components (`island()` for TypeScript, Preact, React, Solid, Vue, Svelte, and Web Components) and loading strategies.
-7. [Deployment](deploy.md): `dist/`, Docker and Caddy, Coolify, offline builds (`typeset vendor`), and reproducible builds.
-8. [Commands](commands.md): every CLI command, flag, exit code, and environment variable.
-9. [Admin Panel](admin.md): managing the site from the browser: writing, pictures, settings, publishing, shortcuts, and security. To use it from a phone or elsewhere: [The Panel on a Server](admin-server.md).
-10. [Extending Typeset](extending.md): build hooks (shell or TypeScript), template extension rules, and choosing the right tool.
-11. [Public Surface](reference/surface.md): the frozen 1.0 contract (`stable` vs `internal`).
-12. [Compatibility Policy](compatibility.md): SemVer 1.0+ guarantees, Typst upgrades, and supported platforms.
+You do not need to know Typst well: a heading is `= Heading`, a list item is `- item`, and the rest can wait.
 
-For a live site exercising every feature, see [`examples/showcase/`](../examples/showcase/) and the bilingual documentation site built with Typeset's `docs` theme in [`examples/docs/`](../examples/docs/).
+## Read these first
 
-For Turkish documentation, see [`docs/README.md`](tr/README.md). For architecture and design decisions, see [`docs/ARCHITECTURE.md`](ARCHITECTURE.md).
+1. **[Getting started](getting-started.md)**: install Typeset, make a site, see it change as you write. Ten minutes.
+2. **[Writing content](content.md)**: everything that goes into a page, and how pages become a blog.
+3. **[Deployment](deploy.md)**: put it online.
+
+That is enough for a whole site. Everything below is for when you need it.
+
+## Pick what you need
+
+**You prefer buttons to files**
+- [The panel](admin.md): write, add pictures, change settings and publish from the browser.
+- [The panel on a server](admin-server.md): the same, from your phone.
+
+**You want it to look different**
+- [Themes](themes.md): install one, adjust it, write your own.
+- [Templates and styling](templates.md): the HTML around your pages, CSS, sharing pictures, PDFs.
+
+**You want it to do more**
+- [Scripts](scripts.md): TypeScript in your pages, npm packages.
+- [Islands](islands.md): interactive parts, in the framework you like or in none.
+- [Extending Typeset](extending.md): your own programs, before and after a build.
+
+**You want to look something up**
+- [Configuration](configuration.md): every setting in `site.toml`.
+- [Commands](commands.md): every command and option.
+- [Public surface](reference/surface.md): every name you can rely on.
+- [Compatibility](compatibility.md): what can change in a new version, and what cannot.
+
+## Learn from working sites
+
+- [`examples/showcase/`](../examples/showcase/) uses every feature once. [Its README](../examples/showcase/README.md) says where each one is.
+- [`examples/docs/`](../examples/docs/) is a small documentation site in two languages, made with the `docs` theme.
+
+Curious how it works inside? [ARCHITECTURE.md](ARCHITECTURE.md) explains the design and the reasons for it.
