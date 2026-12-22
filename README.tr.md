@@ -35,7 +35,7 @@ typeset dev --open
 
 `content/` içindeki bir dosyayı değiştir, tarayıcı peşinden gelir. Beğendiğinde `typeset build` bitmiş siteyi `dist/` klasörüne yazar; her web sunucusunda çalışır.
 
-Hazır programlar Linux içindir (x86_64 ve ARM64). Docker imajı `ghcr.io/hexionis/typeset` adresinde; istersen [kaynaktan da kurabilirsin](docs/getting-started.md#kaynaktan-kurmak).
+Hazır programlar Linux içindir (x86_64 ve ARM64). Docker imajı `ghcr.io/hexionis/typeset` adresinde; istersen [kaynaktan da kurabilirsin](docs/tr/getting-started.md#kaynaktan-kurmak).
 
 ## Terminal sana göre değilse
 
@@ -45,7 +45,7 @@ typeset admin
 
 ![Panelin düzenleyicisi: solda yazı, sağda sayfanın canlı hâli](docs/images/admin-editor.png)
 
-Panel tarayıcında açılır. Sayfanın gerçek hâli yanındayken yaz, görsel ekle, menüleri düzenle, renkleri değiştir, tek düğmeyle yayımla. Sitenin kendi dosyalarıyla çalışır; panelle metin düzenleyicin arasında istediğin zaman geçebilirsin. [Panel turu](docs/admin.md)
+Panel tarayıcında açılır. Sayfanın gerçek hâli yanındayken yaz, görsel ekle, menüleri düzenle, renkleri değiştir, tek düğmeyle yayımla. Sitenin kendi dosyalarıyla çalışır; panelle metin düzenleyicin arasında istediğin zaman geçebilirsin. [Panel turu](docs/tr/admin.md)
 
 ## Neler var?
 
@@ -65,16 +65,16 @@ Typeset blog, belge sitesi, proje tanıtımı ve ders notları için uygundur. �
 
 | Ne yapmak istiyorsun? | Oku |
 |---|---|
-| ilk sitemi kurmak | [Başlarken](docs/getting-started.md) |
-| sayfa, blog, etiket, birden çok dil | [İçerik yazmak](docs/content.md) |
-| bir ayarı değiştirmek | [Yapılandırma](docs/configuration.md) |
-| siteyi tarayıcıdan yönetmek | [Yönetim paneli](docs/admin.md), [sunucuda](docs/admin-server.md) |
-| görünümü değiştirmek | [Temalar](docs/themes.md), [Şablonlar](docs/templates.md) |
-| betik ya da etkileşimli parça eklemek | [TypeScript betikleri](docs/scripts.md), [Etkileşimli parçalar](docs/islands.md) |
-| derlemede kendi programımı çalıştırmak | [Typeset'i genişletmek](docs/extending.md) |
-| siteyi internete açmak | [Yayına almak](docs/deploy.md) |
-| bir komuta bakmak | [Komutlar](docs/commands.md) |
-| neyin değişmeyeceğini bilmek | [Açık yüzey](docs/reference/surface.md), [Uyumluluk](docs/compatibility.md) |
+| ilk sitemi kurmak | [Başlarken](docs/tr/getting-started.md) |
+| sayfa, blog, etiket, birden çok dil | [İçerik yazmak](docs/tr/content.md) |
+| bir ayarı değiştirmek | [Yapılandırma](docs/tr/configuration.md) |
+| siteyi tarayıcıdan yönetmek | [Yönetim paneli](docs/tr/admin.md), [sunucuda](docs/tr/admin-server.md) |
+| görünümü değiştirmek | [Temalar](docs/tr/themes.md), [Şablonlar](docs/tr/templates.md) |
+| betik ya da etkileşimli parça eklemek | [TypeScript betikleri](docs/tr/scripts.md), [Etkileşimli parçalar](docs/tr/islands.md) |
+| derlemede kendi programımı çalıştırmak | [Typeset'i genişletmek](docs/tr/extending.md) |
+| siteyi internete açmak | [Yayına almak](docs/tr/deploy.md) |
+| bir komuta bakmak | [Komutlar](docs/tr/commands.md) |
+| neyin değişmeyeceğini bilmek | [Açık yüzey](docs/tr/reference/surface.md), [Uyumluluk](docs/tr/compatibility.md) |
 
 İnceleyebileceğin iki site: [`examples/showcase/`](examples/showcase/) her özelliği kullanır, [`examples/docs/`](examples/docs/) iki dilli bir belge sitesidir.
 

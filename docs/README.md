@@ -1,25 +1,23 @@
-[English](en/README.md) · **Türkçe**
+**English** · [Türkçe](tr/README.md)
 
-# Typeset kullanım kılavuzu
+# Typeset User Guide
 
-*[English documentation →](en/README.md)*
+`typeset` turns pages written in Typst (`.typ`) into a fast, accessible, search-ready static website. This guide is written for site authors and theme authors; basic familiarity with Typst is enough.
 
-`typeset`, Typst ile yazdığınız sayfalardan statik bir web sitesi üretir. Bu kılavuz siteyi kuran ve içeriğini yazan kişi içindir; programlama bilgisi gerekmez, Typst'i biraz bilmek yeter.
+1. [Getting Started](getting-started.md): installation, creating your first site, working with `typeset dev`, and building for production.
+2. [Writing Content](content.md): pages and URLs, frontmatter, collections, schemas, pages from data files, queries, related pages, series, menus, taxonomies, drafts, images, math, code, packages, `@typeset/web`, and multilingual sites.
+3. [Configuration](configuration.md): every setting in `site.toml`, profiles, environment variables, and `_collection.toml`.
+4. [Templates and Styling](templates.md): page layouts, template inheritance, CSS, assets, Open Graph images, PDFs, and template variables.
+   [Themes](themes.md): installing, configuring, upgrading, authoring, and publishing themes (`theme.toml`, `typeset.lock`).
+5. [TypeScript Scripts](scripts.md): site and page scripts, passing data from Typst, data files in TypeScript, npm packages, and type checking.
+6. [Interactive Islands](islands.md): mounting interactive components (`island()` for TypeScript, Preact, React, Solid, Vue, Svelte, and Web Components) and loading strategies.
+7. [Deployment](deploy.md): `dist/`, Docker and Caddy, Coolify, offline builds (`typeset vendor`), and reproducible builds.
+8. [Commands](commands.md): every CLI command, flag, exit code, and environment variable.
+9. [Admin Panel](admin.md): managing the site from the browser: writing, pictures, settings, publishing, shortcuts, and security. To use it from a phone or elsewhere: [The Panel on a Server](admin-server.md).
+10. [Extending Typeset](extending.md): build hooks (shell or TypeScript), template extension rules, and choosing the right tool.
+11. [Public Surface](reference/surface.md): the frozen 1.0 contract (`stable` vs `internal`).
+12. [Compatibility Policy](compatibility.md): SemVer 1.0+ guarantees, Typst upgrades, and supported platforms.
 
-1. [Başlarken](getting-started.md): kurulum, ilk site, `typeset dev` ile çalışmak, siteyi derlemek.
-2. [İçerik yazmak](content.md): sayfalar ve adresler, frontmatter, koleksiyonlar, etiketler ve kategoriler, taslaklar, görseller, matematik, kod, paketler, `@typeset/web`, çok dilli siteler.
-3. [Yapılandırma](configuration.md): `site.toml`'un her ayarı, profiller ve ortam değişkenleri.
-4. [Şablonlar ve temalar](templates.md): sayfa iskeleti, `default` teması, CSS, şablonlarda kullanılabilen veriler.
-   [Temalar](themes.md): tema paketi (`theme.toml`), temaları kullanmak ve yazmak.
-5. [TypeScript betikleri](scripts.md): tema ve sayfa betikleri, Typst'ten betiğe veri, npm paketleri, tür denetimi.
-6. [Etkileşimli parçalar](islands.md): sayfaya yerleşen bileşenler (`island()`; TypeScript, Preact, React, Solid, Vue, Svelte, Web Components), ne zaman yüklenecekleri.
-7. [Yayına almak](deploy.md): `dist/` klasörü, Docker ve Caddy, Coolify, ağsız derleme.
-8. [Komutlar](commands.md): her komut ve seçenekleri.
-9. [Yönetim paneli](admin.md): siteyi tarayıcıdan yönetmek; yazmak, görseller, ayarlar, yayımlamak, kısayollar, güvenlik. Telefondan ya da başka yerden kullanmak için: [Paneli sunucuda kullanmak](admin-server.md).
-10. [Typeset'i genişletmek](extending.md): derleme kancaları (kabuk betiği ya da TypeScript), şablonları genişletmek, hangi ihtiyaca hangi yol.
-11. [Açık yüzey](reference/surface.md): sitelerin ve temaların güvenebileceği her şeyin listesi (kararlı / iç).
-12. [Uyumluluk politikası](compatibility.md): 1.0+ SemVer sözü, Typst yükseltmeleri ve desteklenen platformlar.
+For a live site exercising every feature, see [`examples/showcase/`](../examples/showcase/) and the bilingual documentation site built with Typeset's `docs` theme in [`examples/docs/`](../examples/docs/).
 
-Örnek olarak [`examples/showcase/`](../examples/showcase/) sitesine (hangi özelliğin nerede olduğu [README'sinde](../examples/showcase/README.md) yazılıdır) ve Typeset'in hazır `docs` temasıyla üretilmiş iki dilli belge sitesi [`examples/docs/`](../examples/docs/) örneğine bakın.
-
-Tasarım kararları ve iç yapı için [ARCHITECTURE.md](ARCHITECTURE.md)'ye bakın.
+For Turkish documentation, see [`docs/README.md`](tr/README.md). For architecture and design decisions, see [`docs/ARCHITECTURE.md`](ARCHITECTURE.md).

@@ -1,247 +1,144 @@
-[English](en/commands.md) · **Türkçe**
+**English** · [Türkçe](tr/commands.md)
 
-# Komutlar
+# Commands
 
-Her komut sitenin klasöründe (`site.toml`'un olduğu yerde) çalıştırılır; başka bir klasör için `--root yol`. Her komutun kendi yardımı vardır: `typeset build --help`.
+Every command runs in the site folder (where `site.toml` lives); pass `--root <path>` to target another directory. Every command supports `--help`.
 
-Komutlar gruplara ayrılır:
-
-| Grup | Komutlar |
+| Group | Commands |
 |---|---|
-| Sitenin yaşamı | `create`, `dev`, `admin`, `build`, `check`, `preview` |
-| İçerik | `new page`, `new collection` |
-| Paketler | `add`, `remove`, `install`, `vendor` |
-| Bakım | `info`, `doctor`, `clean` |
-| Araçlar | `util render`, `util highlight-css` |
+| Site lifecycle | `create`, `dev`, `admin`, `build`, `check`, `preview` |
+| Content | `new page`, `new collection` |
+| Themes | `theme add`, `theme list`, `theme remove`, `theme upgrade`, `theme eject`, `theme new`, `theme check`, `theme info` |
+| Packages | `add`, `remove`, `install`, `vendor` |
+| Maintenance | `info`, `doctor`, `clean` |
+| Utilities | `util render`, `util highlight-css` |
 
-## `typeset create <klasör>`
+## `typeset create <path>`
 
-Yeni bir site oluşturur: `site.toml`, ana sayfa, hakkında sayfası, bir yazı koleksiyonu ve ilk yazısı. Klasör olmamalı ya da boş olmalıdır.
+Creates a new site in an empty or non-existent folder.
 
-| Seçenek | Ne yapar |
+| Flag | Description |
 |---|---|
-| `--lang tr` | Sitenin dili; `tr` için örnek metinler Türkçe, diğerlerinde İngilizce (varsayılan `en`) |
-| `--theme <kaynak>` | Bir temayı kurar ve site onu kullanır; `default`, `docs` ya da `typeset theme add`'deki gibi bir kaynak |
+| `--lang <lang>` | Site language (`tr` writes Turkish starter content, others write English; default `en`) |
+| `--theme <source>` | Installs and activates a theme (`default`, `docs`, git URL, folder, or `.tar.gz`) |
 
-## `typeset new page <yol>`
+## `typeset new page <path>` / `typeset new collection <path>`
 
-`content/<yol>.typ` sayfasını oluşturur: başlık dosya adından, tarih bugün, `draft: true`. Sayfanın koleksiyonunun [şeması](content.md#koleksiyon-şeması) varsa zorunlu alanlar da yazılır: `enum` ve `ref` için ilk seçenek (seçenekler yanındaki yorumda), metin için `TODO`. Var olan dosyanın üzerine yazmaz.
-
-## `typeset new collection <yol>`
-
-Yeni bir koleksiyon oluşturur: `content/<yol>/_collection.toml` ve koleksiyonu listeleyen `index.typ`. Var olan dosyanın üzerine yazmaz.
+- `new page <path>`: creates `content/<path>.typ` as a draft (`draft: true`), pre-filling required fields from the collection's `[schema]` if present. Never overwrites existing files.
+- `new collection <path>`: creates `content/<path>/_collection.toml` and `content/<path>/index.typ`.
 
 ## `typeset dev`
 
-Siteyi bilgisayarınızda sunar. Her kayıtta yeniden derler, tarayıcıyı yeniler ve hataları sayfanın üstünde gösterir. Yalnızca CSS dosyası değiştiyse sayfa yenilenmez: yeni stil yerine konur, sayfa kaldığı yerde durur. [Temanın](themes.md) dosyaları ve ayarları da izlenir. Diske bir şey yazmaz. Varsayılan profili `development`'tır.
+Builds and serves the site in memory with live reload, hot CSS swap, hot island replacement, and an in-browser error overlay. Default profile: `development`.
 
-| Seçenek | Ne yapar |
+| Flag | Description |
 |---|---|
-| `--port 1111` | Port (varsayılan 1111; `0` boş bir port seçer) |
-| `--host 127.0.0.1` | Dinlenen adres. `0.0.0.0` aynı ağdaki telefondan bakmak için; ağınızdaki herkes görebilir |
-| `--open` | Tarayıcıda açar |
+| `--port <n>` | Port to listen on (default `1111`; `0` picks an ephemeral port) |
+| `--host <addr>` | Bind address (default `127.0.0.1`) |
+| `--open` | Open the site in the default browser |
 
-Derleme seçeneklerinin çoğu (`--drafts`, `--future`, `--env`, `--offline`, `-j`) burada da geçerlidir.
+Most build flags (`--drafts`, `--future`, `--env`, `--offline`, `-j`, `--no-hooks`, `--no-cache`, `--system-fonts`) work here as well.
 
 ## `typeset admin`
 
-[Yönetim panelini](admin.md) tarayıcıda açar: yazılar, görseller, ayarlar ve yayımlama, canlı önizlemeyle. Siteyi de `typeset dev` gibi sunar. Panel yalnızca bu bilgisayardan ve terminalde yazan bağlantıyla açılır.
+Opens the [admin panel](admin.md) in the browser: pages, pictures, settings and publishing, with a live preview. It serves the site too, like `typeset dev`. The panel opens only on this computer, with the link shown in the terminal.
 
-| Seçenek | Ne yapar |
+| Flag | Description |
 |---|---|
-| `--port 1112` | Panelin portu (varsayılan 1112; doluysa boş bir port) |
-| `--site-port 1111` | Sitenin portu (varsayılan 1111; doluysa boş bir port) |
-| `--no-open` | Tarayıcıyı açmaz, yalnızca bağlantıyı yazar |
+| `--port <n>` | Port of the panel (default `1112`, or a free one if it is taken) |
+| `--site-port <n>` | Port of the site (default `1111`, or a free one if it is taken) |
+| `--no-open` | Do not open the browser, only show the link |
 
-`--env`, `--offline`, `--no-hooks`, `-j` gibi derleme seçenekleri burada da geçerlidir (`--base-url` hariç). `--env` verilmezse önizleme `development`, denetim ve yayımlama `production` profilini kullanır.
+Build flags such as `--env`, `--offline`, `--no-hooks` and `-j` work here as well (not `--base-url`). Without `--env`, the preview uses the `development` profile; checks and publishing use `production`.
 
-[Sunucuda](admin-server.md) panel parola ve tek kullanımlık kodla açılır:
+[On a server](admin-server.md) the panel opens with a password and a one-time code:
 
-| Seçenek | Ne yapar |
+| Flag | Description |
 |---|---|
-| `--address https://panel.ornek.com` | Panelin tarayıcıdaki adresi; sunucu kipini açar |
-| `--site-address https://onizleme.ornek.com` | Önizlemenin adresi; `--address` ile birlikte verilir |
-| `--host 0.0.0.0` | Dinlenecek IP (varsayılan `127.0.0.1`; konteynerde `0.0.0.0`) |
-| `--allow-programs` | Kancaları çalıştırır; kanca, npm paketi ve tema değişikliğini açar |
+| `--address <url>` | The panel's address in the browser, `https://panel.example.com`; turns the server mode on |
+| `--site-address <url>` | The preview's address; goes with `--address` |
+| `--host <ip>` | Where to listen (default `127.0.0.1`; `0.0.0.0` in a container) |
+| `--allow-programs` | Run hooks, and allow changes to hooks, npm packages and themes |
 
-`typeset admin password [--root <klasör>]` sunucudaki panelin parolasını ve kodunu belirler; açık oturumlar kapanır.
+`typeset admin password [--root <dir>]` sets the password and the codes for the panel on a server; open sessions end.
 
 ## `typeset build`
 
-Siteyi `dist/` klasörüne derler. Hata varsa hiçbir şey yazmaz ve çıkış kodu `1` olur.
+Builds the site atomically into `dist/`. On errors, nothing is written and exit code is `1`.
 
-| Seçenek | Ne yapar |
+| Flag | Description |
 |---|---|
-| `--env <ad>` | Profil (`[env.<ad>]`); varsayılan `TYPESET_ENV`, o da yoksa `production` |
-| `--drafts`, `--future` | Taslakları, ileri tarihli sayfaları da yayınlar |
-| `--base-url <adres>` | `site.toml`'daki `base_url` yerine (ör. bir önizleme adresi) |
-| `--out <klasör>` | Çıktı klasörü (varsayılan `dist`) |
-| `--offline` | Hiç paket indirmez |
-| `--no-cache` | Önbelleği kullanmadan bütün sayfaları derler |
-| `--no-hooks` | `[hooks]`'taki derleme kancalarını çalıştırmaz |
-| `-j <sayı>` | Aynı anda kaç sayfa derleneceği (varsayılan işlemci sayısı). Bellek azsa düşürün |
-| `--strict` | Uyarılar da derlemeyi başarısız sayar |
-| `--timings` | Hangi aşamanın ve hangi sayfaların ne kadar sürdüğünü gösterir |
-| `--report` | Sayfaların ne kadar betik yüklediğini gösterir ([Betik raporu](#betik-raporu)) |
-| `--format json` | Sonucu tek satır JSON olarak yazar (otomasyon için) |
-| `--system-fonts` | Bilgisayardaki fontları da kullanır (çıktı makineye bağımlı olur) |
+| `--env <name>` | Configuration profile (`[env.<name>]`; defaults to `TYPESET_ENV`, then `production`) |
+| `--drafts`, `--future` | Include drafts / future-dated pages |
+| `--base-url <url>` | Override `base_url` from `site.toml` |
+| `--out <dir>` | Output directory relative to site root (default `dist`) |
+| `--offline` | Never download packages or `tsc` |
+| `--no-cache` | Ignore `.typeset/cache/` and compile every page fresh |
+| `--no-hooks` | Skip `[hooks]` build hooks |
+| `-j, --jobs <n>` | Number of parallel worker threads |
+| `--strict` | Treat warnings as errors (exit code `1`) |
+| `--timings` | Print per-phase timings and the 10 slowest pages |
+| `--report` | Print the 10 heaviest pages by gzipped JavaScript size ([Script report](#script-report)) |
+| `--format <human\|json>` | Human output on stderr or single-line JSON on stdout |
+| `--system-fonts` | Also load system-installed fonts (output becomes machine-dependent) |
 
-### Betik raporu
+### Script report
 
-`--report` en çok betik yükleyen 10 sayfayı, sunucunun göndereceği sıkıştırılmış (gzip) boyutla yazar; `--format json` ile bütün sayfaları ve dosyalarını (`scripts.pages`).
-
-- Sayılır: sayfanın ve şablonun betikleri, etkileşimli parçaların betikleri (ne zaman yüklenirse yüklensin) ve bunların içe aktardıkları. `later`, yalnızca sonradan yüklenen parçaların payıdır.
-- Sayılmaz: `import()` ile ve worker olarak sonradan istenenler, başka sitelerden gelen betikler.
-
-Bir sınır koymak için: [`[scripts] budget_kb`](configuration.md#scripts).
+`--report` lists the top 10 pages by gzipped JavaScript weight (with `--format json`, all pages under `scripts.pages`), breaking out deferred island scripts (`later`). Set `[scripts] budget_kb` in `site.toml` to warn when a page exceeds a budget.
 
 ## `typeset check`
 
-`build` gibi derler ama hiçbir şey yazmaz: hatalar, kırık bağlantılar, erişilebilirlik uyarıları, TypeScript betiklerinin tür hataları (sitenin `tsconfig.json`'uyla; [`[scripts] typecheck`](configuration.md#scripts)). `build`'in seçeneklerini alır (`--out` hariç).
+Runs the full compilation, schema validation, link checker, TypeScript type checker, and accessibility audit without writing `dist/`. Accepts `build` flags (except `--out`) plus:
 
-| Seçenek | Ne yapar |
+| Flag | Description |
 |---|---|
-| `--external` | Başka sitelere verilen bağlantıları da dener (ağ gerekir; çalışanlar bir gün hatırlanır) |
-
-Kırık dış bağlantılar uyarıdır; `--strict` ile derlemeyi başarısız sayar (çıkış kodu `1`).
+| `--external` | Also verify external `http(s)` links (working URLs are cached for 24 hours; broken links are warnings, failing under `--strict`) |
 
 ## `typeset preview`
 
-Derlenmiş siteyi (`dist/`) bilgisayarınızda, sunucudaki Caddy'nin sunduğu gibi sunar: yayından önce son bir bakış için. `typeset dev`'den farkı: sayfaları derlemez, değişiklikleri izlemez, sayfalara betik eklemez; `dist/`'te ne varsa onu gösterir.
+Serves the built `dist/` folder locally with the same redirect (`_redirects.caddy` → 301) and per-language 404 rules as [`deploy/Caddyfile`](../deploy/Caddyfile). Flags: `--port`, `--host`, `--out`, `--open`.
 
-- Eski adreslerin (`aliases`) yönlendirmeleri `_redirects.caddy`'deki gibi gerçek 301 olur; dosyanın kendisi sunulmaz.
-- Olmayan bir adres, dil klasörünün 404 sayfasını (`/en/…` → `en/404.html`), yoksa `404.html`'i gösterir.
-- `/yazilar` gibi eğik çizgisiz klasör adresi `/yazilar/`'a yönlendirilir.
-- `dist/` yoksa önce `typeset build` çalıştırmanızı söyler (çıkış kodu `2`).
+## Theme commands (`typeset theme …`)
 
-| Seçenek | Ne yapar |
+| Command | Description |
 |---|---|
-| `--port 1111` | Port (varsayılan 1111; `0` boş bir port seçer) |
-| `--host 127.0.0.1` | Dinlenen adres |
-| `--out <klasör>` | Sunulacak klasör (varsayılan `dist`) |
-| `--open` | Tarayıcıda açar |
+| `typeset theme add <source> [-y]` | Install a theme into `themes/` and record it in `typeset.lock` |
+| `typeset theme list` | Show installed themes, versions, sources, active theme, and modified status |
+| `typeset theme remove <name> [-y]` | Remove an installed theme and its lock entry |
+| `typeset theme upgrade <name> [--to <ref>] [--dry-run] [-y] [--force]` | Fetch a new version, show file/override diffs and option migrations, and install |
+| `typeset theme eject <name> <file> [--extend]` | Copy a theme file into the site (`--extend` writes a template extending `@theme/...`) |
+| `typeset theme new <name> [--root <dir>]` | Scaffold a starter theme |
+| `typeset theme check [theme] [--offline]` | Validate a theme's manifest, templates, i18n, and sample site with `--strict` |
+| `typeset theme info [theme] [--format md\|json] [--lang <lang>]` | Print a theme's option table as Markdown or JSON |
 
-Mutlak adresler (paylaşım kartları, kanonik adres, beslemeler) `base_url`'deki gerçek adresi gösterir; sayfalar arası bağlantılar yerelde çalışır.
+## Package commands
 
-## `typeset theme add <kaynak>`
+- `typeset install [--offline]`: installs npm packages from `package.json` without Node.js, writing `package-lock.json` and verifying hashes (`postinstall` scripts never run).
+- `typeset add <pkg>… [-D]`: adds npm packages to `package.json` (`-D` for `devDependencies`) and installs them.
+- `typeset remove <pkg>…`: removes npm packages from `package.json`, `package-lock.json`, and `node_modules/`.
+- `typeset vendor [--offline]`: copies all Typst Universe packages used by the site (including transitive dependencies) into `vendor/packages/`.
 
-Bir temayı `themes/<ad>/`'ye kurar ve `typeset.lock`'a yazar. Kaynak `default` ya da `docs` (Typeset'le gelirler), bir git adresi, klasör ya da `.tar.gz`'dir. Ayrıntı: [Temalar](themes.md#tema-kurmak).
+## Maintenance and utilities
 
-| Seçenek | Ne yapar |
+- `typeset info [--format json]`: prints versions of Typeset, Typst, TypeScript, and `rolldown`, target triple, and cache paths.
+- `typeset doctor`: checks `site.toml`, directories, fonts, packages, cache, and `typeset.lock`.
+- `typeset clean`: removes `dist/` and `.typeset/`.
+- `typeset util render <file.typ>`: compiles a single `.typ` file and prints its HTML body.
+- `typeset util highlight-css [--list] [--light <theme>] [--dark <theme>] [--light-only]`: prints syntax highlighting CSS.
+
+## Exit codes
+
+| Code | Meaning |
 |---|---|
-| `--yes`, `-y` | Soruları evet diye geçer: site temayı kullanır, temanın istediği npm paketleri eklenir |
+| `0` | Success |
+| `1` | Build or check failed (or warnings present with `--strict`) |
+| `2` | Usage, configuration, or setup error |
 
-## `typeset theme list`
+## Environment variables
 
-Kurulu temaları gösterir: adı, sürümü, nereden geldiği, sitenin kullandığı ve elle değiştirilmiş olanlar.
-
-## `typeset theme remove <ad>`
-
-Temayı `themes/`'ten ve `typeset.lock`'tan siler. Site ya da başka bir tema onu kullanıyorsa sorar; `--yes` sormadan siler.
-
-## `typeset theme upgrade <ad>`
-
-Temanın yeni sürümünü geldiği yerden indirir, neyin değiştiğini gösterir ve onay alınca kurar. Ayrıntı: [Temalar](themes.md#temayı-güncellemek).
-
-| Seçenek | Ne yapar |
+| Variable | Effect |
 |---|---|
-| `--to <ref>` | Git'ten kurulan temada istenen etiket, dal ya da commit (ör. `--to v2.0.0`) |
-| `--dry-run` | Yalnızca neyin değişeceğini gösterir, hiçbir şey yazmaz |
-| `--yes`, `-y` | Sormadan günceller |
-| `--force` | Tema dosyaları elle değiştirilmiş olsa da günceller (o değişiklikler kaybolur) |
-
-## `typeset theme eject <ad> <dosya>`
-
-Temanın bir dosyasını (`templates/page.html`, `assets/css/style.css`…) sitenin aynı yoluna kopyalar; artık sitenin kopyası kullanılır. Site o dosyaya zaten sahipse üzerine yazmaz.
-
-| Seçenek | Ne yapar |
-|---|---|
-| `--extend` | Şablonu kopyalamak yerine temanınkini genişleten (`{% extends "@theme/…" %}`) boş bir şablon yazar; temanın blok adlarını da listeler |
-
-## `typeset theme new <ad>`
-
-Üzerinde çalışmaya başlanacak bir tema oluşturur: `theme.toml`, Typeset'in şablonlarını genişleten iki şablon, bir CSS dosyası, Türkçe ve İngilizce sözcükler, README. Bir sitenin klasöründe `themes/<ad>/`'ye, başka yerde `<ad>/`'ye yazar. Ayrıntı: [Temalar](themes.md#tema-yazmak).
-
-| Seçenek | Ne yapar |
-|---|---|
-| `--root <klasör>` | Temanın oluşturulacağı klasör |
-
-## `typeset theme check [tema]`
-
-Bir temayı yayımlamadan önce denetler. `tema`, temanın klasörü ya da `themes/`'teki adıdır; yazılmazsa bulunulan klasör. Ne denetlediği: [Temalar](themes.md#yayımlamadan-önce-denetlemek). Hata ya da uyarı varsa çıkış kodu `1`'dir.
-
-| Seçenek | Ne yapar |
-|---|---|
-| `--offline` | npm paketi ve TypeScript derleyicisi indirmez |
-
-## `typeset theme info [tema]`
-
-Temanın ayarlarını tablo olarak yazar: ad, tür, varsayılan, açıklama. Genişlettiği temaların ayarları da tabloya girer. Tablo temanın README'sine yapıştırılabilir.
-
-| Seçenek | Ne yapar |
-|---|---|
-| `--format json` | Tablo yerine, ayarların bütün bilgileriyle bir JSON nesnesi |
-| `--lang tr` | Tablodaki açıklamaların dili (varsayılan, temanın ilk dili) |
-
-## `typeset info`
-
-`typeset`, Typst, TypeScript ve rolldown sürümlerini, programın derlendiği hedefi ve önbellek klasörlerini gösterir. Hata bildirirken eklemek için. `--format json` aynı bilgiyi tek satır JSON olarak yazar.
-
-## `typeset doctor`
-
-Sayfaları derlemeden kurulumu denetler ve gördüğünü anlatır: `site.toml`, içerik klasörü, şablonlar, çıktı klasörünün yazılabilirliği, fontlar, paket klasörleri, önbellek, kurulu temaların `typeset.lock` ile uyuşup uyuşmadığı. Bir şey ters gittiğinde ilk bakılacak yer.
-
-## `typeset util render <dosya.typ>`
-
-Tek bir Typst dosyasını derleyip sayfa gövdesinin HTML'ini terminale yazar. Bir öğenin HTML'de neye dönüştüğünü görmek için.
-
-## `typeset vendor`
-
-Sayfaların kullandığı Typst paketlerini `vendor/packages/`'a kopyalar; böylece site ağsız derlenebilir ([Yayına almak](deploy.md#ağsız-derleme-typeset-vendor)). `--offline` ile yalnızca bilgisayarda zaten olan paketleri kopyalar.
-
-## `typeset install`
-
-Sitenin betikleri için `package.json`'daki npm paketlerini kurar; Node.js gerekmez. Sürümleri npm'in kurallarıyla seçer, npm'in kendi kilit dosyasını (`package-lock.json`) yazar ve paketleri `node_modules/`'a koyar. Kilit dosyasında olan ve hâlâ uyan sürümler değişmez. Her paket npm deposundan indirilir, kilit dosyasındaki özetiyle denetlenir ve `~/.cache/typeset/npm/`'de saklanır; paketlerin kurulum betikleri (`postinstall` vb.) hiç çalıştırılmaz. `--offline` ile yalnızca önbellekte olanları kurar.
-
-`typeset build` ve `typeset dev` kilit dosyasını hiç değiştirmez: `node_modules/` eksikse ya da eskiyse paketleri kilit dosyasından aynen kurar. `package.json` kilit dosyasından sonra değiştiyse `typeset install` çalıştırmanızı söyler.
-
-Sitede `yarn.lock`, `pnpm-lock.yaml` ya da `bun.lock` varsa paketleri o araç yönetir; Typeset `node_modules/`'a dokunmaz, olanı kullanır. npm'in kendisi de aynı `package-lock.json`'la çalışır.
-
-## `typeset add <paket>…`
-
-Paketleri `package.json`'a ekler ve kurar: `typeset add canvas-confetti`, `typeset add preact@^11`, `typeset add -D @types/canvas-confetti`. Sürüm yazılmazsa en son sürüm `^` ile yazılır (`^1.9.4`). `-D` paketi `devDependencies`'e koyar (türler gibi yalnızca geliştirirken gerekenler).
-
-## `typeset remove <paket>…`
-
-Paketleri `package.json`'dan, kilit dosyasından ve `node_modules/`'dan çıkarır.
-
-## `typeset clean`
-
-`dist/` ve `.typeset/` (önbellek) klasörlerini siler. Yalnızca sitenin klasörünün içindekileri siler.
-
-## `typeset util highlight-css`
-
-Kod renklendirme CSS'ini yazar ([Şablonlar ve temalar](templates.md#kod-renkleri)).
-
-| Seçenek | Ne yapar |
-|---|---|
-| `--list` | Kullanılabilir renk şemaları |
-| `--light <şema>`, `--dark <şema>` | Açık ve koyu tema şemaları |
-| `--light-only` | Yalnızca açık tema |
-
-## Çıkış kodları
-
-| Kod | Anlamı |
-|---|---|
-| `0` | Başarılı |
-| `1` | Derleme hatası (ya da `--strict` ile uyarı) |
-| `2` | Yapılandırma ya da kullanım hatası (ör. `site.toml` hatalı, bilinmeyen seçenek) |
-
-## Ortam değişkenleri
-
-| Değişken | Ne yapar |
-|---|---|
-| `TYPESET_ENV` | Varsayılan profil |
-| `TYPESET_<AYAR>` | `site.toml` ayarı: `TYPESET_BASE_URL`, `TYPESET_BUILD__MINIFY=false` ([Yapılandırma](configuration.md#ortam-değişkenleri)) |
-| `SOURCE_DATE_EPOCH` | Derleme zamanı yerine sabit an (Unix saniyesi) |
-| `NO_COLOR` | Renksiz çıktı |
+| `TYPESET_ENV` | Default configuration profile |
+| `TYPESET_<KEY>` | Override any `site.toml` key (`TYPESET_BASE_URL`, `TYPESET_BUILD__MINIFY=false`) |
+| `SOURCE_DATE_EPOCH` | Fixed build timestamp (Unix seconds) for reproducible builds |
+| `NO_COLOR` | Disable ANSI colors in output |

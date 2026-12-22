@@ -1,27 +1,24 @@
-[English](en/configuration.md) · **Türkçe**
+**English** · [Türkçe](tr/configuration.md)
 
-# Yapılandırma: `site.toml`
+# Configuration: `site.toml`
 
-Sitenin bütün ayarları kök klasördeki `site.toml` dosyasındadır. Yazım biçimi [TOML](https://toml.io)'dur. Bilinmeyen ya da yanlış yazılmış bir anahtar hata verir; yazım hatası sessizce yok sayılmaz.
+All site settings live in `site.toml` at the site root, written in [TOML](https://toml.io). Unknown or misspelled keys fail the build immediately rather than being silently ignored.
 
-## Tam örnek
+## Full Example
 
 ```toml
 schema_version = 1
-title = "Sitemin Adı"
-author = "Ad Soyad"
-base_url = "https://ornek.com"
-default_lang = "tr"
-languages = ["tr", "en"]
+title = "My Site"
+author = "Jane Doe"
+base_url = "https://example.com"
+default_lang = "en"
+languages = ["en", "tr"]
 theme = "default"
 
 [menu]
 main = [
-  { title = "Yazılar", url = "/yazilar/" },
-  { title = "Hakkında", url = "/hakkinda/" },
-]
-main_en = [
-  { title = "Posts", url = "/en/posts/" },
+  { title = "Posts", url = "/posts/" },
+  { title = "About", url = "/about/" },
 ]
 
 [taxonomies]
@@ -47,36 +44,36 @@ formats = ["atom", "rss", "json"]
 limit = 20
 
 [seo]
-image = "/images/kart.png"
-twitter = "@hesabim"
+image = "/images/card.png"
+twitter = "@handle"
 
 [scripts]
 minify = true
 typecheck = "auto"
-env = { API_URL = "https://api.ornek.com" }
+env = { API_URL = "https://api.example.com" }
 
 [extra]
-github = "https://github.com/hesabim"
+github = "https://github.com/handle"
 
 [env.development]
 build = { drafts = true, future = true }
 ```
 
-## Sitenin kendisi
+## Site Metadata
 
-| Anahtar | Gerekli mi | Ne işe yarar |
+| Key | Required | Purpose |
 |---|---|---|
-| `schema_version` | evet | Dosyanın biçim sürümü; şimdilik `1` |
-| `title` | evet | Sitenin adı: sayfa başlıkları, beslemeler, paylaşım kartları |
-| `base_url` | evet | Sitenin yayınlanacağı tam adres: `https://ornek.com` ya da alt yolda `https://ornek.com/blog/`. Bütün tam adresler bundan yazılır |
-| `author` | hayır | Kendi `author`'ı olmayan sayfaların yazarı. Yoksa yazar gereken yerlerde site adı kullanılır |
-| `default_lang` | hayır | Sitenin dili (`tr`, `en`, `en-US`). Varsayılan `en` |
-| `languages` | hayır | Çok dilli sitede bütün diller; `default_lang`'ı içermelidir. Ayrıntı: [İçerik yazmak](content.md#çok-dilli-siteler) |
-| `theme` | hayır | `themes/` altındaki bir temanın klasör adı; ayarlarıyla birlikte tablo olarak da yazılabilir (aşağıda) |
+| `schema_version` | yes | Config schema version; currently `1` |
+| `title` | yes | Site name used in titles, feeds, and share cards |
+| `base_url` | yes | Full public URL: `https://example.com` or subpath `https://example.com/blog/`. All absolute URLs derive from this |
+| `author` | no | Fallback author for pages without `author`. Falls back to `title` where an author is required |
+| `default_lang` | no | Default site language (`en`, `tr`, `en-US`). Defaults to `en` |
+| `languages` | no | All languages in a multilingual site; must include `default_lang`. See [Writing Content](content.md#multilingual-sites) |
+| `theme` | no | Directory name under `themes/`; can also be a table to pass theme options (below) |
 
-## Temanın ayarları: `[theme.options]`
+## Theme Options: `[theme.options]`
 
-Temanın ayarları varsa (`theme.toml`'daki `[options]`, bkz. [Temalar](themes.md#temanın-ayarları)), `theme` tablo olarak yazılır:
+When a theme declares options (`[options]` in `theme.toml`; see [Themes](themes.md#theme-options)), write `theme` as a table:
 
 ```toml
 [theme]
@@ -87,148 +84,148 @@ accent = "#0F766E"
 list = "cards"
 ```
 
-- Yazılmayan ayar temanın varsayılanını alır.
-- Tema bilmediği ya da türü yanlış bir ayarı kabul etmez: derleme durur ve satırı gösterir, yazım hatasında doğrusunu önerir.
-- Bir profilde (`[env.<ad>]`) ayar değiştirmek için `theme`'yi tablo olarak yazın; profil yalnızca değişeni yazar: `[env.development.theme.options]`.
+- Omitted options use the theme's defaults.
+- Unknown or mistyped options fail the build with the exact line number and a suggestion for typos.
+- To override options in a profile (`[env.<name>]`), write `theme` as a table and put only the overrides in `[env.development.theme.options]`.
 
 ## `[menu]`
 
-Şablonların gösterdiği menüler. Her menü bir bağlantı listesidir; adı serbesttir (`main`, `footer`).
+Navigation menus rendered by templates. Each menu is a list of links under any name (`main`, `footer`).
 
 ```toml
 [menu]
 main = [
-  { title = "Yazılar", url = "/yazilar/" },
-  { title = "Rehber", url = "/rehber/", children = [
-    { title = "Kurulum", url = "/rehber/kurulum/" },
+  { title = "Posts", url = "/posts/" },
+  { title = "Guide", url = "/guide/", children = [
+    { title = "Installation", url = "/guide/install/" },
   ] },
-  { title = "Kaynak kodu", url = "https://example.org/kod", weight = 100 },
+  { title = "Source", url = "https://example.org/code", weight = 100 },
 ]
 ```
 
-| Anahtar | Varsayılan | Açıklama |
+| Key | Default | Description |
 |---|---|---|
-| `title` | — | Bağlantının yazısı |
-| `url` | — | `/` ile başlayan adres ya da tam adres |
-| `weight` | `0` | Sırası: küçük olan önce. Aynı ağırlıktakiler yazdığınız sırada kalır |
-| `children` | yok | Altındaki öğeler; aynı anahtarlarla, iç içe olabilir |
+| `title` | — | Link label |
+| `url` | — | Site path starting with `/` or full URL |
+| `weight` | `0` | Sort order (smaller first). Equal weights preserve declaration order |
+| `children` | none | Nested submenu items using the same keys |
 
-Bir sayfa kendini menüye ekleyebilir: frontmatter'ına `menu: "main"` yazın ([docs/content.md](content.md#sayfayı-menüye-eklemek)). O zaman `site.toml`'a dokunmanız gerekmez.
+Pages can also add themselves to a menu via `menu: "main"` in frontmatter ([Writing Content](content.md#adding-a-page-to-a-menu)), without touching `site.toml`.
 
-`default` ve `docs` temaları `main` menüsünü gösterir; alt öğesi olan öğe tıklanınca açılan bir kutu olur. Başka dillerin menüleri `[lang.<dil>]` bölümüne yazılır (aşağıda).
+The built-in `default` and `docs` themes render the `main` menu; items with `children` open as accessible dropdowns. Per-language menus go under `[lang.<lang>]` below.
 
-## Dillere özel ayarlar: `[lang.<dil>]`
+## Language-Specific Settings: `[lang.<lang>]`
 
-Çok dilli sitede bir dilin kendi site adı ve menüleri:
+Override site title and menus per language in multilingual sites:
 
 ```toml
-default_lang = "tr"
-languages = ["tr", "en"]
+default_lang = "en"
+languages = ["en", "tr"]
 
 [menu]
-main = [{ title = "Yazılar", url = "/yazilar/" }]
+main = [{ title = "Posts", url = "/posts/" }]
 
-[lang.en]
-title = "My Site"
-menu.main = [{ title = "Posts", url = "/en/posts/" }]
+[lang.tr]
+title = "Sitem"
+menu.main = [{ title = "Yazılar", url = "/tr/yazilar/" }]
 ```
 
-- O dildeki sayfalarda site adı (sayfa başlıkları, beslemeler, paylaşım kartları) ve menüler bunlardır.
-- Dilin yazdığı menü, aynı adlı menünün yerine geçer. Dilin yazmadığı menüler (ör. `footer`) `[menu]`'den gelir.
-- `<dil>`, `languages`'taki dillerden biri olmalıdır.
+- Pages in that language use its `title` (HTML titles, feeds, share cards) and `menu` entries.
+- A menu defined under `[lang.<lang>]` replaces the menu of the same name from `[menu]`; other menus (like `footer`) inherit from `[menu]`.
+- `<lang>` must be listed in `languages`.
 
 ## `[taxonomies]`
 
-Sayfaları gruplayan sınıflandırmalar. Bu bölüm hiç yazılmazsa `tags` ve `categories` vardır; yazılırsa yalnızca içindekiler vardır.
+Classifications that group pages. Omitting this section enables `tags` and `categories`; defining it enables only the listed taxonomies.
 
 ```toml
 [taxonomies]
-tags = { feed = true, paginate = 20, title = "Etiketler" }
-series = { title = { tr = "Seriler", en = "Series" } }
+tags = { feed = true, paginate = 20, title = "Tags" }
+series = { title = { en = "Series", tr = "Seriler" } }
 ```
 
-- Her taksonominin adı frontmatter'daki alanın adıdır: `series = {}` → `series: "Temeller"`.
-- `feed = true`: her terimin kendi beslemesi olur (`/tags/typst/atom.xml`).
-- `paginate = N`: terim sayfaları N'er yazıyla bölünür.
-- `title`: sayfalarda görünen adı (`/tags/` sayfasının başlığı, gezinti yolu, dil bağlantıları). Tek bir metin her dilde geçerlidir; `{ tr = "…", en = "…" }` her dile ayrı ad verir, yazılmayan dilde taksonominin adı (`tags`) kalır. Yazılmazsa taksonominin adı görünür.
-- `renamed = { eski = "yeni" }`: adı değişen terimler. `/tags/eski/` adresini açan `/tags/yeni/` sayfasına gider; bir dilde yeni terimin sayfası yoksa ya da eskisi hâlâ kullanılıyorsa o dilde yönlendirme yapılmaz. Yönetim paneli bir terimin adını değiştirince bunu kendisi yazar.
-- Sayfalar: `/<taksonomi>/` (bütün terimler), `/<taksonomi>/<terim>/`.
+- Each taxonomy name matches the frontmatter key: `series = {}` → `series: "Fundamentals"`.
+- `feed = true`: generates feeds for every term (`/tags/typst/atom.xml`).
+- `paginate = N`: paginates term pages at `N` posts per page.
+- `title`: display name on `/tags/`, breadcrumbs, and language links. A string applies to all languages; a table (`{ en = "…", tr = "…" }`) sets per-language names. Defaults to the taxonomy key.
+- `renamed = { old = "new" }`: terms that were renamed. `/tags/old/` leads to `/tags/new/`; a language gets no redirect if the new term has no pages in it or the old one still does. The admin panel writes this when it renames a term.
+- Generated pages: `/<taxonomy>/` (all terms) and `/<taxonomy>/<term>/`.
 
 ## `[build]`
 
-| Anahtar | Varsayılan | Ne işe yarar |
+| Key | Default | Purpose |
 |---|---|---|
-| `minify` | `true` | HTML ve CSS küçültülür (boşluklar atılır) |
-| `drafts` | `false` | Taslaklar (`draft: true`) da yayınlanır |
-| `future` | `false` | Tarihi gelecekte olan sayfalar da yayınlanır |
-| `sitemap` | `true` | `sitemap.xml` üretilir |
-| `robots` | `true` | `robots.txt` üretilir (`static/robots.txt` yoksa; site alt yoldaysa üretilmez, çünkü tarayıcılar onu yalnızca alan adının kökünde okur) |
-| `not_found` | `true` | Bir dilin 404 sayfası yoksa (`content/404.typ`, `static/404.html`; diğer dillerde `content/en/404.typ`…) o dilde sade bir 404 sayfası üretilir |
-| `search` | `true` | Site içi arama: arama indeksi `/pagefind/` altına yazılır, şablonlar arama kutusunu gösterebilir ([Şablonlar](templates.md#site-içi-arama)) |
-| `math` | `"mathml"` | Denklemler nasıl yazılır: `"mathml"` tarayıcının kendi matematik dili MathML (metin seçilebilir, ekran okuyucular okur, yazı boyutuyla büyür; matematik içeren sayfalar `typeset`'in matematik fontunu yükler), `"svg"` her denklem bir çizim ([İçerik](content.md#matematik)) |
-| `og_images` | `false` | Kendi `image`'ı olmayan her sayfanın paylaşım görseli bir Typst şablonundan (`og.typ`) çizilir ([Şablonlar](templates.md#paylaşım-görselleri-ogtyp)) |
-| `pdf` | `false` | Her sayfanın PDF sürümü, Typst'in kendi PDF çıktısıyla sayfanın yanına yazılır (`/yazilar/ilk/ilk.pdf`). Sayfa frontmatter'da `pdf: true`/`false` ile ayrıca seçebilir ([Şablonlar](templates.md#pdf-sürümleri-pdftyp)) |
-| `related` | `{ limit = 3 }` | [İlgili sayfalar](content.md#ilgili-sayfalar): `by` hangi taksonomilerin sayılacağı (`["tags", "categories"]`; yazılmazsa `series` dışında hepsi), `limit` en fazla kaç sayfa (`0` kapatır) |
-| `reading_speed` | `200` | Okuma süresi için dakikadaki sözcük sayısı. Tek sayı her dilde geçerlidir; `{ tr = 180, en = 230 }` dile göre ayrı (yazılmayan dilde 200) |
+| `minify` | `true` | Minify HTML and CSS |
+| `drafts` | `false` | Include `draft: true` pages |
+| `future` | `false` | Include pages dated in the future |
+| `sitemap` | `true` | Generate `sitemap.xml` |
+| `robots` | `true` | Generate `robots.txt` (unless `static/robots.txt` exists or `base_url` uses a subpath) |
+| `not_found` | `true` | Generate a clean 404 page for any language without `content/404.typ` or `static/404.html` |
+| `search` | `true` | Generate a client-side Pagefind search index under `/pagefind/` ([Templates](templates.md#site-search)) |
+| `math` | `"mathml"` | Math rendering mode: `"mathml"` (native, selectable, accessible; pages with math load the bundled math font) or `"svg"` (every equation as SVG) ([Writing Content](content.md#math)) |
+| `og_images` | `false` | Render Open Graph share images from `og.typ` for pages without an explicit `image` ([Templates](templates.md#share-images-ogtyp)) |
+| `pdf` | `false` | Emit a PDF alongside every page (`/posts/first/first.pdf`). Pages can override individually with `pdf: true`/`false` ([Templates](templates.md#pdf-versions-pdftyp)) |
+| `related` | `{ limit = 3 }` | [Related pages](content.md#related-pages): `by` selects taxonomies (defaults to all except `series`), `limit` caps results (`0` disables) |
+| `reading_speed` | `200` | Words per minute for reading time. Either a single integer or a per-language table (`{ en = 230, tr = 180 }`) |
 
 ## `[images]`
 
-Sayfalarda kullanılan JPEG ve PNG görsellerin küçük sürümleri.
+Responsive image variants generated for JPEG and PNG images used in pages.
 
-| Anahtar | Varsayılan | Ne işe yarar |
+| Key | Default | Purpose |
 |---|---|---|
-| `widths` | `[480, 800, 1200, 1600, 2000]` | Üretilecek genişlikler (piksel, 16–8192). Görselin kendisinden büyük olanlar atlanır |
-| `avif` | `true` | Her boyutun AVIF biçimi de üretilir; çok daha küçüktür |
-| `quality` | `70` | AVIF kalitesi, 1–100 |
+| `widths` | `[480, 800, 1200, 1600, 2000]` | Target widths in pixels (16–8192); widths larger than the source image are skipped |
+| `avif` | `true` | Also generate AVIF variants (significantly smaller) |
+| `quality` | `70` | AVIF quality (1–100) |
 
-Üretilen görseller `.typeset/cache/images/`'te saklanır; ikinci derleme hızlıdır.
+Generated images are cached in `.typeset/cache/images/` so subsequent builds stay fast.
 
 ## `[feeds]`
 
-Koleksiyonların (`_collection.toml`'da `feed = true`) ve taksonomilerin (`feed = true`) beslemeleri.
+Syndication feeds for collections (`feed = true` in `_collection.toml`) and taxonomies (`feed = true`).
 
-| Anahtar | Varsayılan | Ne işe yarar |
+| Key | Default | Purpose |
 |---|---|---|
-| `formats` | `["atom", "rss", "json"]` | Üretilecek biçimler: `atom.xml`, `rss.xml`, `feed.json` |
-| `limit` | `20` | Beslemedeki en yeni yazı sayısı |
+| `formats` | `["atom", "rss", "json"]` | Formats to generate: `atom.xml`, `rss.xml`, `feed.json` |
+| `limit` | `20` | Maximum number of recent items per feed |
 
 ## `[seo]`
 
-Bağlantı paylaşıldığında (WhatsApp, X, LinkedIn) görünen önizleme.
+Defaults for link previews (WhatsApp, X, LinkedIn, Slack).
 
-| Anahtar | Ne işe yarar |
+| Key | Purpose |
 |---|---|
-| `image` | Kendi `image`'ı olmayan sayfaların önizleme görseli: site yolu (`/images/kart.png`, ör. `static/images/kart.png`) ya da tam adres. 1200×630 piksel önerilir. `[build] og_images` açıksa yalnızca liste, etiket ve 404 sayfalarında kullanılır |
-| `twitter` | Sitenin X (Twitter) hesabı: `@hesabim` |
+| `image` | Fallback preview image for pages without `image`: site path (`/images/card.png`, e.g., `static/images/card.png`) or full URL. Recommended size: 1200×630 px. When `[build] og_images` is enabled, used for listing, taxonomy, and 404 pages |
+| `twitter` | Site's X (Twitter) handle, e.g., `@handle` |
 
-Sayfa başlığı, açıklama (`summary`), yazarlar, tarihler ve etiketler kendiliğinden yazılır. Arama motorları için JSON-LD de üretilir.
+Titles, descriptions (`summary`), authors, dates, tags, and JSON-LD structured data are emitted automatically.
 
 ## `[scripts]`
 
-`assets/`'teki TypeScript betikleri için (ayrıntılar: [TypeScript betikleri](scripts.md)).
+Settings for TypeScript scripts under `assets/` (see [TypeScript scripts](scripts.md)).
 
-| Anahtar | Varsayılan | Ne işe yarar |
+| Key | Default | Purpose |
 |---|---|---|
-| `minify` | `[build] minify` | Betikler küçültülsün mü; yazılmazsa `[build] minify` geçerlidir |
-| `env` | `{}` | Betiklere verilen değerler: `import.meta.env.API_URL`. Yalnızca metin, sayı ve `true`/`false`; ad harf, rakam ve `_`'dir |
-| `integrity` | `false` | `true` ise `script()` ve sayfa betikleri `integrity="sha384-…"` (Subresource Integrity) taşır: tarayıcı, dosya yolda değiştirilmişse çalıştırmaz. Betiğin ve önceden yüklenen parçalarının etiketlerine yazılır; `import()` ile sonradan yüklenen parçalar ve worker'lar için tarayıcıların böyle bir yolu yoktur |
-| `budget_kb` | yok | Bir sayfanın betikleri sıkıştırılmış hâliyle (gzip) bu kadar KB'ı aşarsa uyarır (`--strict`'te derleme durur). Yazılmazsa hiçbir sınır yoktur. Ne sayıldığı: [`--report`](commands.md#betik-raporu). `typeset dev`'de bakılmaz: orada betikler küçültülmez |
-| `typecheck` | `"auto"` | Tür hataları ne zaman derlemeyi durdurur. `"auto"`: `typeset check` ve `typeset build`'de durdurur, `typeset dev`'de uyarıdır ve betik yine çalışır. `"always"`: `typeset dev`'de de durdurur. `"off"`: türler hiç denetlenmez (yalnızca sözdizimi), derleme biraz hızlanır |
+| `minify` | `[build] minify` | Minify bundled JS; defaults to `[build] minify` |
+| `env` | `{}` | Build-time constants exposed as `import.meta.env.<KEY>`. Strings, numbers, and booleans only; keys use letters, digits, and `_` |
+| `integrity` | `false` | When `true`, `script()` and page scripts include `integrity="sha384-…"` (Subresource Integrity) on entry scripts and preloaded chunks |
+| `budget_kb` | none | Warn when any page's gzipped script payload exceeds this KB limit (fails under `--strict`). Ignored in `typeset dev`. See [`--report`](commands.md#script-report) |
+| `typecheck` | `"auto"` | When type errors fail the build. `"auto"`: errors in `typeset check` and `typeset build`, warnings in `typeset dev`. `"always"`: errors in `typeset dev` too. `"off"`: skip typechecking (syntax only) |
 
-Typeset her betiğe kendisi de üç değer verir: `import.meta.env.TYPESET_ENV` (profilin adı: `production`, `development`…), `import.meta.env.DEV` (`typeset dev`'deki `development` profilinde `true`) ve `import.meta.env.BASE_URL` (sitenin yolu: `/` ya da `/belgeler/`). Bu adlar `env`'de kullanılamaz. Değerler derlemede betiğe yazılır; `if (import.meta.env.DEV) { … }` gibi bir dal yayında hiç yer almaz.
+Typeset automatically provides three built-in env constants: `import.meta.env.TYPESET_ENV` (active profile name), `import.meta.env.DEV` (`true` in `development`), and `import.meta.env.BASE_URL` (subpath such as `/` or `/docs/`). These names are reserved. Values are inlined at build time so dead branches like `if (import.meta.env.DEV) { … }` are stripped in production.
 
-Profil başına değer verilebilir:
+Override per profile:
 
 ```toml
 [env.development.scripts.env]
 API_URL = "http://localhost:8080"
 ```
 
-Derleyici ayarları `site.toml`'da değil, sitenin kökündeki `tsconfig.json`'dadır (editörler de onu okur).
+TypeScript compiler options live in `tsconfig.json` at the site root so editors read the same settings.
 
 ## `[hooks]`
 
-Derleme kancaları: derlemeden önce ya da sonra çalışan kendi programlarınız (bir betik, bir derlenmiş araç, `node` ya da `python` ile çalışan bir dosya). Her kanca ayrı bir süreçtir; kabuk (`sh`) kullanılmaz, Typeset'in içine hiçbir şey yüklenmez. Kanca Typeset'le yalnızca dosyalar ve `TYPESET_*` değişkenleri üzerinden konuşur ([liste](reference/surface.md#kancalar)).
+Build hooks: external programs you run before or after a build (a shell script, compiled tool, or JS/TS/Python script). Each hook runs as a separate process—no shell (`sh`) is invoked and nothing is loaded inside Typeset. Hooks communicate only through files and `TYPESET_*` environment variables ([full list](reference/surface.md#hooks)).
 
 ```toml
 [hooks]
@@ -238,25 +235,25 @@ timeout = 60
 runtime = "auto"
 ```
 
-| Anahtar | Varsayılan | Ne işe yarar |
+| Key | Default | Purpose |
 |---|---|---|
-| `pre_build` | `[]` | Sayfalar derlenmeden önce, yazılış sırasıyla çalışan kancalar |
-| `post_build` | `[]` | Site hatasız derlendikten sonra, dosyalar yazılmadan önce çalışan kancalar. Derlenmiş siteyi `TYPESET_DIST` klasöründe görür |
-| `timeout` | `60` | Bir kancanın en çok kaç saniye çalışabileceği; aşan kanca durdurulur ve derleme hatayla biter |
-| `runtime` | `"auto"` | TypeScript ve JavaScript kancalarını ne çalıştırır: `"auto"` sırayla Node.js, Bun ve Deno'yu arar; `"node"`, `"bun"` ya da `"deno"` birini seçer |
+| `pre_build` | `[]` | Hooks executed in order before pages compile |
+| `post_build` | `[]` | Hooks executed after a clean build, before files are written to output. The built site is available at `TYPESET_DIST` |
+| `timeout` | `60` | Maximum seconds a single hook may run before being killed and failing the build |
+| `runtime` | `"auto"` | Runtime for `.ts`/`.js` hooks: `"auto"` searches Node.js, Bun, then Deno; or pick `"node"`, `"bun"`, or `"deno"` |
 
-Her kanca ya bir program (`"scripts/build.sh"`) ya da program ve argümanlarıdır (`["node", "scripts/stats.mjs"]`). İçinde `/` olan bir yol sitenin klasörüne göredir; olmayan bir ad (`node`) `PATH`'te aranır. Betiğin çalıştırılabilir olması gerekir (`chmod +x`).
+Each hook entry is either a program string (`"scripts/build.sh"`) or a program-and-arguments array (`["node", "scripts/stats.mjs"]`). Paths containing `/` resolve relative to the site root; bare names (`node`) search `PATH`. Direct scripts must be executable (`chmod +x`).
 
-- Kanca `TYPESET_OUT` klasörüne ne yazarsa sitenin çıktısına eklenir: `TYPESET_OUT/stats.json` → `dist/stats.json`. `.html` dosyaları sayfa sayılır: bağlantıları denetlenir (Typeset onları küçültmez). Typeset'in ya da önceki bir kancanın ürettiği bir dosyanın üzerine yazmak, sitede klasör olan bir yere dosya (ya da dosya olan bir yere klasör) yazmak hatadır. Dosyalar her derlemede aynı sırayla (kanca sırası, sonra dosya yolu) eklenir.
-- Bir kanca başarısız olursa (sıfır olmayan çıkış kodu, zaman aşımı) derleme durur ve hiçbir dosya yazılmaz; hata mesajında kancanın stderr'e yazdığı son satırlar görünür. Sonraki kancalar çalışmaz.
-- Kanca bittiğinde başlattığı ve arkada bıraktığı süreçler de durdurulur; kancadan sonra siteye hiçbir şey yazılamaz. Kanca çökerse (örneğin bir sinyalle) bu da derleme hatasıdır; Typeset etkilenmez.
-- `typeset dev`'de kancalar her yeniden derlemede çalışır; `TYPESET_CHANGED` hangi dosyaların değiştiğini söyler. Kanca çalışırken sitenin klasörüne yazdığı dosyalar yeni bir derleme başlatmaz.
-- `--no-hooks` kancaları atlar. Profille de ayarlanabilir: `[env.development.hooks]` ile `typeset dev`'de başka kancalar çalıştırılabilir.
-- `typeset doctor` ve `typeset vendor` kancaları çalıştırmaz.
+- Anything a hook writes to `TYPESET_OUT` is merged into the site output (`TYPESET_OUT/stats.json` → `dist/stats.json`). `.html` files are treated as pages and link-checked (not minified). Overwriting a file produced by Typeset or an earlier hook—or colliding a file with a directory—fails the build. Files are merged deterministically (hook order, then path).
+- A non-zero exit code or timeout aborts the build without writing output, displaying the tail of the hook's `stderr`. Subsequent hooks do not run.
+- Any background child processes spawned by a hook are terminated when the hook exits. A hook crash fails the build cleanly without crashing Typeset.
+- In `typeset dev`, hooks run on each rebuild and receive `TYPESET_CHANGED` listing changed paths. Files written by a hook during execution do not trigger a rebuild loop.
+- `--no-hooks` skips all hooks. Use `[env.development.hooks]` to customize hooks during `typeset dev`.
+- `typeset doctor` and `typeset vendor` never run hooks.
 
-### TypeScript ve JavaScript kancaları
+### TypeScript and JavaScript Hooks
 
-Programı `.ts` (ya da `.mts`) ile biten bir kanca TypeScript'tir: Typeset onu derler, türlerini denetler ve sistemde kurulu Node.js, Bun ya da Deno ile çalıştırır (`runtime`). `.js`, `.mjs` ve `.cjs` kancaları derlenmeden çalıştırılır. Docker imajında (`ghcr.io/hexionis/typeset`) Node.js hazırdır.
+A hook ending in `.ts` or `.mts` is bundled and typechecked by Typeset, then executed with the installed Node.js, Bun, or Deno runtime (`runtime`). `.js`, `.mjs`, and `.cjs` hooks run directly without bundling. The Docker image (`ghcr.io/hexionis/typeset`) ships with Node.js preinstalled.
 
 ```ts
 // hooks/stats.ts
@@ -266,19 +263,19 @@ const pages = distFiles().filter((file) => file.endsWith(".html"));
 write("stats.json", { pages: pages.length });
 ```
 
-`typeset/hooks`, Typeset'in kancalara verdiği küçük modüldür; üç çalıştırıcıda da aynı çalışır:
+`typeset/hooks` is a small built-in helper module that works identically on Node, Bun, and Deno:
 
-| Ad | Ne verir |
+| Export | Behavior |
 |---|---|
-| `write(yol, veri)` | Siteye dosya ekler (`TYPESET_OUT`'a yazar). Metin ve baytlar olduğu gibi, başka değerler JSON olarak yazılır |
-| `distFiles()` | Derlenmiş sitenin bütün dosyaları (`post_build`'de) |
-| `readDist(yol)` | Derlenmiş siteden bir dosya, metin olarak (`post_build`'de) |
-| `changed()` | `typeset dev`'de değişen dosyalar; tam derlemede `null` |
-| `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev` | `TYPESET_*` değişkenlerinin değerleri |
+| `write(path, data)` | Adds a file to the site (writes under `TYPESET_OUT`). Strings and bytes are written verbatim; other values are serialized as JSON |
+| `distFiles()` | All files in the built site (`post_build` only) |
+| `readDist(path)` | Reads a built site file as UTF-8 text (`post_build` only) |
+| `changed()` | Changed file paths in `typeset dev`; `null` on full builds |
+| `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev` | Parsed values of the `TYPESET_*` environment variables |
 
-- Kanca başka `.ts` dosyalarını göreli yolla alabilir (`import { say } from "./lib.ts"`); hepsi tek dosyada birleştirilir. npm paketleri (`typeset add` ile) ve `node:fs` gibi modüller çalıştırıcıdan gelir.
-- Türler `tsc` ile denetlenir. Kancalar tarayıcıda çalışmadığından sitenin `tsconfig.json`'u değil, Typeset'in kendi ayarları kullanılır. `node:fs` gibi modüllerin türleri için `typeset add -D @types/node` (Bun için `@types/bun`). Tür hataları betiklerdeki gibi `[scripts] typecheck`'e uyar: `typeset dev`'de uyarıdır.
-- Düzenleyicinin `typeset/hooks`'u tanıması için kanca klasörüne bir `tsconfig.json`:
+- Hooks can import sibling `.ts` modules via relative paths (`import { count } from "./lib.ts"`), bundled into a single file. npm packages installed with `typeset add` and runtime built-ins like `node:fs` resolve at runtime.
+- Types are checked with `tsc` using Typeset's hook compiler settings (not the browser `tsconfig.json`). Install `typeset add -D @types/node` (or `@types/bun`) for runtime built-in types. Type errors respect `[scripts] typecheck`.
+- For editor support on `typeset/hooks`, place a `tsconfig.json` in `hooks/`:
 
 ```jsonc
 // hooks/tsconfig.json
@@ -299,11 +296,11 @@ write("stats.json", { pages: pages.length });
 
 ## `[extra]`
 
-Şablonlarda kullanmak istediğiniz serbest değerler: `{{ site.extra.github }}`. Typst'ten de okunur: `site.extra.github`.
+Arbitrary key-value settings available in templates (`{{ site.extra.github }}`) and Typst (`site.extra.github`).
 
-## Profiller: `[env.<ad>]`
+## Profiles: `[env.<name>]`
 
-Bir profil, seçildiğinde dosyadaki ayarların üzerine yazar. Yalnızca yazdığı anahtarları değiştirir; `build = { drafts = true }` öteki `[build]` ayarlarını silmez.
+When active, a profile overrides keys from the root config. Overrides merge deeply—`build = { drafts = true }` does not erase other `[build]` keys.
 
 ```toml
 [env.development]
@@ -311,33 +308,33 @@ base_url = "http://localhost:1111"
 build = { drafts = true, future = true }
 
 [env.staging]
-base_url = "https://deneme.ornek.com"
+base_url = "https://staging.example.com"
 ```
 
-- `typeset build` varsayılan olarak `production`, `typeset dev` ise `development` profilini kullanır. Bu ikisinin `site.toml`'da yazılı olması gerekmez.
-- Başka bir profil: `typeset build --env staging` ya da `TYPESET_ENV=staging typeset build`.
-- Var olmayan bir profili seçmek hatadır; seçilmeyen profiller de her derlemede denetlenir.
-- `typeset dev`'de `base_url` her zaman sunucunun kendi adresidir.
+- `typeset build` uses `production` by default; `typeset dev` uses `development`. Neither profile needs to be declared in `site.toml`.
+- Select another profile with `typeset build --env staging` or `TYPESET_ENV=staging typeset build`.
+- Selecting a nonexistent profile is an error, and inactive profiles are still validated on every build.
+- In `typeset dev`, `base_url` always points to the local dev server.
 
-## Ortam değişkenleri
+## Environment Variables
 
-Her ayar `TYPESET_` ile başlayan bir ortam değişkeniyle de verilebilir. Tablo düzeyleri `__` (iki alt çizgi) ile ayrılır:
+Any setting can be overridden via a `TYPESET_`-prefixed environment variable, separating nested tables with `__` (double underscore):
 
 ```sh
-TYPESET_BASE_URL=https://deneme.ornek.com typeset build
+TYPESET_BASE_URL=https://staging.example.com typeset build
 TYPESET_BUILD__MINIFY=false typeset build
 ```
 
-Değer TOML gibi okunur (`true`, `3`, `["a", "b"]`); okunamazsa düz metin sayılır.
+Values are parsed as TOML literals (`true`, `3`, `["a", "b"]`) and fall back to plain strings.
 
-## Hangi ayar kazanır?
+## Precedence
 
-Komut satırı seçeneği (`--base-url`, `--drafts`) > ortam değişkeni > profil > `site.toml` > varsayılan.
+CLI flags (`--base-url`, `--drafts`) > environment variables > active profile > `site.toml` > defaults.
 
-Bir ayar hatalıysa mesaj nereden geldiğini söyler: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TYPESET_BASE_URL` ya da `option --base-url`.
+Configuration errors identify their exact source: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TYPESET_BASE_URL`, or `option --base-url`.
 
-## Koleksiyon ayarları: `_collection.toml`
+## Collection Config: `_collection.toml`
 
-Her koleksiyon klasöründeki `_collection.toml` dosyası [İçerik yazmak](content.md#koleksiyonlar-blog-haberler-notlar)'ta anlatılıyor. Anahtarları: `title`, `sort_by` (`date`, `weight`, `title`), `order` (`asc`, `desc`), `paginate`, `template`, `feed`. `[schema]` bölümü yazıların alanlarını denetler ([şemalar](content.md#şemalar-alanları-denetlemek)).
+`_collection.toml` inside a collection directory is covered in [Writing Content](content.md#collections-blogs-news-notes). Supported keys: `title`, `sort_by` (`date`, `weight`, `title`), `order` (`asc`, `desc`), `paginate`, `template`, `feed`, and `[schema]` ([Schemas](content.md#schemas-validating-fields)).
 
-Aynı klasörde `_from_data.toml` varsa bir veri dosyasındaki her kayıt için sayfa üretilir ([veriden sayfa](content.md#veriden-sayfa-_from_datatoml)).
+Placing `_from_data.toml` in a directory generates one page per record in a data file ([Pages from data](content.md#pages-from-data-_from_datatoml)).

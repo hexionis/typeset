@@ -1,118 +1,116 @@
-[English](en/admin.md) · **Türkçe**
+**English** · [Türkçe](tr/admin.md)
 
-# Yönetim paneli
+# The admin panel
 
-*[English →](en/admin.md)*
+The panel manages your site from the browser: write pages with a live preview, add pictures, change menus and settings, publish. It does what you would do in a terminal: it changes the site's own files (`.typ`, `site.toml`, `data/`) and has no database. You can use the panel today and your own editor tomorrow.
 
-Panel, sitenizi tarayıcıdan yönetmenizi sağlar: yazıları canlı önizlemeyle yazar, görsel ekler, menüleri ve ayarları değiştirir, siteyi yayımlarsınız. Hepsi terminalde yaptığınız işlerin aynısıdır: panel sitenin dosyalarını (`.typ`, `site.toml`, `data/`) değiştirir, kendi veritabanı yoktur. Bir gün panelden, ertesi gün kendi düzenleyicinizden çalışabilirsiniz.
+![The panel's editor: the text on the left, the live preview on the right](images/admin-editor.png)
 
-![Panelin düzenleyicisi: solda yazı, sağda canlı önizleme](images/admin-editor.png)
-
-## Açmak
+## Opening it
 
 ```sh
-cd sitem
+cd mysite
 typeset admin
 ```
 
-Panel tarayıcıda açılır. Açılmazsa terminalde yazan bağlantıya (`http://127.0.0.1:1112/?key=…`) tıklayın. Terminal açık kaldıkça panel çalışır; durdurmak için `Ctrl+C`.
+The panel opens in the browser. If it does not, open the link in the terminal (`http://127.0.0.1:1112/?key=…`). It runs as long as the terminal does; stop it with `Ctrl+C`.
 
-- Bağlantıdaki anahtar panelin kilididir ve her açılışta değişir. "Panel kilitli" yazısını görürseniz terminaldeki yeni bağlantıyı açın.
-- Site aynı anda <http://127.0.0.1:1111> adresinde çalışır; ayrıca `typeset dev` gerekmez.
-- Taslaklar ve ileri tarihli yazılar burada görünür, yayımlanan sitede görünmez.
-- Dil (Türkçe, İngilizce) ve açık/koyu görünüm alttaki şeritten değişir.
+- The key in the link unlocks the panel and is new each time it starts. If the panel says it is locked, open the new link.
+- The site runs at <http://127.0.0.1:1111> at the same time; `typeset dev` is not needed.
+- Drafts and future-dated pages are shown here, not on the published site.
+- The language (Turkish, English) and light or dark are chosen at the foot of the window.
 
-Seçenekler: [Komutlar](commands.md#typeset-admin).
+Flags: [Commands](commands.md#typeset-admin).
 
-## Ekranlar
+## Screens
 
-| Ekran | Ne yapılır |
+| Screen | What it is for |
 |---|---|
-| **Pano** | Sitenin durumu: bekleyen değişiklikler, bütün sayfalar, düzeltilecekler. Çoğu sorun yanındaki düğmeyle düzelir |
-| **İçerik** | Yazıları aramak, süzmek, taşımak, çevirmek, takvimde tarihini değiştirmek; silinenler çöp kutusunda |
-| **Medya** | Görsel yüklemek, alt metin yazmak, nerede kullanıldığını görmek |
-| **Veri** | `data/` dosyaları tabloda; şeması varsa hatalar yazarken görünür |
-| **Etiketler** | Ad değiştirmek, birleştirmek, silmek; yazılar birlikte güncellenir |
-| **Menüler** | Her dilin menüsünü sürükleyerek sıralamak |
-| **Görünüm** | Tema seçmek, renk ve yazı tipini canlı önizlemeyle değiştirmek |
-| **Ayarlar** | `site.toml` form ya da metin olarak; npm paketleri ve kancalar |
-| **Yayımla** | Değişiklikleri seçip siteye göndermek; derleme raporu ve denetim |
+| **Overview** | The state of the site: what waits to be published, every page, what to correct. Most problems have a button that corrects them |
+| **Content** | Find, filter, move, translate and schedule pages; deleted ones are in the trash |
+| **Media** | Upload pictures, describe them, see where they are used |
+| **Data** | The files of `data/` as tables; with a schema, errors show as you type |
+| **Terms** | Rename, merge and delete tags; the pages are updated too |
+| **Menus** | Order the menu of each language by dragging |
+| **Appearance** | Choose a theme; change its colours and fonts with a live preview |
+| **Settings** | `site.toml` as a form or as text; npm packages and hooks |
+| **Publish** | Choose changes and send them; build report and checks |
 
-## Bir yazıyı yazmak
+## Writing a page
 
-1. **Yeni yazı**ya basın (ya da `N`), adını ve yerini seçin. Yazı taslak olarak açılır.
-2. Solda yazın, sağda sayfanın sitedeki hâlini görün. Kaydetmeniz gerekmez, önizleme yazdıkça değişir.
-3. Başlık, tarih, etiket ve kapak **Bilgiler** formundadır; metnin geri kalanına dokunmaz.
-4. Görsel, bağlantı, tablo, formül, kod ve dipnot düğmelerle eklenir. Görseli yazının içine sürükleyebilir ya da yapıştırabilirsiniz.
-5. Hata satırın altında yazar. Çözümü biliniyorsa düzelten bir düğmesi vardır (`Ctrl .`).
+1. Press **New page** (or `N`), name it and choose where it goes. It opens as a draft.
+2. Write on the left; the right shows the page as on the site. Nothing has to be saved for that.
+3. The title, date, tags and cover are in the **Details** form, which leaves the rest of the text alone.
+4. Buttons add pictures, links, tables, formulas, code and footnotes. Pictures can be dropped or pasted into the text.
+5. Errors are written below their line. If the correction is known, there is a button for it (`Ctrl .`).
 
-Yazı otomatik kaydedilir; hata varken bekler. Dosya bu arada başka yerde değiştiyse üstüne yazılmaz, hangisinin kalacağı sorulur.
+Pages are saved automatically, but not while they have errors. If the file was changed elsewhere meanwhile, it is not overwritten: you are asked which version stays.
 
-Hazır olunca **Taslak** işaretini kaldırın ve yayımlayın.
+When it is ready, clear **Draft** and publish.
 
-## Yayımlamak
+## Publishing
 
-Panel siteyi `git` ile yayımlar: değişiklikleri sitenin deposuna gönderir, sunucunuz (Coolify, Netlify, GitHub Pages…) oradan alır. Sunucuyu kurmak: [Yayına almak](deploy.md).
+The panel publishes with `git`: it sends the changes to the site's repository, and your server (Coolify, Netlify, GitHub Pages…) takes them from there. Setting up a server: [Deployment](deploy.md).
 
-**Yayımla** ekranında gidecekleri seçin ve düğmeye basın. Dört adım sırayla çalışır:
+On the **Publish** screen, choose what goes and press the button. Four steps follow:
 
-1. **Denetim:** site yalnızca seçtiklerinizle derlenir. Hata varsa burada durur ve hiçbir şey değişmez.
-2. **Not:** seçilenler bir commit olur; geçmişte bu not görünür. Panel bir not önerir.
-3. **Gönderme:** commit depoya gönderilir.
-4. **Sunucu** (isteğe bağlı): sunucuya yeni sürümü alması söylenir.
+1. **Check:** the site is built with only what you chose. An error stops it here, and nothing has changed.
+2. **Note:** what you chose becomes a commit; the history shows this note. The panel suggests one.
+3. **Sending:** the commit is pushed.
+4. **Server** (optional): the server is told to take the new version.
 
-Bilmeniz gerekenler:
+Good to know:
 
-- Taslaklar, hatalı yazılar ve adı gizli bilgi taşıdığını gösteren dosyalar (`.env`, `*.key`, `*.pem`) kendiliğinden seçilmez.
-- Depoda bu bilgisayarda olmayan değişiklik varsa üstüne yazılmaz; önce **Oradakileri al**. Zorla gönderme hiç yapılmaz.
-- **Önceki yayımlar**dan birine dönülebilir. Dönüş de yeni bir yayımdır, bilgisayardaki yazılara dokunmaz. Sonraki değişiklikler yeniden "bekleyen" olur.
-- Tek bir yazının eski hâli için düzenleyicinin altındaki **geçmişi** bağlantısını açın.
-- Git parola soramaz. Bir kez terminalden `git push` yapabiliyorsanız panel de yapabilir.
+- Drafts, pages with errors and files whose names say they hold secrets (`.env`, `*.key`, `*.pem`) are not chosen by themselves.
+- If the repository has changes that are not on this computer, they are not overwritten: press **Take what is there** first. Nothing is ever force-pushed.
+- You can go back to an **earlier release**. That is a new release too, and your files on this computer stay as they are. Later changes wait to be published again.
+- For an earlier version of one page, open **its history** at the foot of the editor.
+- Git cannot ask for a password. If `git push` works in a terminal, it works in the panel.
 
-### Sunucuya haber vermek
+### Telling a server
 
-Sunucunuz depoyu kendisi izlemiyorsa **Sunucuya haber ver**e basıp dağıtım adresini (*deploy webhook*) yapıştırın. Coolify'da: uygulama → *Webhooks* → *Deploy Webhook*; anahtar olarak bir API anahtarı. Adrese her yayımdan sonra bir `POST` isteği gider.
+If your server does not follow the repository by itself, press **Tell a server** and paste its deploy webhook. In Coolify: the application → *Webhooks* → *Deploy Webhook*, with an API token. A `POST` request goes there after each release.
 
-Adres gizlidir: `.typeset/admin/secrets.toml` dosyasında (yalnızca siz okuyabilirsiniz) durur, git'e girmez ve panelde bir daha gösterilmez. Dosya yerine `TYPESET_DEPLOY_HOOK` ortam değişkeni de kullanılabilir.
+The address is a secret: it is kept in `.typeset/admin/secrets.toml` (readable only by you), never goes to git, and is not shown again. The environment variable `TYPESET_DEPLOY_HOOK` can be used instead.
 
-## Geri almak
+## Undoing
 
-Kaydedilen her değişiklik (silme, taşıma, toplu etiketleme, ayar) alttaki bildirimden ya da `Ctrl Z` ile geri alınır. Panel kapanınca bu liste silinir. Silinen yazı ve görseller çöp kutusunda (`.typeset/admin/trash/`) siz boşaltana kadar durur; `typeset clean` ona dokunmaz.
+Every saved change (deleting, moving, tagging, settings) can be undone from the notice at the foot or with `Ctrl Z`, until the panel is closed. Deleted pages and pictures stay in the trash (`.typeset/admin/trash/`) until you empty it; `typeset clean` leaves it alone.
 
-Geri alınamayanlar önceden sorulur: çöp kutusunu boşaltmak ve tema silmek.
+What cannot be undone is asked first: emptying the trash and removing a theme.
 
-## Kısayollar
+## Shortcuts
 
-| Tuş | Ne yapar |
+| Key | What it does |
 |---|---|
-| `Ctrl K` | Bul ya da yap: yazılar, yazıların içi, ekranlar, ayarlar, işlemler |
-| `N` | Yeni yazı |
-| `G` ve bir harf | Ekrana gider: `P` Pano, `I` İçerik, `M` Medya, `V` Veri, `E` Etiketler, `N` Menüler, `G` Görünüm, `A` Ayarlar, `Y` Yayımla |
-| `Ctrl Z` | Son işlemi geri alır (yazarken metni) |
-| `Ctrl S`, `Ctrl .`, `F8` | Kaydet, satırdaki hatayı düzelt, sonraki hata |
-| `?` | Bütün kısayollar |
+| `Ctrl K` | Find or do: pages, their texts, screens, settings, actions |
+| `N` | New page |
+| `G` and a letter | Goes to a screen: `O` Overview, `C` Content, `M` Media, `D` Data, `T` Terms, `N` Menus, `A` Appearance, `S` Settings, `P` Publish |
+| `Ctrl Z` | Undo the last action (the text, while writing) |
+| `Ctrl S`, `Ctrl .`, `F8` | Save, correct the error on the line, next error |
+| `?` | All shortcuts |
 
-Harfler panelin diline göre değişir ve yazı alanında çalışmaz; `?` listesinden kapatılabilir.
+The letters depend on the panel's language and do nothing while you type; the `?` list can turn them off.
 
-## Güvenlik
+## Security
 
-Paneli kullanabilen kişi sitenin dosyalarını değiştirebilir; kancalar yoluyla bilgisayarınızda program da çalıştırabilir. Bu yüzden:
+Whoever can use the panel can change the site's files and, through hooks, run programs on your computer. So:
 
-- **Yalnızca bu bilgisayardan açılır** (`127.0.0.1`). Aynı ağdaki başka bir cihaz ulaşamaz. Bu hâliyle bir tünel ya da vekil sunucuyla dışarı açmayın: başka bir adla gelen istekleri reddeder. Telefondan ya da başka yerden kullanmak için paneli parolayla açılan [sunucu kipinde](admin-server.md) çalıştırın.
-- **Anahtar ister.** Her açılışta rastgele üretilir, yalnızca terminalde yazar; tarayıcıyı açarken bir kez geçerli ayrı bir anahtar kullanılır. Bağlantıyı kimseyle paylaşmayın.
-- **Başka siteler paneli kullanamaz.** Değişiklik yapan her istek panelin kendi sayfasından gelmeli ve oturumun ayrı bir anahtarını taşımalıdır. Panel başka bir sitenin içinde gösterilemez.
-- **Sitenizin betikleri paneli göremez.** Önizleme başka bir adreste çalışır ve panelin sayfasına erişemez.
-- **Yalnızca sitenin dosyaları açılır.** `.git/`, `.typeset/`, `node_modules/`, gizli dosyalar, klasörün dışı ve dışarı çıkan bağlantılar kapalıdır.
-- Temalar ve npm paketleri başkasının kodudur; yalnızca güvendiklerinizi kurun ([Güvenlik politikası](../SECURITY.md)).
+- **It opens only on this computer** (`127.0.0.1`). Other devices on the network cannot reach it, so do not expose it with a tunnel or a reverse proxy as it is: it refuses requests under another name. To use it from a phone or elsewhere, run it [on a server](admin-server.md), where it asks for a password.
+- **It needs a key**, random at each start and shown only in the terminal; the browser is started with a separate key that works once. Do not share the link.
+- **Other websites cannot use it.** Every request that changes something must come from the panel's own page and carry a second key of the session. The panel cannot be shown inside another site.
+- **Your site's scripts cannot see it.** The preview runs at another address and cannot reach the panel's page.
+- **Only the site's files open.** `.git/`, `.typeset/`, `node_modules/`, hidden files, anything outside the folder and links that lead out are closed.
+- Themes and npm packages are other people's code; install only those you trust ([Security policy](../SECURITY.md)).
 
-Panelin açtığı bağlantılar (API) iç yapıdır, haber verilmeden değişir; başka programlardan kullanmayın.
+The requests the panel makes (its API) are internal and change without notice; do not use them from other programs.
 
-## Sorun giderme
+## Troubleshooting
 
-| Belirti | Çözüm |
+| What you see | What to do |
 |---|---|
-| "Panel kilitli" | Terminaldeki bağlantıyı açın; panel yeniden başlatıldıysa eskisi geçmez |
-| "Program yanıt vermiyor" | Terminal kapanmış; `typeset admin`'i yeniden çalıştırın |
-| "Bu site bir git deposunda değil" | Yayımlamak için bir depo gerekir: sitenin klasöründe `git init`, sonra bir uzak depo |
-| "Git adınızı bilmiyor" | Ekrandaki iki komutu bir kez çalıştırın |
-| "Depoya ulaşılamadı" | Terminalde `git push` deneyin; parola istiyorsa SSH anahtarı ya da git'in parola yöneticisi kurun |
+| "The panel is locked" | Open the link in the terminal; an earlier one stops working when the panel restarts |
+| "The program does not answer" | The terminal was closed; run `typeset admin` again |
+| "This site is in no git repository" | Publishing needs one: `git init` in the site's folder, then a remote |
+| "Git does not know your name" | Run the two commands on the screen once |
+| "The repository was not reached" | Try `git push` in a terminal; if it asks for a password, set up an SSH key or git's credential helper |

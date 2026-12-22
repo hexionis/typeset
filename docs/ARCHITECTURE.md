@@ -498,7 +498,7 @@ sequenceDiagram
   - `typeset new page yol` sayfanın koleksiyonunun şeması varsa zorunlu alanları da yazar (16.2).
   - `typeset new collection yol` `_collection.toml` ve listeleyen bir `index.typ` oluşturur.
   - Var olan dosyanın üzerine yazmaz; `content/` dışına çıkan yolu reddeder.
-- Tema kurulumu: `typeset create --theme` ve `typeset theme add` ([docs/themes.md](themes.md)).
+- Tema kurulumu: `typeset create --theme` ve `typeset theme add` ([docs/themes.md](tr/themes.md)).
 
 **Çıktı** (3.10, `output.rs`):
 

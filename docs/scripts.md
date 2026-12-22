@@ -1,127 +1,128 @@
-[English](en/scripts.md) · **Türkçe**
+**English** · [Türkçe](tr/scripts.md)
 
-# TypeScript betikleri
+# TypeScript Scripts
 
-Sitenin tarayıcıda çalışan kodu (bir düğme, bir grafik, bir harita) TypeScript ile yazılır. Typeset betikleri TypeScript'in kendi derleyicisiyle (`tsc` 7) denetler, JavaScript'e çevirir, içe aktardıklarını (`import`) birleştirir, kullanılmayan kodu atar ve `minify` açıksa küçültür. Node.js gerekmez.
+Client-side browser code (copy buttons, charts, maps) is written in TypeScript. Typeset typechecks scripts with the official TypeScript compiler (`tsc` 7), compiles and bundles imports, tree-shakes unused code, and minifies when enabled—without requiring Node.js.
 
-Örnek: [`examples/showcase/`](../examples/showcase/) sitesinin teması her kod bloğuna "Kopyala" düğmesi ekler (`themes/default/assets/js/main.ts`), "TypeScript betikleri" bölümü de Typst'ten aldığı veriden bir grafik çizer (`content/rehber/betikler.typ`, `assets/js/grafik.ts`).
+Example: [`examples/showcase/`](../examples/showcase/) adds a copy button to every code block (`themes/default/assets/js/main.ts`) and renders a chart from Typst data (`content/rehber/betikler.typ`, `assets/js/grafik.ts`).
 
-## İlk betik
+## First Script
 
-1. Betiği `assets/` altına yazın, örneğin `assets/js/main.ts`:
+1. Create `assets/js/main.ts`:
 
    ```ts
-   const yil = new Date().getFullYear();
-   document.querySelector("footer")?.append(` · ${yil}`);
+   const year = new Date().getFullYear();
+   document.querySelector("footer")?.append(` · ${year}`);
    ```
 
-2. Şablonda bağlayın (`templates/base.html` ya da temanın şablonu, `<head>` içinde):
+2. Include it in your template (`templates/base.html`, inside `<head>`):
 
    ```jinja
    {{ script('js/main.ts') }}
    ```
 
-3. `typeset dev` sayfayı yeniler; betik çalışır.
+3. `typeset dev` reloads the page and runs the script.
 
-`typeset create` ile kurulan sitelerde kökte bir `tsconfig.json` hazırdır; düzenleyiciler (VS Code gibi) betikleri Typeset gibi görür, hataları yazarken gösterir. Eski bir sitede yoksa aşağıdaki [`tsconfig.json`](#tsconfigjson) örneğini kopyalayın.
+Sites created with `typeset create` include a root `tsconfig.json` so editors (like VS Code) see the exact same types as Typeset. If your site predates this, copy the [`tsconfig.json`](#tsconfigjson) below.
 
-## Şablonda: `script()`
+## In Templates: `script()`
 
 ```jinja
 {{ script('js/main.ts') }}
 ```
 
-şunu yazar:
+emits:
 
 ```html
-<link rel="modulepreload" href="/assets/chunks/_ortak.8e21c0f4a1.js">
+<link rel="modulepreload" href="/assets/chunks/_shared.8e21c0f4a1.js">
 <script type="module" src="/assets/js/main.4f1c2a9b7d.js"></script>
 ```
 
-- Şablonda `.ts` adıyla bağlanır, adres `.js` olur ve içerik özetini taşır: `js/main.ts` → `/assets/js/main.4f1c2a9b7d.js`. Dosya değişince adı da değişir; tarayıcılar dosyayı gönül rahatlığıyla uzun süre saklayabilir. Yalnızca adresi gerekirse `{{ asset('js/main.ts') }}`.
-- Sitenin `assets/` klasörü ile temanın `themes/<ad>/assets/` klasörü birlikte okunur; sitenin dosyası temanın aynı yoldaki dosyasının yerine geçer.
-- Bir sayfa aynı betiği ya da parçayı iki kez isterse (şablon ve sayfa) bir kez yüklenir.
+- Reference scripts by their `.ts` path; Typeset emits content-hashed `.js` URLs (`js/main.ts` → `/assets/js/main.4f1c2a9b7d.js`) safe for immutable caching. Use `{{ asset('js/main.ts') }}` if you only need the URL.
+- Site `assets/` and theme `themes/<name>/assets/` are merged, with site files winning on conflict.
+- Requesting the same script multiple times (from both template and page) loads it only once.
 
-## Sayfada: `script` ve `data`
+## In Pages: `script` and `data`
 
-Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablona değil sayfaya eklenir. Typst'teki veri de betiğe böyle verilir:
+If a script belongs on specific pages only (a chart or map), attach it from the page and pass structured Typst data straight to it:
 
 ```typst
 #import "@typeset/web:0.1.0": script, data
 
-#data("grafik", (baslik: "Satışlar", degerler: (3, 1, 4)))
-#script("js/grafik.ts")
+#data("chart", (title: "Sales", values: (3, 1, 4)))
+#script("js/chart.ts")
 ```
 
-- `script("js/grafik.ts")`: `assets/js/grafik.ts`'i bu sayfaya ekler, çağrıldığı yere; şablondaki `script()` gibi yazılır. Aynı betik sayfaya bir kez eklenir. Frontmatter'daki `scripts: "js/grafik.ts"` (ya da bir liste) de aynısını yapar, sayfanın sonuna.
-- `data("grafik", değer)`: değeri sayfaya JSON olarak yazar (`<script type="application/json" id="typeset-data-grafik">`). Değer metin, sayı, `true`/`false`, `none`, dizi ve sözlük olabilir; içerik düz metne, `datetime` `2026-12-01` gibi metne dönüşür (frontmatter'daki gibi). Ad harf, rakam, `-` ve `_`'dir; bir sayfada her ad bir kez kullanılır.
-- Betik veriyi Typeset'in verdiği `typeset` modülüyle, türüyle okur:
+- `script("js/chart.ts")`: attaches `assets/js/chart.ts` to this page at the call site (deduplicated per page). Frontmatter `scripts: "js/chart.ts"` (or a list) attaches scripts at the end of the page.
+- `data("chart", value)`: embeds JSON in the page (`<script type="application/json" id="typeset-data-chart">`). Accepts strings, numbers, booleans, `none`, arrays, and dicts; content becomes plain text and `datetime` becomes ISO text (`"2026-12-01"`). Names allow letters, digits, `-`, and `_`, unique per page.
+- Read typed data in TypeScript via the `"typeset"` module:
 
   ```ts
   import { data } from "typeset";
 
-  const grafik = data<{ baslik: string; degerler: number[] }>("grafik");
+  const chart = data<{ title: string; values: number[] }>("chart");
   ```
 
-  Sayfada o adla veri yoksa `data()` hata fırlatır. Worker'larda sayfa olmadığı için kullanılamaz.
-- Sayfaya koleksiyondan veri verirseniz türü hazırdır: `#data("yazilar", collection("yazilar"))` için
+  `data()` throws if the named payload is missing. Not available inside Web Workers.
+- Passing collection pages gets full schema-backed types automatically (`#data("posts", collection("posts"))`):
 
   ```ts
   import { data, type CollectionPage } from "typeset";
 
-  const yazilar = data<CollectionPage<"yazilar">[]>("yazilar");
-  console.log(yazilar[0]?.title, yazilar[0]?.frontmatter.seviye);
+  const posts = data<CollectionPage<"posts">[]>("posts");
+  console.log(posts[0]?.title, posts[0]?.frontmatter.level);
   ```
 
-  `frontmatter`'ın alanları koleksiyonun [şemasından](content.md#şemalar-alanları-denetlemek) gelir; şeması yoksa türleri `unknown`'dır. Koleksiyonda olmayan sayfalar (`page()`, `pages()`) için `PageData`.
-- Aynı modül temanın ayarlarını da verir, temanın şemasından gelen türleriyle: `import { theme } from "typeset"`; `theme.options.sidebar`. Site tema kullanmıyorsa `theme` `null`'dır ([Temalar](themes.md#ayarları-kullanmak)).
-- Betik sayfanın bir öğesini doldurabilir; Typst'in `html` modülüyle ona bir `id` verin. Betik çalışmazsa içindeki kalır:
+  `frontmatter` fields come from the collection's [schema](content.md#schemas-validating-fields) (falling back to `unknown` without a schema). Use `PageData` for pages outside a collection (`page()`, `pages()`).
+- Theme options are also exposed with full types from `theme.toml`: `import { theme } from "typeset"`; `theme.options.sidebar` (`theme` is `null` if no theme is active; see [Themes](themes.md#using-options)).
+- Mount into a specific element by giving it an `id` with Typst's `html` module; fallback content remains visible if JavaScript is disabled:
 
   ```typst
-  #html.elem("div", attrs: (id: "grafik"))[#table(...)]
+  #html.elem("div", attrs: (id: "chart"))[#table(...)]
   ```
-- Beslemelerde (RSS, Atom, JSON Feed) betikler yer almaz; PDF'te `script` ve `data`'nın etkisi yoktur.
-- Olmayan bir betik dosyası ya da bir sayfada aynı adla iki `data` derlemeyi durdurur.
 
-## Veri dosyaları: `typeset/data/…`
+- Scripts are omitted from feeds (RSS, Atom, JSON Feed), and `script`/`data` are no-ops in PDF output.
+- A missing script path or duplicate `data` name on a page fails the build.
 
-`data/` klasöründeki [veri dosyaları](content.md#veri-dosyaları-data-file) betiklere adlarıyla içe aktarılır:
+## Data Files: `typeset/data/…`
+
+Import [data files](content.md#data-files-data-file) from `data/` directly by name:
 
 ```ts
-import ekip from "typeset/data/ekip"; // data/ekip.toml
+import team from "typeset/data/team"; // data/team.toml
 
-const adlar = ekip.uyeler.map((uye) => uye.ad);
+const names = team.members.map((member) => member.name);
 ```
 
-- Veri derlemede betiğin içine yazılır; tarayıcı ayrıca bir dosya indirmez. Büyük bir dosyanın tamamı sayfaya iner: yalnızca birkaç değer gerekiyorsa onları sayfadan [`data()`](#sayfada-script-ve-data) ile verin. İçe aktarılan her şey ziyaretçilere açıktır.
-- Türü dosyanın [şemasından](content.md#veri-dosyası-şeması), şeması yoksa verinin kendisinden çıkarılır: `uye.adi` gibi yanlış bir alan, satırıyla tür hatasıdır. Bazı öğelerde olmayan bir alan isteğe bağlıdır (`gorev?: string`).
-- Alt klasör adın parçasıdır: `typeset/data/kurum/birimler`. Tarihler `2024-03-01` gibi metindir; CSV'de şemasız her değer metindir.
-- Olmayan bir dosya hatadır ve var olan adları listeler.
+- Data is bundled at build time—no extra HTTP fetch at runtime. Remember that anything imported is shipped to the browser; for large files where a page only needs a slice, pass just that slice via [`data()`](#in-pages-script-and-data).
+- Types are derived from the file's [schema](content.md#data-file-schemas) or inferred from the data itself, catching typos like `member.nmae` at build time.
+- Subdirectories are part of the specifier: `typeset/data/org/units`. Dates are ISO strings (`"2024-03-01"`).
+- Importing a nonexistent data file fails the build and lists available names.
 
-## Dosyalar ve içe aktarma
+## Files and Imports
 
-- **Yalnızca içe aktarılan dosyalar:** adı `_` ile başlayan (`_yardimci.ts`) ve `.d.ts` dosyaları ayrıca yayınlanmaz, onları içe aktaran betiklere girer.
-- **Ortak parçalar:** birden çok betiğin kullandığı kod bir kez, ayrı bir parça olarak yayınlanır (`/assets/chunks/`); `script()` bu parçaları `modulepreload` ile önceden yükletir, tarayıcı hepsini aynı anda indirir.
-- **Sonradan yüklenen kod:** `await import("./_agir.ts")` ile yazılan kod ayrı bir parçadır ve yalnızca o satır çalışınca indirilir.
-- **Worker'lar:** `new Worker(new URL("./_is.ts", import.meta.url), { type: "module" })`. `_is.ts` kendi başına bir betik olarak derlenir, adres yayınlanan adı olur.
-- **JSON:** `import ayarlar from "./_ayarlar.json"` veriyi betiğin içine koyar (türleriyle).
-- **WebAssembly:** `new URL("../wasm/_topla.wasm", import.meta.url)` dosyayı yayınlar ve adresini verir: `WebAssembly.instantiateStreaming(fetch(url))`. Adı `_` ile başlamazsa dosya bir de olduğu gibi yayınlanır.
-- İçe aktarmada uzantı yazılabilir de yazılmayabilir de: `import { x } from "./_y"` ya da `"./_y.ts"`.
-- **TSX:** `.tsx` dosyaları da derlenir (`{{ script('js/uygulama.tsx') }}`). JSX'in hangi kütüphaneyle çalışacağını `tsconfig.json`'daki `jsx` ve `jsxImportSource` söyler; `"jsx": "react-jsx"` kullanılır (`"preserve"` olmaz, çünkü JSX'i Typeset'in kendisi derler). Örneğin Preact için `typeset add preact` ve `"jsxImportSource": "preact"`; React ve Solid de böyle. Bileşeni sayfaya yerleştirmenin hazır yolu, Vue ve Svelte dahil: [Etkileşimli parçalar](islands.md). Kütüphane olmadan `paths` ile sitedeki bir dosya da gösterilebilir.
-- **Bilinçli olarak yalnızca TypeScript:** `.js` dosyaları derlenmez, diğer dosyalar gibi olduğu gibi yayınlanır.
+- **Private modules:** files starting with `_` (`_helper.ts`) and `.d.ts` files are bundled into importers and never emitted standalone.
+- **Shared chunks:** code shared by multiple entry scripts is split into `/assets/chunks/` and preloaded via `<link rel="modulepreload">`.
+- **Dynamic imports:** `await import("./_heavy.ts")` splits into an on-demand chunk fetched only when executed.
+- **Web Workers:** `new Worker(new URL("./_worker.ts", import.meta.url), { type: "module" })` bundles `_worker.ts` as its own entry and rewrites the URL.
+- **JSON:** `import settings from "./_settings.json"` inlines typed JSON.
+- **WebAssembly:** `new URL("../wasm/_add.wasm", import.meta.url)` emits the file and returns its hashed URL for `WebAssembly.instantiateStreaming(fetch(url))`.
+- Import extensions are optional (`import { x } from "./_y"` or `"./_y.ts"`).
+- **TSX:** `.tsx` files compile automatically (`{{ script('js/app.tsx') }}`). Configure JSX via `jsx` (`"react-jsx"`) and `jsxImportSource` in `tsconfig.json` (`"preserve"` is not supported since Typeset compiles JSX directly). For interactive components—including Preact, React, Solid, Vue, and Svelte—see [Interactive islands](islands.md).
+- **TypeScript only by design:** plain `.js` files are copied as regular assets without bundling.
 
-## Tür hataları
+## Type Errors
 
-- **Tür hataları `typeset check` ve `typeset build`'i durdurur**, dosya ve satırla: `assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)`.
-- `typeset dev`'de aynı hata uyarı olarak görünür, betik yine çalışır; yazarken sayfa bozulmaz.
-- Bu, `site.toml`'daki [`[scripts] typecheck`](configuration.md#scripts) ile değişir: `"always"` `typeset dev`'de de durdurur, `"off"` türleri hiç denetlemez.
-- Sözdizimi hatası ya da bulunamayan bir dosya her zaman durdurur.
+- **Type errors fail `typeset check` and `typeset build`** with exact file, line, and column: `assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)`.
+- In `typeset dev`, type errors appear as warnings so the script keeps running while you edit.
+- Configure this behavior via [`[scripts] typecheck`](configuration.md#scripts) (`"auto"`, `"always"`, `"off"`).
+- Syntax errors and missing imports always fail the build.
 
 ## `tsconfig.json`
 
-Sitenin kökünde bir `tsconfig.json` varsa Typeset onu TypeScript'in okuduğu gibi okur (yorumlar, `extends`, sondaki virgüller dahil). Yazılmayan ayarlarda Typeset'in varsayılanları geçerlidir: `"strict": true`, `"target": "es2022"`, `"lib": ["es2023", "dom", "dom.iterable"]`. Ayarlardaki bir yanlış dosya ve satırla derlemeyi durdurur.
+Typeset reads a root `tsconfig.json` using standard TypeScript rules (comments, `extends`, trailing commas). Unspecified options default to `"strict": true`, `"target": "es2022"`, and `"lib": ["es2023", "dom", "dom.iterable"]`. Invalid settings fail the build with line numbers.
 
-`typeset create`'in yazdığı başlangıç dosyası: Typeset'in ayarları ve düzenleyicinin betikleri Typeset gibi görmesi için gerekenler.
+Starter file generated by `typeset create`:
 
 ```jsonc
 {
@@ -142,24 +143,24 @@ Sitenin kökünde bir `tsconfig.json` varsa Typeset onu TypeScript'in okuduğu g
 }
 ```
 
-- **`paths` kısayolları** çalışır: `"paths": { "@/*": ["./assets/js/*"] }` ile `import { x } from "@/_yardimci"`. Yollar `assets/`'e ya da temanın `assets/`'ine gösterebilir; sitenin dosyası temanınkinin yerine geçtiği için ikisi de aynı yerdir.
-- Dosyaların nerede bulunduğunu ve nereye yazıldığını Typeset belirler; şu ayarlar yok sayılır: `module`, `moduleResolution`, `rootDir`, `outDir`, `outFile`, `noEmit`, `baseUrl`, `rootDirs`, `declaration…`, `sourceMap…`, `composite`, `incremental`, `allowImportingTsExtensions`. Bu sayede editör için yazılan `"noEmit": true` gibi ayarlar sorun çıkarmaz.
-- `include`'daki `.typeset/scripts/env.d.ts`: Typeset her derlemede `import.meta.env`'in ve `typeset` modülünün türlerini bu dosyaya yazar; düzenleyici de onları böylece tanır.
+- **`paths` aliases** work (`"@/*": ["./assets/js/*"]`), resolving across both site and theme `assets/`.
+- Output-layout options (`module`, `moduleResolution`, `rootDir`, `outDir`, `outFile`, `noEmit`, `baseUrl`, `rootDirs`, `declaration…`, `sourceMap…`, `composite`, `incremental`, `allowImportingTsExtensions`) are ignored so editor-friendly settings like `"noEmit": true` never conflict with Typeset.
+- `.typeset/scripts/env.d.ts` is generated on every build with types for `import.meta.env`, `typeset`, `typeset/data/*`, and `theme.options`, giving editors full autocompletion.
 
 ## `import.meta.env`
 
-`site.toml`'daki `[scripts] env` değerleri ve Typeset'in verdikleri (`TYPESET_ENV`, `DEV`, `BASE_URL`), türleriyle:
+Exposes `[scripts] env` values from `site.toml` plus built-ins (`TYPESET_ENV`, `DEV`, `BASE_URL`) with generated types:
 
 ```ts
 if (import.meta.env.DEV) {
-  console.log("typeset dev'de çalışıyor");
+  console.log("Running in typeset dev");
 }
-const adres = import.meta.env.API_URL;
+const apiUrl = import.meta.env.API_URL;
 ```
 
-Değerler derlemede betiğe yazılır; yayında kullanılmayan dallar hiç yer almaz. Ayrıntılar ve profil başına değerler: [yapılandırma](configuration.md#scripts).
+Values are inlined at compile time so unreachable production branches are eliminated. See [Configuration](configuration.md#scripts).
 
-## npm paketleri
+## npm Packages
 
 ```sh
 typeset add canvas-confetti
@@ -170,32 +171,31 @@ typeset add -D @types/canvas-confetti
 import confetti from "canvas-confetti";
 ```
 
-- Node.js gerekmez: `typeset add`, `typeset remove` ve `typeset install` ([komutlar](commands.md#typeset-install)) paketleri npm deposundan indirir, `package.json`'a ve npm'in kilit dosyasına (`package-lock.json`) yazar.
-- Paketin tarayıcı için olan sürümü seçilir (`package.json`'daki `exports` ve `browser` alanları), CommonJS paketler de çalışır, kullanılmayan kodu atılır. Paketlerin geliştirme kodu (`process.env.NODE_ENV`) yayında yer almaz.
-- Türler paketin kendisinden ya da `@types/…`'tan gelir.
-- npm, pnpm, yarn ya da bun ile kurulmuş bir `node_modules/` da olduğu gibi kullanılır.
-- **Lisanslar:** betiklere giren paketlerin adı, sürümü, lisansı ve lisans metni `/assets/scripts-licenses.txt`'de toplanır; sitenin altbilgisinden bağlantı verilebilir.
+- **No Node.js required:** `typeset add`, `typeset remove`, and `typeset install` ([Commands](commands.md#package-commands)) install packages directly from the npm registry and maintain `package.json` and `package-lock.json`.
+- Browser entry points (`exports`, `browser`) and CommonJS modules work with tree-shaking; `process.env.NODE_ENV` dev branches are stripped in production.
+- Existing `node_modules/` directories installed by npm, pnpm, yarn, or bun work as-is.
+- **Licenses:** names, versions, and license texts of all bundled packages are written to `/assets/scripts-licenses.txt`.
 
-## `typeset dev`'de
+## In `typeset dev`
 
-- Betikler yalnızca kendileri, ayarları ya da paketleri değişince yeniden derlenir; yalnızca bir sayfa değiştiyse TypeScript hiç çalışmaz.
-- Betik değişince sayfa kendiliğinden yenilenir ([etkileşimli parçalarda](islands.md#typeset-devde) yalnızca parça); derleme hatası tarayıcıdaki hata ekranında dosya ve satırıyla görünür.
-- **Kaynak haritası (source map):** tarayıcının geliştirici araçları hatayı ve adım adım çalıştırmayı `.js`'te değil `.ts` dosyasında, kendi satırında gösterir (`/assets/js/main.ts` gibi). `typeset build`'de kaynak haritası yazılmaz.
+- Scripts only recompile when scripts, `[scripts]` config, or dependencies change—editing a `.typ` page skips TypeScript completely.
+- Editing a script reloads the browser automatically (or hot-replaces only the component for [islands](islands.md#in-typeset-dev)), showing compile errors in the browser overlay.
+- **Source maps** are served in dev mode so browser DevTools debug `.ts` source lines directly; no source maps are emitted in `typeset build`.
 
-## Güvenlik
+## Security
 
-- Betikler hazır yayın ayarlarındaki `Content-Security-Policy` ile çalışır ([yayına almak](deploy.md)): hepsi sitenin kendi dosyasıdır, sayfada çalıştırılan satır içi betik yoktur, `data()` yalnızca okunan JSON'dur.
-- **`integrity`:** `[scripts] integrity = true` ile her betik ve önceden yüklenen parçası `integrity="sha384-…"` taşır; tarayıcı yolda değiştirilmiş bir dosyayı çalıştırmaz ([yapılandırma](configuration.md#scripts)).
-- Sayfaya `raw-html` ya da `html.elem` ile yazılan `<script>` bu ayarlarla çalışmaz; betiği `assets/`'e koyup `script()` ile ekleyin.
+- Scripts work out of the box with strict `Content-Security-Policy` headers ([Deployment](deploy.md)): no inline executable `<script>` tags are emitted, and `data()` uses inert `application/json` blocks.
+- **`integrity`:** `[scripts] integrity = true` adds `integrity="sha384-…"` (Subresource Integrity) to script and modulepreload tags ([Configuration](configuration.md#scripts)).
+- Inline `<script>` elements inserted via `raw-html` or `html.elem` are blocked by the default CSP; place scripts in `assets/` and use `script()`.
 
-## Hız ve tekrarlanabilirlik
+## Speed and Reproducibility
 
-- Aynı kaynaklar, nerede ve kaç kez derlenirse derlensin bayt bayt aynı dosyaları verir (aynı adlar, aynı içerik).
-- Derlenen betikler `.typeset/cache/scripts/`'te saklanır; kaynaklar, ayarlar ve paketler değişmedikçe bir sonraki `typeset build` TypeScript'i hiç çalıştırmaz. `--no-cache` bunu kapatır, `typeset clean` siler.
+- Identical inputs always produce byte-for-byte identical output across machines and runs.
+- Compiled scripts are cached in `.typeset/cache/scripts/` so clean rebuilds skip TypeScript when nothing changed. Disable with `--no-cache` or clear with `typeset clean`.
 
-## TypeScript'in kendisi
+## The TypeScript Compiler
 
-- TypeScript ilk gerektiğinde Microsoft'un npm'deki resmi paketinden bir kez indirilir (yaklaşık 28 MB, özeti denetlenir) ve `~/.cache/typeset/typescript/`'e konur.
-- `--offline` derlemede indirilmez; önceden bir kez ağla derleyin.
-- `.ts` dosyası olmayan sitede hiçbir şey indirilmez.
-- Typeset'in Docker imajında TypeScript hazırdır, hiç indirilmez ([yayına almak](deploy.md)).
+- On first use, Typeset downloads Microsoft's official `tsc` package once (~28 MB, checksum-verified) into `~/.cache/typeset/typescript/`.
+- `--offline` never downloads; run one online build first.
+- Sites with no `.ts`/`.tsx` files download nothing.
+- The Typeset Docker image ships with TypeScript preinstalled ([Deployment](deploy.md)).

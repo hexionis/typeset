@@ -1,25 +1,25 @@
-[English](en/islands.md) · **Türkçe**
+**English** · [Türkçe](tr/islands.md)
 
-# Etkileşimli parçalar
+# Interactive Islands
 
-Bir Typeset sayfası düz HTML'dir: hızlı açılır, betik olmadan da okunur. Bazı yerler ise bir şey yapmalıdır: bir sayaç, bir sınav, bir hesap makinesi, bir sepet. `island()` bir TypeScript betiğini ya da bir Preact, React, Solid, Vue, Svelte bileşenini sayfanın o yerine bağlar ve betiğini ancak gerektiğinde yükletir. Sayfanın geri kalanı düz HTML kalır.
+A Typeset page is plain HTML: it loads fast and reads cleanly without JavaScript. When a specific part of a page needs interactivity—a counter, a quiz, a calculator, a shopping cart—`island()` mounts a TypeScript module or a Preact, React, Solid, Vue, or Svelte component into that slot and downloads its code only when needed. The rest of the page stays static HTML.
 
-Canlı örnek: [`examples/showcase/`](../examples/showcase/) sitesinin "Etkileşimli parçalar" bölümü (`content/rehber/etkilesimli-parcalar.typ`, `assets/islands/`).
+Live example: [`examples/showcase/`](../examples/showcase/) (`content/rehber/etkilesimli-parcalar.typ`, `assets/islands/`).
 
-## Ne zaman?
+## When to Use What
 
-| İhtiyaç | Yol |
+| Need | Approach |
 |---|---|
-| Her sayfada çalışan küçük bir davranış (menü, kopyalama düğmesi) | [Şablonda `script()`](scripts.md#şablonda-script) |
-| Bir sayfanın tek bir betiği | [Sayfada `script` ve `data`](scripts.md#sayfada-script-ve-data) |
-| Sayfanın belirli bir yerinde duran, değer alan, birden çok kez konabilen parça | `island()` |
-| Kullanıcı oraya gelene kadar indirilmemesi gereken ağır kod | `island()`, `load: "visible"` ya da `"interaction"` |
+| Small site-wide behavior (menu toggle, copy button) | [`script()` in templates](scripts.md#in-templates-script) |
+| One-off script for a single page | [`script` and `data` in a page](scripts.md#in-pages-script-and-data) |
+| Reusable interactive widget placed inline with typed props | `island()` |
+| Heavy widget that should not download until needed | `island()` with `load: "visible"` or `"interaction"` |
 
-Bileşen derlemede çalıştırılmaz, yalnızca tarayıcıda çalışır (sunucuda çizim, SSR, yoktur). Betik gelene kadar görünen içeriği siz Typst ile yazarsınız.
+Islands execute only in the browser—there is no server-side rendering (SSR) at build time. You write the fallback content shown before hydration directly in Typst.
 
-## İlk parça
+## First Island
 
-1. Betiği `assets/islands/counter.ts`'e yazın:
+1. Write `assets/islands/counter.ts`:
 
    ```ts
    import type { Island } from "typeset";
@@ -35,91 +35,91 @@ Bileşen derlemede çalıştırılmaz, yalnızca tarayıcıda çalışır (sunuc
    export default init;
    ```
 
-2. Sayfaya koyun:
+2. Place it in a page:
 
    ```typst
    #import "@typeset/web:0.1.0": island
 
    #island("islands/counter.ts", props: (start: 3), load: "visible")[
-     Sayaç yükleniyor…
+     Loading counter…
    ]
    ```
 
-3. `typeset dev` sayfayı yeniler; sayaç ekrana girince çalışır.
+3. `typeset dev` reloads the page; the counter hydrates as soon as it scrolls into view.
 
-Gövde (`[Sayaç yükleniyor…]`) betik bağlanana kadar görünür. Betik çalışmazsa, PDF'te ve beslemelerde (RSS, Atom, JSON Feed) yalnızca o vardır.
+The body (`[Loading counter…]`) displays until the script runs—and remains permanently in no-JS browsers, PDFs, and feeds (RSS, Atom, JSON Feed).
 
 ## `island()`
 
 ```typst
 #island(
-  "islands/quiz.tsx",     // assets/ altındaki betik: .ts, .tsx, .vue, .svelte
-  props: (level: 2),      // betiğe verilen değerler
-  load: "visible",        // ne zaman yükleneceği
-  margin: "200px",        // "visible" için: ekrana bu kadar kala yükle
-  timeout: 2000,          // "idle" için: en çok bu kadar milisaniye bekle
-  id: "quiz",             // öğenin id'si ve sınıfı
+  "islands/quiz.tsx",     // asset path: .ts, .tsx, .vue, .svelte
+  props: (level: 2),      // props passed to the island
+  load: "visible",        // hydration trigger
+  margin: "200px",        // for "visible": prefetch distance before viewport
+  timeout: 2000,          // for "idle": maximum wait in milliseconds
+  id: "quiz",             // element id and class
   class: "box",
-  tag: "section",         // yazılmazsa <div>
-  inline: false,          // true: satırın içinde, <span>
-)[Betikten önce görünen içerik]
+  tag: "section",         // defaults to <div>
+  inline: false,          // true renders <span>
+)[Fallback content shown before hydration]
 ```
 
-Şablonda aynı işlev, aynı adlarla (`inline` yerine `tag="span"`):
+In templates, use the same arguments (`tag="span"` instead of `inline`):
 
 ```jinja
 {{ island("islands/search.tsx", props={"lang": page.lang}, load="idle") }}
 
-{% set body %}<p>Yükleniyor…</p>{% endset %}
+{% set body %}<p>Loading…</p>{% endset %}
 {{ island("islands/news.ts", load="visible", body=body) }}
 ```
 
-`body`'ye düz bir metin verilirse HTML sayılmaz, olduğu gibi yazılır.
+Plain string `body` values are HTML-escaped automatically.
 
-- Aynı betik bir sayfada istediğiniz kadar kullanılabilir; bir kez indirilir. Aynı `props` da sayfada bir kez yazılır.
-- Parça içinde parça olabilir: içteki, dıştaki hazır olunca başlar.
-- Parçası olmayan sayfaya hiçbir şey eklenmez; parçası olana 1,5 KB'tan küçük bir çalıştırıcı girer.
+- The same island script can appear many times on a page; it is downloaded once, and identical `props` payloads are deduplicated.
+- Islands can nest: inner islands wait until their outer island finishes mounting.
+- Pages without islands ship zero runtime bytes; pages with islands include a tiny (< 1.5 KB) loader.
 
-### Ne zaman yüklenir: `load`
+### Loading Strategies: `load`
 
-| `load` | Betik ne zaman iner ve çalışır | Uygun olduğu yer |
+| `load` | When the script downloads and runs | Best for |
 |---|---|---|
-| `"load"` (varsayılan) | Sayfa hazır olunca, hemen | Sayfanın üstünde, hemen kullanılacak parça |
-| `"idle"` | Tarayıcı boş kalınca, en geç `timeout` milisaniyede | Önemli ama acil olmayan |
-| `"visible"` | Ekrana girince, `margin` kadar önce | Sayfanın aşağısındaki grafik, yorumlar |
-| `"interaction"` | Fare üstüne gelince, odaklanınca ya da tıklanınca; ilk tıklama kaybolmaz | Düğmeler, açılır kutular |
-| `"media((min-width: 800px))"` | Medya sorgusu tutunca | Yalnızca geniş ekranda olan parça |
-| `"manual"` | Bir betik `hydrate(el)` çağırınca (`import { hydrate } from "typeset"`) | Kendi koşulunuz |
+| `"load"` (default) | Immediately once the page is ready | Above-the-fold widgets needed right away |
+| `"idle"` | When the browser is idle (at most `timeout` ms) | Important but non-urgent widgets |
+| `"visible"` | When scrolled within `margin` of the viewport | Below-the-fold charts, comments |
+| `"interaction"` | On pointer hover, focus, or click (the first click is replayed) | Buttons, disclosures |
+| `"media((min-width: 800px))"` | When the CSS media query matches | Desktop-only widgets |
+| `"manual"` | When your code calls `hydrate(el)` (`import { hydrate } from "typeset"`) | Custom triggers |
 
-Bir sayfadaki bütün parçaların varsayılanını frontmatter değiştirir: `#metadata((title: "…", islands_load: "visible"))<frontmatter>`.
+Override the default strategy for all islands on a page via frontmatter: `#metadata((title: "…", islands_load: "visible"))<frontmatter>`.
 
-### Değerler: `props`
+### Passing Values: `props`
 
-Typst'teki her veri verilebilir: sayı, metin, `true`/`false`, `none` (`null` olur), dizi, sözlük. Tarihler ISO metni (`"2026-12-12"`), içerik (`[…]`) düz metin olur. İşlev gibi karşılığı olmayan bir değer, satırıyla birlikte hatadır.
+Any JSON-compatible Typst value works: numbers, strings, booleans, `none` (becomes `null`), arrays, and dicts. Dates serialize as ISO strings (`"2026-12-12"`), and content (`[…]`) becomes plain text. Non-serializable values like functions fail at the exact line.
 
-Betik hangi türü bekliyorsa Typst'ten gelen değer ona karşı denetlenir; `typeset check` ve `typeset build` yanlış bir adı, eksik bir değeri ya da yanlış türü `.typ` dosyasındaki `island()` satırında gösterir. `typeset dev`'de bu bir uyarıdır. Denetim türü şuradan okur:
+`typeset check` and `typeset build` typecheck `props` against the island's declared TypeScript type, pointing right to the `island()` call in the `.typ` file (in `typeset dev`, mismatches warn instead):
 
-- `.ts`, `.tsx`: `Island<{ start: number }>` ya da `mount()`'a verilen bileşenin değerleri.
-- `.vue`: `defineProps<{ start: number }>()`, `lang="ts"` ile.
-- `.svelte`: `let { start }: { start: number } = $props()`, `lang="ts"` ile.
+- `.ts`, `.tsx`: `Island<{ start: number }>` or the component passed to `mount()`.
+- `.vue`: `defineProps<{ start: number }>()` with `lang="ts"`.
+- `.svelte`: `let { start }: { start: number } = $props()` with `lang="ts"`.
 
-Tür yazılmamışsa denetim yapılmaz. Şablondaki parçalarda hata satırı değil sayfanın adresini gösterir.
+Untyped islands skip prop checking. For islands invoked from templates, errors report the page URL.
 
-## Betiğin sözleşmesi
+## Island Contract
 
-Betiğin `default` dışa aktarımı bir işlevdir: `init(el, props, ctx)`.
+An island module exports a default function `init(el, props, ctx)`:
 
-| Ad | Ne |
+| Parameter | Description |
 |---|---|
-| `el` | Parçanın öğesi. İçinde Typst'ten gelen içerik vardır; değiştirmek ya da üstüne eklemek size kalmış |
-| `props` | `island()`'a verilen değerler; verilmediyse `{}` |
-| `ctx.signal` | Parça sökülünce iptal olan `AbortSignal`: `addEventListener`, `fetch` ve `channel().listen`'e verin |
-| `ctx.lang` | Parçanın çevresindeki dil (`"tr"`) |
-| `ctx.baseUrl` | Sitenin yayınlandığı yol (`/` ya da `/blog/`) |
-| `ctx.id` | Öğenin `id`'si, yoksa `""` |
-| `ctx.initialHtml` | Öğenin betikten önceki HTML'i |
+| `el` | The island's host DOM element containing the fallback HTML |
+| `props` | Props passed to `island()` (defaults to `{}`) |
+| `ctx.signal` | `AbortSignal` aborted on unmount—pass to `addEventListener`, `fetch`, and `channel().listen` |
+| `ctx.lang` | Active language (`"en"`) |
+| `ctx.baseUrl` | Site base path (`/` or `/blog/`) |
+| `ctx.id` | Element `id`, or `""` |
+| `ctx.initialHtml` | Original fallback HTML prior to hydration |
 
-İşlev `async` olabilir ve bir **temizleme işlevi** döndürebilir: parça sökülürken (`typeset dev` betiği yenilerken) çağrılır. Zamanlayıcı, harita gibi `signal` almayan şeyleri orada durdurun:
+`init` may be `async` and may return a **cleanup function** invoked on unmount (such as hot replacement in `typeset dev`). Clean up timers or third-party instances there:
 
 ```ts
 const init: Island = (el) => {
@@ -128,25 +128,25 @@ const init: Island = (el) => {
 };
 ```
 
-`init` hata verirse yalnızca o parça durur; sayfa ve öteki parçalar çalışmaya devam eder.
+If an island throws, only that island fails; the page and all other islands keep working.
 
-## Bileşen kütüphaneleri
+## Component Frameworks
 
-Her kütüphanenin `typeset/islands/<ad>` modülünde bir `mount()` işlevi vardır; bileşeni parçaya çevirir. Kütüphanenin kendisi sitenin npm paketidir ([npm paketleri](scripts.md#npm-paketleri)).
+Each framework provides a `mount()` adapter under `typeset/islands/<framework>`. Install the framework itself as a normal npm dependency ([npm packages](scripts.md#npm-packages)):
 
-| Kütüphane | Kurulum | Derlemede Node.js, Bun ya da Deno |
+| Framework | Install | Needs Node.js, Bun, or Deno at build time |
 |---|---|---|
-| Preact | `typeset add preact` | gerekmez |
-| React | `typeset add react react-dom` ve `typeset add -D @types/react @types/react-dom` | gerekmez |
-| Web Components | yok | gerekmez |
-| Solid 2 | `typeset add solid-js @solidjs/web` ve `typeset add -D @solidjs/compiler` | gerekir |
-| Solid 1 | `typeset add solid-js@1` ve `typeset add -D @babel/core@7 babel-preset-solid@1` | gerekir |
-| Vue | `typeset add vue` | gerekir |
-| Svelte | `typeset add svelte` | gerekir |
+| Preact | `typeset add preact` | no |
+| React | `typeset add react react-dom` and `typeset add -D @types/react @types/react-dom` | no |
+| Web Components | none | no |
+| Solid 2 | `typeset add solid-js @solidjs/web` and `typeset add -D @solidjs/compiler` | yes |
+| Solid 1 | `typeset add solid-js@1` and `typeset add -D @babel/core@7 babel-preset-solid@1` | yes |
+| Vue | `typeset add vue` | yes |
+| Svelte | `typeset add svelte` | yes |
 
-Son dördünün kendi derleyicisi vardır; Typeset onu ayrı bir süreçte çalıştırır. Hangi çalıştırıcının kullanılacağı [`[hooks] runtime`](configuration.md#hooks) ile seçilir; Typeset'in Docker imajında Node.js hazırdır.
+The last four invoke their official compilers in a child process using the runtime selected by [`[hooks] runtime`](configuration.md#hooks) (Node.js is preinstalled in Typeset's Docker image).
 
-Bir karar veremiyorsanız: küçük parçalar için düz TypeScript ya da Preact en hafif olanlardır.
+If you are undecided, plain TypeScript or Preact produce the smallest bundles.
 
 ### Preact, React, Solid
 
@@ -163,13 +163,13 @@ function Counter({ start }: { start: number }) {
 export default mount(Counter);
 ```
 
-React'te `"react"` ve `"typeset/islands/react"`, Solid'de `"solid-js"` ve `"typeset/islands/solid"` içe aktarılır.
+For React import `"react"` and `"typeset/islands/react"`; for Solid import `"solid-js"` and `"typeset/islands/solid"`.
 
-`package.json`'da bu üçünden yalnızca biri varsa JSX kendiliğinden onundur. Birden çoğu varsa dosyanın başına yazın: `/** @jsxImportSource preact */` (`react`, `solid-js`, Solid 2'de `@solidjs/web`), ya da `tsconfig.json`'daki `jsxImportSource`'u verin.
+When only one of these frameworks is in `package.json`, JSX resolves to it automatically. If multiple are installed, add a pragma at the top of the file (`/** @jsxImportSource preact */`, `react`, `solid-js`, or `@solidjs/web` for Solid 2) or configure `jsxImportSource` in `tsconfig.json`.
 
-### Vue ve Svelte
+### Vue and Svelte
 
-Dosyanın kendisi parçadır, `mount()` yazmak gerekmez:
+Single-file components are islands directly—no `mount()` wrapper needed:
 
 ```vue
 <!-- assets/islands/Counter.vue -->
@@ -196,13 +196,13 @@ const count = ref(props.start);
 #island("islands/Counter.svelte", props: (start: 3))[3]
 ```
 
-- Yalnızca başka bileşenlerin kullandığı dosyanın adı `_` ile başlar (`_Label.vue`); ayrıca yayınlanmaz.
-- Stiller sayfaya [güvenlik ayarlarına](deploy.md) uyan yoldan girer. `lang="scss"` için: `typeset add -D sass`.
-- `url(…)` ile verilen dosyalar `assets/`'te aranır, yayınlanan adlarına çevrilir.
+- Helper components imported only by other components start with `_` (`_Label.vue`) and are not emitted standalone.
+- Component styles are emitted in a CSP-compatible stylesheet ([Deployment](deploy.md)). For `lang="scss"`, install `typeset add -D sass`.
+- `url(…)` references inside styles resolve against `assets/` and are fingerprinted.
 
 ### Web Components
 
-Tarayıcının kendi öğeleri; paket gerekmez:
+Native custom elements need zero packages:
 
 ```ts
 // assets/islands/counter.ts
@@ -222,11 +222,11 @@ customElements.define("my-counter", Counter);
 export default mount<{ start: number }>("my-counter");
 ```
 
-`mount()` öğeyi oluşturur ve değerleri özellik olarak verir. `define("my-note", init)` ise bir `init` işlevinden öğe yapar; değerleri öğenin `data-` öznitelikleridir.
+`mount()` creates the element and assigns props as properties. `define("my-note", init)` wraps an `init` function into a custom element reading `data-*` attributes.
 
-### Değerleri bileşene uydurmak
+### Mapping Props
 
-`mount()`'un ikinci argümanı `island()`'ın değerlerinden bileşeninkileri üretir; `ctx` de oradadır:
+Pass a mapper as the second argument to `mount()` to transform serialized `props` and `ctx`:
 
 ```tsx
 export default mount(Chart, (props: { day: string }, ctx) => ({
@@ -235,70 +235,71 @@ export default mount(Chart, (props: { day: string }, ctx) => ({
 }));
 ```
 
-## Parçaların birbiriyle konuşması: `channel`
+## Communicating Between Islands: `channel`
 
 ```ts
-// assets/islands/_cart.ts: iki parçanın da içe aktardığı dosya
+// assets/islands/_cart.ts: shared by both islands
 import { channel } from "typeset";
 export const cart = channel<number>("cart");
 ```
 
 ```ts
-// gönderen
+// sender
 cart.send((cart.last ?? 0) + 1);
 
-// dinleyen
-const show = (count: number) => (el.textContent = `${count} ürün`);
+// listener
+const show = (count: number) => (el.textContent = `${count} items`);
 if (cart.last !== undefined) show(cart.last);
 cart.listen(show, { signal });
 ```
 
-- Aynı adı kullanan bütün parçalar ve sayfa betikleri aynı kanaldadır.
-- `last` son gönderilen değerdir: sonradan yüklenen bir parça (`"visible"`, `"interaction"`) önceki değeri böyle öğrenir.
-- `listen` dinlemeyi bitiren bir işlev döndürür; `{ once: true }` bir kez dinler.
-- Kanal yalnızca açık sayfadadır; sayfa değişince ya da yenilenince boşalır.
+- All islands and scripts on the page using the same channel name share messages.
+- `last` stores the most recent message so lazily hydrated islands (`"visible"`, `"interaction"`) can catch up immediately.
+- `listen` returns an unsubscribe function and supports `{ once: true }` and `{ signal }`.
+- Channels live in memory for the current page load only.
 
-## Erişilebilirlik ve görünüş
+## Accessibility and Styling
 
-- **Gövde anlamlı olsun.** "Yükleniyor…" yerine, olabiliyorsa içeriğin kendisini yazın: grafik için tablo, sınav için sorular ve yanıtlar. Betik çalışmasa da okur bir şey kaybetmez.
-- **Yüklenirken.** Gövdede yalnızca bir bekleme yazısı varsa onu `aria-busy` ile işaretleyin; bileşen yerine geçince işaret de gider:
+- **Write meaningful fallbacks.** Whenever possible, render real static content (a table behind a chart, plain questions behind a quiz) instead of just "Loading…".
+- **Indicate loading states:** mark loading placeholders with `aria-busy="true"` until replaced:
 
   ```typst
   #island("islands/chart.ts", load: "visible")[
-    #html.elem("p", attrs: ("aria-busy": "true"))[Grafik yükleniyor…]
+    #html.elem("p", attrs: ("aria-busy": "true"))[Loading chart…]
   ]
   ```
-- **Değişeni duyurun.** Kendiliğinden değişen yazının öğesine `role="status"` verin; ekran okuyucular yeni değeri okur.
-- **Gerçek düğme kullanın** (`<button>`, `<input>`); klavyeyle de çalışırlar.
-- **Yer ayırın.** Bileşen gövdeden büyükse sayfa kayar; CSS ile `min-height` verin.
 
-Parçanın durumu CSS'te seçilebilir:
+- **Announce live updates** with `role="status"` so screen readers speak dynamic changes.
+- **Use native controls** (`<button>`, `<input>`) for built-in keyboard accessibility.
+- **Prevent layout shift** by giving the container a `min-height` in CSS.
+
+Style island states with stable attributes:
 
 ```css
-[data-island]:not([data-island-ready], [data-island-error]) { opacity: 0.6; } /* henüz hazır değil */
-[data-island-error] { outline: 1px solid red; } /* betiği hata verdi */
+[data-island]:not([data-island-ready], [data-island-error]) { opacity: 0.6; } /* pending */
+[data-island-error] { outline: 1px solid red; } /* failed */
 ```
 
-## `typeset dev`'de
+## In `typeset dev`
 
-Parçanın betiğini değiştirince yalnızca o parça yenilenir: sayfa, kaydırma yeri, form alanları ve öteki parçalar olduğu gibi kalır. Değişen parça baştan başlar (sayaç ilk değerine döner).
+Editing an island script hot-replaces only that island—scroll position, form inputs, and sibling islands stay intact while the modified island re-initializes cleanly.
 
-Bunun için parça kendini temizleyebilmelidir: temizleme işlevi döndürür ya da `ctx.signal`'ı kullanır (`mount()` bunu kendisi yapar). İkisi de yoksa, ya da betik bir özel öğe tanımlıyorsa (`customElements.define`), bütün sayfa yenilenir.
+Hot replacement requires the island to clean up after itself via a returned cleanup function or `ctx.signal` (`mount()` handles this automatically). Islands without cleanup—or those calling `customElements.define`—fall back to a full page reload.
 
-## Hata ayıklama
+## Troubleshooting
 
-| Belirti | Bakılacak yer |
+| Symptom | Where to check |
 |---|---|
-| Yalnızca gövde görünüyor | Öğeye bakın: `data-island-ready` yoksa betik henüz yüklenmedi (`load`'a bakın), `data-island-error` varsa hata verdi |
-| `data-island-error` | Tarayıcının konsolunda betiğin adı ve hata yazar; `typeset dev`'de hata sayfanın üstünde de görünür |
-| `"manual"` parça hiç başlamıyor | Sayfada `hydrate(el)` çağıran bir betik olmalı |
-| "needs the npm package" | Hata, yazılması gereken `typeset add` komutunu söyler |
-| Node.js, Bun ya da Deno bulunamadı | Vue, Svelte ve Solid için biri kurulu olmalı |
-| Sayfa ağırlaştı | `typeset build --report` sayfa sayfa betik boyutunu gösterir ([Betik raporu](commands.md#betik-raporu)); [`[scripts] budget_kb`](configuration.md#scripts) sınır koyar |
+| Only fallback HTML appears | Inspect the host element: missing `data-island-ready` means the trigger (`load`) hasn't fired; `data-island-error` means an exception occurred |
+| `data-island-error` | Check the browser console (and error overlay in `typeset dev`) for the module path and stack trace |
+| `"manual"` island never mounts | Ensure a script on the page calls `hydrate(el)` |
+| "needs the npm package" | Run the `typeset add` command shown in the error message |
+| Node.js, Bun, or Deno not found | Required only for Vue, Svelte, and Solid compilers |
+| Page bundle feels heavy | Run `typeset build --report` ([Script report](commands.md#script-report)) and set [`[scripts] budget_kb`](configuration.md#scripts) |
 
-## Sınırlar
+## Limits
 
-- Bileşenler yalnızca tarayıcıda çalışır; derlemede HTML'e çevrilmezler (SSR yoktur).
-- `.vue` ve `.svelte` dosyalarının **içindeki** kodun türleri denetlenmez; `island()`'dan gelen değerler ve içe aktarılan `.ts` dosyaları denetlenir.
-- Vue'nun `defineProps({ … })` biçimi ve eski Svelte'nin `export let`'i için değer denetimi yoktur.
-- `<script src>`, `<template src>` ve Vue'da `lang="tsx"` desteklenmez.
+- Components execute only in the browser (no build-time SSR).
+- Code **inside** `.vue` and `.svelte` files is not typechecked by `tsc`; `island()` props and imported `.ts` modules are typechecked.
+- Vue's runtime `defineProps({ … })` syntax and legacy Svelte `export let` are not prop-checked.
+- `<script src>`, `<template src>`, and `lang="tsx"` inside Vue SFCs are not supported.

@@ -1,28 +1,26 @@
-[English](en/getting-started.md) · **Türkçe**
+**English** · [Türkçe](tr/getting-started.md)
 
-# Başlarken
+# Getting Started
 
-## Kurulum
+## Installation
 
-Hazır programlar Linux (x86_64, ARM64) içindir. Kurmak için terminalde:
+Prebuilt binaries are provided for Linux (`x86_64` and `ARM64`). Install with:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
-Betik makinenize uygun programı indirir, `~/.typeset/bin` klasörüne koyar ve bu klasörü yola ekler. Yeni bir terminal açıp `typeset --version` ile denetleyin.
+The installer places `typeset` in `~/.typeset/bin` and adds it to your `PATH`. Open a new terminal and verify with `typeset --version`.
 
-- **Güncellemek:** aynı komutu yeniden çalıştırın; en son sürüm kurulur.
-- **Elle kurmak:** [Sürümler](https://github.com/hexionis/typeset/releases) sayfasındaki arşivden `typeset` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.
-- **Lisanslar:** Arşivlerdeki `THIRD-PARTY.md`, `FONTS.md` ve `ADMIN.txt`, `typeset`'in içindeki kütüphanelerin, fontların ve yönetim panelinin npm paketlerinin lisanslarıdır.
-- **Neyin değiştiği:** [CHANGELOG.md](../CHANGELOG.md).
+- **Updating:** run the same command again to install the latest release.
+- **Manual install:** download an archive from [GitHub Releases](https://github.com/hexionis/typeset/releases), verify it with its `.sha256` file, and place `typeset` on your `PATH`.
+- **Docker:** ready-to-use multi-architecture images live at `ghcr.io/hexionis/typeset:1` ([Deployment](deploy.md)).
+- **Changelog:** see [CHANGELOG.md](../CHANGELOG.md).
 
-### Kaynaktan kurmak
+### Building from source
 
-Henüz yayınlanmamış değişiklikleri denemek için:
-
-1. Rust'ı kurun: <https://rustup.rs>. Depodaki `rust-toolchain.toml` doğru sürümü kendisi indirir.
-2. Depoyu indirip `typeset`'i kurun:
+1. Install Rust via <https://rustup.rs>. The repository's `rust-toolchain.toml` selects the required toolchain automatically.
+2. Clone and install:
 
    ```sh
    git clone https://github.com/hexionis/typeset
@@ -30,98 +28,82 @@ Henüz yayınlanmamış değişiklikleri denemek için:
    cargo install --path crates/typeset-cli --locked
    ```
 
-İlk kurulum Typst'i de derlediği için birkaç dakika sürer ve çok bellek kullanır. Derleme bellek yetmediği için kesilirse `-j 2` ekleyerek yeniden deneyin. Güncellemek için depoda `git pull`, sonra aynı `cargo install` komutu.
+Compiling Typst from scratch uses significant RAM; pass `-j 2` if memory is tight.
 
-## İlk site
+## Your first site
 
 ```sh
-typeset create sitem --lang tr
+typeset create mysite --lang en
 ```
 
-`sitem/` klasörü oluşur:
+This creates a ready-to-build site:
 
 ```text
-sitem/
-├── site.toml                  sitenin ayarları: ad, adres, dil, menü
-├── content/                   sayfalar; klasör yapısı = adres yapısı
-│   ├── index.typ              ana sayfa → /
-│   ├── hakkinda.typ           → /hakkinda/
-│   └── yazilar/               bir koleksiyon (blog)
-│       ├── _collection.toml   koleksiyon ayarları; liste sayfası kendiliğinden üretilir
-│       └── ilk-yazi.typ       → /yazilar/ilk-yazi/
-└── .gitignore                 dist/ ve .typeset/ git'e girmez
+mysite/
+├── site.toml                  site settings: title, base_url, languages, menus
+├── content/                   pages; folder structure maps directly to URLs
+│   ├── index.typ              home page → /
+│   ├── about.typ              → /about/
+│   └── posts/                 a collection
+│       ├── _collection.toml   collection settings; list page is generated automatically
+│       └── first-post.typ     → /posts/first-post/
+├── tsconfig.json              TypeScript settings for editors and `typeset`
+└── .gitignore                 keeps dist/ and .typeset/ out of git
 ```
 
-`--lang tr` örnek metinleri Türkçe yazar; verilmezse İngilizce olur.
+Add `--theme docs` (or `--theme default`) to install one of the built-in themes right away.
 
-Sonradan ekleyebileceğiniz klasörler:
+Optional directories you can add as your site grows:
 
-| Klasör | Ne için |
+| Folder | Purpose |
 |---|---|
-| `templates/` | Kendi sayfa şablonlarınız ([Şablonlar ve temalar](templates.md)) |
-| `themes/<ad>/` | Bir tema (şablonlar ve CSS) |
-| `assets/` | CSS ve tasarım görselleri; işlenir, adları içerik özetli olur |
-| `data/` | Sayfaların, şablonların ve betiklerin okuduğu veri dosyaları: TOML, JSON, YAML, CSV ([İçerik yazmak](content.md#veri-dosyaları-data-file)) |
-| `i18n/` | Şablonlardaki arayüz sözcükleri, her dil için bir dosya: `i18n/tr.toml` ([Şablonlar ve temalar](templates.md#arayüz-sözcükleri-i18n)) |
-| `static/` | Olduğu gibi kopyalanan dosyalar (`favicon.ico`, `humans.txt`, indirilebilir dosyalar) |
-| `fonts/` | Typst'in kullanacağı ek fontlar (matematik ve çizimler için) |
-| `vendor/packages/` | Siteyle birlikte saklanan Typst paketleri ([Yayına almak](deploy.md)) |
+| `templates/` | Custom MiniJinja templates overriding the theme ([Templates](templates.md)) |
+| `themes/<name>/` | Installed or local themes ([Themes](themes.md)) |
+| `assets/` | CSS, TypeScript, fonts, and design assets; fingerprinted on build |
+| `data/` | Site-wide data files in TOML, JSON, YAML, or CSV ([Writing Content](content.md#data-files-data-file)) |
+| `i18n/` | UI strings per language (`i18n/en.toml`) ([Templates](templates.md#interface-strings-i18n)) |
+| `static/` | Copied verbatim to `dist/` (`favicon.ico`, `robots.txt`, downloads) |
+| `fonts/` | Extra fonts available to Typst (math, drawings, PDFs) |
+| `vendor/packages/` | Vendored Typst packages for offline builds ([Deployment](deploy.md#offline-builds-typeset-vendor)) |
 
-## Yazarken: `typeset dev`
+## Live development: `typeset dev`
 
 ```sh
-cd sitem
+cd mysite
 typeset dev --open
 ```
 
-- Site <http://127.0.0.1:1111> adresinde açılır (`--port` ile değişir).
-- Bir dosyayı kaydettiğiniz anda site yeniden derlenir ve tarayıcı kendiliğinden yenilenir.
-- Hata varsa sayfanın üstünde dosya, satır ve açıklamayla bir panel çıkar; düzeltince kaybolur. Hata sürerken son çalışan sürüm gösterilmeye devam eder.
-- Taslaklar ve ileri tarihli yazılar burada görünür (`site.toml`'daki `[env.development]` ayarı), yayında görünmez.
-- Durdurmak için terminalde `Ctrl+C`.
+- Serves the site in memory at <http://127.0.0.1:1111> (`--port` changes the port).
+- Rebuilds automatically on every save and reloads the browser.
+- When only CSS changes, stylesheets swap in place without losing scroll position; when only an island script changes, only that island re-mounts.
+- Compilation errors appear in an in-browser overlay with file, line, and hints while the last good version stays served.
+- Drafts and future-dated pages are visible (`development` profile) and hidden in production builds.
 
-Terminal yerine tarayıcıdan çalışmak isterseniz: `typeset admin` ([Yönetim paneli](admin.md)).
+Prefer to work in the browser instead of a text editor? Run `typeset admin` ([Admin Panel](admin.md)).
 
-## Yeni sayfa
+## Creating pages and collections
 
 ```sh
-typeset new page yazilar/ikinci-yazi
+typeset new page posts/second-post
+typeset new collection notes
 ```
 
-`content/yazilar/ikinci-yazi.typ` oluşur: başlığı dosya adından (`ikinci yazi`; düzeltmeniz gerekebilir), tarihi bugün, `draft: true`. Hazır olunca `draft: true` satırını silin. Sayfanın yapısı [İçerik yazmak](content.md)'ta anlatılıyor.
+`typeset new page` creates `content/posts/second-post.typ` as a draft (`draft: true`) with today's date, pre-filling any required fields defined in the collection's `[schema]`. Remove `draft: true` when ready to publish.
 
-Yeni bir koleksiyon (ör. `notlar/`) için: `typeset new collection notlar`.
-
-## Yayına hazır site: `typeset build`
+## Building for production: `typeset build`
 
 ```sh
 typeset build
 ```
 
-- Site `dist/` klasörüne üretilir. Bu klasör herhangi bir statik dosya sunucusuyla yayınlanabilir.
-- Taslaklar ve ileri tarihli yazılar dışarıda kalır.
-- Özet terminalde görünür: `built 3 pages: 0 errors, 0 warnings; wrote 9 files to dist in 0.1 s`.
-- Hata varsa `dist/` değişmez; eski sürüm olduğu gibi kalır.
-- `typeset preview` derlenen siteyi yayındaki gibi (yönlendirmeler ve 404 sayfalarıyla) bilgisayarınızda gösterir.
+- Writes the complete site atomically to `dist/` (a failed build leaves the previous `dist/` untouched).
+- Excludes drafts and future-dated pages.
+- Run `typeset preview` to inspect `dist/` locally with real 301 redirects and per-language 404 pages matching Caddy.
+- Set `base_url` in `site.toml` to your real domain before deploying ([Deployment](deploy.md)).
 
-Yayından önce `site.toml`'daki `base_url`'i sitenin gerçek adresiyle değiştirin. Bağlantılar, beslemeler ve site haritası bu adresle yazılır.
+## Troubleshooting
 
-Yayına alma (Docker, Coolify) için: [Yayına almak](deploy.md).
-
-## Sorun çıkınca
-
-- `typeset check`: siteyi yazmadan derler. Hataları, kırık bağlantıları ve erişilebilirlik uyarılarını gösterir. `--external` başka sitelere verilen bağlantıları da dener.
-- `typeset doctor`: sayfaları derlemeden kurulumu denetler (`site.toml`, klasörler, fontlar, paketler, önbellek) ve ne gördüğünü anlatır.
-- `typeset util render content/yazilar/ilk-yazi.typ`: tek bir dosyanın HTML'ini terminale yazar; bir öğenin neye çevrildiğini görmek için.
-- `typeset clean`: `dist/` ve `.typeset/` (önbellek) klasörlerini siler. Garip bir durumda temiz başlangıç için.
-
-Hata mesajları İngilizcedir; dosyayı, satırı ve sorunlu yeri gösterir:
-
-```text
-error: frontmatter field `date` must be a datetime, like `datetime(year: 2026, month: 12, day: 1)`, not str
- --> content/yazilar/ilk-yazi.typ:1:2
-  |
-1 | #metadata((
-  |  ^^^^^^^^^^
-built 5 pages: 1 errors, 0 warnings; ... nothing was written
-```
+- `typeset check`: compiles and validates everything (including broken links, schemas, TypeScript types, and accessibility) without writing `dist/`. Pass `--external` to check external URLs too.
+- `typeset doctor`: inspects configuration, folders, fonts, caches, and `typeset.lock` without compiling pages.
+- `typeset util render content/posts/first-post.typ`: prints the HTML body of a single `.typ` file.
+- `typeset clean`: deletes `dist/` and `.typeset/`.

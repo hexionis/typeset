@@ -73,8 +73,8 @@ fn site_toml_keys_are_listed() {
         ("seo", "[seo]\nzzz = 1\n"),
         ("scripts", "[scripts]\nzzz = 1\n"),
         ("hooks", "[hooks]\nzzz = 1\n"),
-        ("lang.<dil>", "[lang.en]\nzzz = 1\n"),
-        ("taxonomies.<ad>", "[taxonomies.tags]\nzzz = 1\n"),
+        ("lang.<lang>", "[lang.en]\nzzz = 1\n"),
+        ("taxonomies.<name>", "[taxonomies.tags]\nzzz = 1\n"),
         (
             "menu.<ad>[]",
             "[menu]\nmain = [{ title = \"A\", url = \"/\", zzz = 1 }]\n",
@@ -204,8 +204,8 @@ fn frozen_site_toml_schema() {
         ("seo", "[seo]\nzzz = 1\n"),
         ("scripts", "[scripts]\nzzz = 1\n"),
         ("hooks", "[hooks]\nzzz = 1\n"),
-        ("lang.<dil>", "[lang.en]\nzzz = 1\n"),
-        ("taxonomies.<ad>", "[taxonomies.tags]\nzzz = 1\n"),
+        ("lang.<lang>", "[lang.en]\nzzz = 1\n"),
+        ("taxonomies.<name>", "[taxonomies.tags]\nzzz = 1\n"),
         (
             "menu.<ad>[]",
             "[menu]\nmain = [{ title = \"A\", url = \"/\", zzz = 1 }]\n",

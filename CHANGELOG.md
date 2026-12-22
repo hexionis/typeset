@@ -1,6 +1,6 @@
 # Değişiklikler
 
-Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'dan sonraki uyumluluk kuralları [docs/compatibility.md](docs/compatibility.md)'dedir. Bölümler standarttır: **Eklenen**, **Değişen**, **Kullanımdan kalkan**, **Kaldırılan**, **Düzeltilen** (ve gerektiğinde **Geçiş**).
+Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'dan sonraki uyumluluk kuralları [docs/compatibility.md](docs/tr/compatibility.md)'dedir. Bölümler standarttır: **Eklenen**, **Değişen**, **Kullanımdan kalkan**, **Kaldırılan**, **Düzeltilen** (ve gerektiğinde **Geçiş**).
 
 ## Yayımlanmamış
 
@@ -20,8 +20,8 @@ Yönetim paneli: siteyi tarayıcıdan, isterseniz sunucudan ve telefondan yönet
 
 ### Eklenen
 
-- **Yönetim paneli:** `typeset admin` siteyi tarayıcıdan yönetir. Yazıları canlı önizlemeyle yazmak, görsel yüklemek, veri dosyaları, etiketler ve menüler, tema ve `site.toml` ayarları, tek düğmeyle yayımlamak, eski yayıma dönmek; Türkçe ve İngilizce. Sitenin dosyalarını değiştirir, veritabanı yoktur. Ayrıntı: [docs/admin.md](docs/admin.md).
-- **Panel sunucuda:** `typeset admin --address … --site-address …` paneli parola ve tek kullanımlık kodla açar; sitenizi telefondan da yönetirsiniz. Docker imajında `typeset-admin` komutu ve Coolify için hazır bir compose dosyası vardır. Ayrıntı: [docs/admin-server.md](docs/admin-server.md).
+- **Yönetim paneli:** `typeset admin` siteyi tarayıcıdan yönetir. Yazıları canlı önizlemeyle yazmak, görsel yüklemek, veri dosyaları, etiketler ve menüler, tema ve `site.toml` ayarları, tek düğmeyle yayımlamak, eski yayıma dönmek; Türkçe ve İngilizce. Sitenin dosyalarını değiştirir, veritabanı yoktur. Ayrıntı: [docs/admin.md](docs/tr/admin.md).
+- **Panel sunucuda:** `typeset admin --address … --site-address …` paneli parola ve tek kullanımlık kodla açar; sitenizi telefondan da yönetirsiniz. Docker imajında `typeset-admin` komutu ve Coolify için hazır bir compose dosyası vardır. Ayrıntı: [docs/admin-server.md](docs/tr/admin-server.md).
 - Bir etiketin adı değişince eski adresi yenisine yönlendirilebilir: `[taxonomies]` içinde `tags = { renamed = { eski = "yeni" } }`.
 
 ### Değişen
@@ -39,19 +39,19 @@ Yönetim paneli: siteyi tarayıcıdan, isterseniz sunucudan ve telefondan yönet
 
 ## 1.0.0 - 2026-12-12
 
-İlk kararlı sürüm. [Açık yüzey](docs/reference/surface.md) donduruldu ve anlık görüntü testleriyle korunuyor; bundan sonra [SemVer uyumluluk politikası](docs/compatibility.md) geçerlidir.
+İlk kararlı sürüm. [Açık yüzey](docs/tr/reference/surface.md) donduruldu ve anlık görüntü testleriyle korunuyor; bundan sonra [SemVer uyumluluk politikası](docs/tr/compatibility.md) geçerlidir.
 
 ### Eklenen
 
-- **Veri dosyaları:** `data/` klasöründeki TOML, JSON, YAML ve CSV dosyaları her yerden adıyla okunur: sayfada `data-file("ekip")`, şablonda `data.ekip`, TypeScript'te `import ekip from "typeset/data/ekip"` (türleriyle). Tema da veri verebilir; sitenin aynı adlı dosyası onun yerine geçer. Bozuk dosya satırıyla gösterilir. Ayrıntı: [docs/content.md](docs/content.md#veri-dosyaları-data-file).
-- **Şemalar:** koleksiyonun yazılarında hangi alanların bulunacağı `_collection.toml`'un `[schema]` bölümünde, veri dosyasınınki `data/<ad>.schema.toml`'da tanımlanır: tür, zorunluluk, varsayılan, sınırlar. Yanlış ya da eksik alan satırıyla gösterilir, `typeset check` hepsini bir kerede listeler. `ref` türü başka bir yazıya ya da veri dosyasındaki bir kayda başvurur; olmayan bir şeye başvuru hatadır. `typeset new page` zorunlu alanları yazar, TypeScript türleri şemadan gelir. Ayrıntı: [docs/content.md](docs/content.md#şemalar-alanları-denetlemek).
-- **Veriden sayfa:** içerik klasöründeki `_from_data.toml` ve `_item.typ`, veri dosyasındaki her kayıt için bir sayfa üretir: ekipteki her kişiye bir profil, her ürüne bir tanıtım. Üretilen sayfalar koleksiyonlara, etiketlere, beslemelere, aramaya, çevirilere, paylaşım görsellerine ve PDF'lere öteki sayfalar gibi girer. Ayrıntı: [docs/content.md](docs/content.md#veriden-sayfa-_from_datatoml).
-- **İlişkili sayfalar:** her sayfa ortak etiketlerine göre ilgili sayfaları, serisini (sıra `series_order` ile), koleksiyondaki önceki ve sonraki sayfayı, kendisine bağlantı verenleri ve okuma süresini bilir: `page.related`, `page.series`, `page.previous`, `page.next`, `page.backlinks`, `page.reading_time`. `default` ve `docs` temaları bunları gösterir. Ayarlar: `[build] related` ve `reading_speed`. Ayrıntı: [docs/content.md](docs/content.md#birbiriyle-ilişkili-sayfalar).
-- **Sorgular:** `pages(collection: "yazilar", where: …, sort: "-date", limit: 5)` sayfaları süzer, sıralar ve sınırlar; `group-by(…, "year")` arşiv için gruplar (yıl, ay, taksonomi, alan). Şablonlarda aynısı: `pages(…)` ve `group_by`. Ayrıntı: [docs/content.md](docs/content.md#sorgular-pages-ve-group-by).
-- **Menüler:** bir sayfa kendini menüye ekler: `menu: "main"` ya da `menu: (name: "main", weight: 10, parent: "/rehber/")`. `site.toml`'daki öğeler `weight` ve alt menü için `children` alır. Her öğe açık olan sayfa olup olmadığını bilir (`current`, `active`); sayfada `menu("main")`. `default` ve `docs` temaları alt menüleri açılır kutuda gösterir. Ayrıntı: [docs/content.md](docs/content.md#sayfayı-menüye-eklemek).
+- **Veri dosyaları:** `data/` klasöründeki TOML, JSON, YAML ve CSV dosyaları her yerden adıyla okunur: sayfada `data-file("ekip")`, şablonda `data.ekip`, TypeScript'te `import ekip from "typeset/data/ekip"` (türleriyle). Tema da veri verebilir; sitenin aynı adlı dosyası onun yerine geçer. Bozuk dosya satırıyla gösterilir. Ayrıntı: [docs/content.md](docs/tr/content.md#veri-dosyaları-data-file).
+- **Şemalar:** koleksiyonun yazılarında hangi alanların bulunacağı `_collection.toml`'un `[schema]` bölümünde, veri dosyasınınki `data/<ad>.schema.toml`'da tanımlanır: tür, zorunluluk, varsayılan, sınırlar. Yanlış ya da eksik alan satırıyla gösterilir, `typeset check` hepsini bir kerede listeler. `ref` türü başka bir yazıya ya da veri dosyasındaki bir kayda başvurur; olmayan bir şeye başvuru hatadır. `typeset new page` zorunlu alanları yazar, TypeScript türleri şemadan gelir. Ayrıntı: [docs/content.md](docs/tr/content.md#şemalar-alanları-denetlemek).
+- **Veriden sayfa:** içerik klasöründeki `_from_data.toml` ve `_item.typ`, veri dosyasındaki her kayıt için bir sayfa üretir: ekipteki her kişiye bir profil, her ürüne bir tanıtım. Üretilen sayfalar koleksiyonlara, etiketlere, beslemelere, aramaya, çevirilere, paylaşım görsellerine ve PDF'lere öteki sayfalar gibi girer. Ayrıntı: [docs/content.md](docs/tr/content.md#veriden-sayfa-_from_datatoml).
+- **İlişkili sayfalar:** her sayfa ortak etiketlerine göre ilgili sayfaları, serisini (sıra `series_order` ile), koleksiyondaki önceki ve sonraki sayfayı, kendisine bağlantı verenleri ve okuma süresini bilir: `page.related`, `page.series`, `page.previous`, `page.next`, `page.backlinks`, `page.reading_time`. `default` ve `docs` temaları bunları gösterir. Ayarlar: `[build] related` ve `reading_speed`. Ayrıntı: [docs/content.md](docs/tr/content.md#birbiriyle-ilişkili-sayfalar).
+- **Sorgular:** `pages(collection: "yazilar", where: …, sort: "-date", limit: 5)` sayfaları süzer, sıralar ve sınırlar; `group-by(…, "year")` arşiv için gruplar (yıl, ay, taksonomi, alan). Şablonlarda aynısı: `pages(…)` ve `group_by`. Ayrıntı: [docs/content.md](docs/tr/content.md#sorgular-pages-ve-group-by).
+- **Menüler:** bir sayfa kendini menüye ekler: `menu: "main"` ya da `menu: (name: "main", weight: 10, parent: "/rehber/")`. `site.toml`'daki öğeler `weight` ve alt menü için `children` alır. Her öğe açık olan sayfa olup olmadığını bilir (`current`, `active`); sayfada `menu("main")`. `default` ve `docs` temaları alt menüleri açılır kutuda gösterir. Ayrıntı: [docs/content.md](docs/tr/content.md#sayfayı-menüye-eklemek).
 - Frontmatter hataları `#metadata` satırı yerine alanın kendi satırını, `_collection.toml` hataları satır ve sütunu gösterir.
-- **Kararlılık ve 1.0 yüzeyi:** kancalar, tema kurulumu ve `typeset.lock`, `theme.toml` ve `[theme.options]`, island props, veri dosyaları, koleksiyon şemaları ve `_from_data.toml` çökme yalıtımı ve `proptest` güvencesine alındı. [Uyumluluk politikası](docs/compatibility.md), [katkı rehberi](CONTRIBUTING.md) ve [güvenlik politikası](SECURITY.md) eklendi. Docker imajı artık `:1`, `:1.0`, `:1.0.0` ve `:latest` etiketleriyle yayımlanır.
-- **İngilizce belgeler ve belge sitesi:** [`docs/en/`](docs/en/README.md) altında eksiksiz İngilizce kullanım kılavuzu ve Typeset'in hazır `docs` temasıyla üretilmiş iki dilli [`examples/docs/`](examples/docs/) belge sitesi eklendi.
+- **Kararlılık ve 1.0 yüzeyi:** kancalar, tema kurulumu ve `typeset.lock`, `theme.toml` ve `[theme.options]`, island props, veri dosyaları, koleksiyon şemaları ve `_from_data.toml` çökme yalıtımı ve `proptest` güvencesine alındı. [Uyumluluk politikası](docs/tr/compatibility.md), [katkı rehberi](CONTRIBUTING.md) ve [güvenlik politikası](SECURITY.md) eklendi. Docker imajı artık `:1`, `:1.0`, `:1.0.0` ve `:latest` etiketleriyle yayımlanır.
+- **İngilizce belgeler ve belge sitesi:** [`docs/en/`](docs/README.md) altında eksiksiz İngilizce kullanım kılavuzu ve Typeset'in hazır `docs` temasıyla üretilmiş iki dilli [`examples/docs/`](examples/docs/) belge sitesi eklendi.
 
 ### Değişen
 
@@ -79,7 +79,7 @@ Yönetim paneli: siteyi tarayıcıdan, isterseniz sunucudan ve telefondan yönet
 
 ### Özellikler
 
-- **Etkileşimli parçalar:** `#island("islands/sayac.tsx", props: (start: 3), load: "visible")[…]` bir TypeScript betiğini sayfadaki yerine bağlar; şablonlarda `{{ island(…) }}`. Betik hemen, boşta, ekrana girince, ilk dokunuşta, ekran genişliğine göre ya da elle yüklenir. Kullanmayan sayfaya hiçbir şey eklenmez. Kılavuz: [docs/islands.md](docs/islands.md).
+- **Etkileşimli parçalar:** `#island("islands/sayac.tsx", props: (start: 3), load: "visible")[…]` bir TypeScript betiğini sayfadaki yerine bağlar; şablonlarda `{{ island(…) }}`. Betik hemen, boşta, ekrana girince, ilk dokunuşta, ekran genişliğine göre ya da elle yüklenir. Kullanmayan sayfaya hiçbir şey eklenmez. Kılavuz: [docs/islands.md](docs/tr/islands.md).
 - **Preact, React, Solid, Vue, Svelte ve Web Components:** `typeset/islands/<araç>` modülündeki `mount()` bir bileşeni etkileşimli parçaya çevirir. `.vue` ve `.svelte` dosyaları doğrudan kullanılır: `#island("islands/Sayac.svelte")`. Vue, Svelte ve Solid'in derleyicisi sitenin npm paketlerinden gelir ve sistemdeki Node.js, Bun ya da Deno ile çalışır; ötekiler için çalıştırıcı gerekmez.
 - **Parçalara verilen değerler denetlenir:** `props` betiğin beklediği türe uymazsa (`start: "üç"`), eksik ya da fazla bir değer varsa `typeset check` ve `typeset build` hatayı Typst dosyasındaki `island()` satırında gösterir. `typeset dev`'de uyarıdır; `[scripts] typecheck = "off"` kapatır.
 - **Parçalar birbirine haber verir:** `import { channel } from "typeset"`; `channel("sepet").send(3)` ve `.listen(…)`. `.last`, sonradan yüklenen parçaya son değeri verir.
@@ -90,7 +90,7 @@ Yönetim paneli: siteyi tarayıcıdan, isterseniz sunucudan ve telefondan yönet
 
 ### Özellikler
 
-- **Temalar artık kurulabilir paketler.** `typeset theme add` bir temayı git deposundan, klasörden ya da `.tar.gz` dosyasından kurar; `theme list` ve `theme remove` listeler ve kaldırır. Kurulan sürüm `typeset.lock`'a yazılır, derleme dosyaların değişmediğini denetler. Ayrıntı: [docs/themes.md](docs/themes.md).
+- **Temalar artık kurulabilir paketler.** `typeset theme add` bir temayı git deposundan, klasörden ya da `.tar.gz` dosyasından kurar; `theme list` ve `theme remove` listeler ve kaldırır. Kurulan sürüm `typeset.lock`'a yazılır, derleme dosyaların değişmediğini denetler. Ayrıntı: [docs/themes.md](docs/tr/themes.md).
 - **İki hazır tema**, ağ gerekmeden: `default` (blog ve rehber) ve yeni `docs` (kenar menülü belge sitesi). Yeni site: `typeset create sitem --theme docs`.
 - **Tema ayarları:** tema ayarlarını `theme.toml`'da tanımlar, site `[theme.options]` ile verir. Yanlış ad ya da tür satırıyla bildirilir. Ayarlar şablonda, Typst'te, TypeScript'te ve CSS'te okunur. `default`'un artık renk, yazı tipi, içindekiler ve liste görünümü ayarları var.
 - **Güncelleme:** `typeset theme upgrade` neyin değişeceğini ve sitenin kendi kopyasını tuttuğu dosyalardaki farkı gösterir, onay alınca kurar; `--dry-run` yalnızca gösterir. `typeset theme eject` temanın bir dosyasını siteye alır.
@@ -135,7 +135,7 @@ Yapılması zorunlu bir şey yok. `themes/`'e elle konmuş temalar, `theme.toml`
 
 ### Özellikler
 
-- Derleme kancaları (`[hooks]`): derlemeden önce ve sonra ayrı süreç olarak çalışan komutlar; TypeScript kancaları Node.js, Bun ya da Deno ile çalışır. Ayrıntı: [docs/extending.md](docs/extending.md).
+- Derleme kancaları (`[hooks]`): derlemeden önce ve sonra ayrı süreç olarak çalışan komutlar; TypeScript kancaları Node.js, Bun ya da Deno ile çalışır. Ayrıntı: [docs/extending.md](docs/tr/extending.md).
 - Şablonlar temanın (`@theme/<ad>`) ya da yerleşik (`@typeset/<ad>`) sürümünü adıyla genişletebilir.
 
 ## 0.5.0 - 2026-12-11
@@ -200,7 +200,7 @@ Bir sitede yapılacaklar (hepsi isteğe bağlı: yapılmazsa site yine derlenir,
 
 ### Özellikler
 
-- **TypeScript betikleri** ([docs/scripts.md](docs/scripts.md)), Node.js gerekmeden:
+- **TypeScript betikleri** ([docs/scripts.md](docs/tr/scripts.md)), Node.js gerekmeden:
   - `assets/`'teki `.ts` ve `.tsx` dosyalarını TypeScript'in kendi derleyicisi (`tsc` 7) denetliyor ve çeviriyor. tfw içe aktarılanları birleştiriyor, kullanılmayan kodu atıyor ve küçültüyor. Dosya adı içerik özetini taşıyor.
   - Şablonda `{{ script('js/main.ts') }}` betiği ve önceden yüklenecek ortak parçalarını yazıyor.
   - Desteklenenler: ortak parçalar, `import()` ile sonradan yükleme, Web Worker'lar, JSON ve WebAssembly içe aktarma, TSX (Preact, React, Solid…).

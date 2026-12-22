@@ -38,7 +38,7 @@ Depo var ama boş; `romlab.dev` ana adresinin DNS kaydı yok (alt adlar Cloudfla
 
 ### 20.5 Panel sunucuda
 
-- [ ] [docs/admin-server.md](../admin-server.md) adım adım izlenerek kurulur; kılavuzun yanlış ya da eksik yeri düzeltilir. 19.12'de denenemeyenler burada denenir: yayımlanan imaj, gerçek Coolify, GitHub anahtarı, HTTPS, gerçek telefon.
+- [ ] [docs/admin-server.md](../tr/admin-server.md) adım adım izlenerek kurulur; kılavuzun yanlış ya da eksik yeri düzeltilir. 19.12'de denenemeyenler burada denenir: yayımlanan imaj, gerçek Coolify, GitHub anahtarı, HTTPS, gerçek telefon.
 - [ ] Panelden yayımlanan değişiklik kendiliğinden yayına çıkar.
 - [ ] Panelin kalıcı klasörü silinip kılavuzla yeniden kurulur: sitenin hiçbir şeyi kaybolmamalı.
 

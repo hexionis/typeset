@@ -1,102 +1,102 @@
-[English](en/admin-server.md) · **Türkçe**
+**English** · [Türkçe](tr/admin-server.md)
 
-# Paneli sunucuda kullanmak
+# The Panel on a Server
 
-*[English →](en/admin-server.md)*
+*[Türkçe →](tr/admin-server.md)*
 
-[Yönetim paneli](admin.md) normalde yalnızca kendi bilgisayarınızda açılır. Bir sunucuya kurarsanız sitenizi telefondan ya da başka bir bilgisayardan da yönetirsiniz: tarayıcıda adresini açar, parolanızla girersiniz.
+The [admin panel](admin.md) normally opens only on your own computer. Put it on a server and you can manage the site from a phone or another computer as well: open its address in a browser and log in with your password.
 
-Sunucuda sitenin deposunun bir kopyası durur. Panel onu değiştirir; **Yayımla** değişiklikleri depoya gönderir ve siteniz her zamanki yoldan yayına çıkar.
+The server holds a copy of the site's repository. The panel changes that copy; **Publish** pushes the changes to the repository, and the site goes live the way it always does.
 
-## Ne gerekir?
+## What you need
 
-- Docker çalıştıran bir sunucu (aşağıda Coolify ile anlatılır).
-- Sitenin bir git deposu (GitHub gibi).
-- Aynı alan adının iki alt adı: biri panel (`panel.ornek.com`), biri önizleme (`onizleme.ornek.com`) için. İkisi de HTTPS ile açılmalı.
-- Telefonunuzda tek kullanımlık kod gösteren bir uygulama: Aegis, 2FAS, Google Authenticator ya da parola yöneticiniz.
+- A server that runs Docker (the steps below use Coolify).
+- A git repository of the site (on GitHub, for example).
+- Two subdomains of one domain: one for the panel (`panel.example.com`), one for the preview (`preview.example.com`). Both need HTTPS.
+- An app on your phone that shows one-time codes: Aegis, 2FAS, Google Authenticator or your password manager.
 
-## Coolify'da kurmak
+## Setting it up in Coolify
 
-1. **Yeni kaynak açın:** projede **New Resource → Docker Compose Empty**. İçine [deploy/admin/compose.yaml](../deploy/admin/compose.yaml) dosyasını yapıştırın.
-2. **Değişkenleri doldurun** (**Environment Variables**):
+1. **Add a resource:** **New Resource → Docker Compose Empty** in your project. Paste [deploy/admin/compose.yaml](../deploy/admin/compose.yaml) into it.
+2. **Fill in the variables** (**Environment Variables**):
 
-   | Değişken | Örnek |
+   | Variable | Example |
    |---|---|
-   | `SITE_REPOSITORY` | `git@github.com:adiniz/siteniz.git` |
-   | `PANEL_ADDRESS` | `https://panel.ornek.com` |
-   | `PREVIEW_ADDRESS` | `https://onizleme.ornek.com` |
-   | `GIT_NAME`, `GIT_EMAIL` | Panelden yapılan yayımlarda görünecek ad ve e-posta |
+   | `SITE_REPOSITORY` | `git@github.com:you/your-site.git` |
+   | `PANEL_ADDRESS` | `https://panel.example.com` |
+   | `PREVIEW_ADDRESS` | `https://preview.example.com` |
+   | `GIT_NAME`, `GIT_EMAIL` | The name and e-mail on what the panel publishes |
 
-   Site deponun bir alt klasöründeyse `SITE_FOLDER` değişkenini compose dosyasına ekleyin.
-3. **Alan adlarını verin** (**Domains**, `panel` servisi): `https://panel.ornek.com:1112` ve `https://onizleme.ornek.com:1111`. Sondaki sayı konteynerin portudur, adreste görünmez. Cloudflare Tunnel kullanıyorsanız ikisini de `http://` ile yazın ([nedeni](deploy.md#coolify)); 2. adımdaki adresler yine `https://` kalır.
-4. **Başlatın ve kayda bakın** (**Logs**). İlk açılışta panel kendine bir anahtar üretir ve `ssh-ed25519 …` diye başlayan satırı yazar. Onu GitHub'da deponun **Settings → Deploy keys → Add deploy key** sayfasına ekleyin; **Allow write access** işaretli olsun. Panel yarım dakikada bir yeniden dener ve siteyi kendisi alır.
-5. **Parolanızı belirleyin** (**Terminal**):
+   If the site is in a folder of the repository, add `SITE_FOLDER` to the compose file.
+3. **Set the domains** (**Domains**, service `panel`): `https://panel.example.com:1112` and `https://preview.example.com:1111`. The number is the container's port and is not part of the address. Behind a Cloudflare Tunnel, write both with `http://` ([why](deploy.md)); the addresses in step 2 stay `https://`.
+4. **Start it and open the logs.** At its first start the panel makes a key and prints a line that begins with `ssh-ed25519 …`. Add it to the repository on GitHub: **Settings → Deploy keys → Add deploy key**, with **Allow write access** on. The panel tries again every half minute and gets the site by itself.
+5. **Set your password** (**Terminal**):
 
    ```sh
    typeset-admin password
    ```
 
-   En az 12 karakterlik bir parola yazın, çıkan kareyi telefonunuzdaki uygulamayla okutun ve gösterdiği 6 rakamı girin.
-6. `https://panel.ornek.com` adresini açın ve girin.
+   Type a password of at least 12 characters, scan the square with the app on your phone and enter the 6 digits it shows.
+6. Open `https://panel.example.com` and log in.
 
-Yayımladığınız sitenin kendiliğinden güncellenmesi, sitenin kendi Coolify kaynağındaki webhook'a bağlıdır ([Yayına almak](deploy.md#coolify)).
+Whether the published site updates by itself depends on the webhook of the site's own Coolify resource ([Deployment](deploy.md)).
 
-## Giriş ve oturumlar
+## Logging in and sessions
 
-- Parola ve kod birlikte sorulur. Bir kod bir kez kullanılır.
-- Üç yanlış denemeden sonra bekleme her seferinde iki katına çıkar (en çok 15 dakika). Bekleme bütün yabancı tarayıcılar için ortaktır; daha önce girdiğiniz bir tarayıcı bundan etkilenmez.
-- Üç gün kullanılmayan oturum kapanır; her oturum en çok 14 gün sürer.
-- **Ayarlar → Oturumlar**'da açık oturumlar, kapatma düğmeleri ve son olanlar vardır: girişler, yanlış denemeler, yazılan ve silinen dosyalar, yayımlar.
-- Oturum siz yazarken biterse yazdıklarınız sayfada durur: yukarıda çıkan bağlantıdan yeniden girin ve sekmeye dönün.
+- The password and the code are asked together. A code works once.
+- After three wrong tries the wait doubles each time (15 minutes at most). All unknown browsers share it; a browser you logged in with before is not affected.
+- A session ends after three days without use, and after 14 days at the latest.
+- **Settings → Sessions** lists the open sessions, with buttons to end them, and what happened: logins, wrong tries, files written and deleted, releases.
+- If the session ends while you write, the text stays on the page: log in again with the link at the top and return to the tab.
 
-**Parolayı ya da telefonu kaybettiyseniz** 5. adımdaki komutu yeniden çalıştırın. Yeni parola eskisinin yerine geçer, açık oturumların hepsi kapanır.
+**Lost the password or the phone?** Run the command of step 5 again. The new password replaces the old one, and all open sessions end.
 
-## Sunucuda kapalı olanlar
+## What is off on a server
 
-Çalınan bir oturum sunucuda program çalıştıramasın diye panel orada şunları yapmaz:
+So that a stolen session cannot run programs on the server, the panel there does not:
 
-- Kancaları (`[hooks]`) çalıştırmaz ve değiştirmez. Siteniz içeriğini bir kancayla üretiyorsa önizlemede eksik görünür.
-- npm paketi eklemez, tema kurmaz ve güncellemez.
-- `package.json`, `Dockerfile` gibi dosyalara ve betik klasörlerine yazmaz; yalnızca `content/`, `data/`, `assets/`, `static/`, `i18n/`, `templates/`, `themes/` ve `site.toml` değişir.
-- Yayımdan sonra haber verilecek adresi değiştirmez; gerekiyorsa `TYPESET_DEPLOY_HOOK` değişkeniyle verin.
+- run or change hooks (`[hooks]`). A site whose content comes from a hook looks incomplete in the preview.
+- add npm packages, or install and update themes.
+- write to files such as `package.json` and `Dockerfile`, or to script folders; only `content/`, `data/`, `assets/`, `static/`, `i18n/`, `templates/`, `themes/` and `site.toml` change.
+- change the address that is told of a release; set `TYPESET_DEPLOY_HOOK` if you need one.
 
-Bunları kendi bilgisayarınızda yapıp yayımlayın. Riski kabul ediyorsanız compose dosyasına `command: --allow-programs` ekleyerek hepsini açabilirsiniz.
+Do these on your computer and publish them. If you accept the risk, `command: --allow-programs` in the compose file turns all of it on.
 
-## Güvenlik
+## Security
 
-- **Giriş yapmadan hiçbir şey görünmez:** ne site adı ne taslaklar. Önizleme adresi de aynı oturumu ister ve arama motorlarına kapalıdır.
-- **Yalnızca HTTPS:** çerezler başka türlü gönderilmez, `http://` ile gelen istek reddedilir.
-- **Parola saklanmaz:** yalnızca özeti (argon2id) durur. Kodun anahtarı ve oturumlar `/data/state` içinde, yalnızca panelin okuyabildiği dosyalardadır ve sitenin klasöründe değildir; sayfalar ve betikler onlara ulaşamaz.
-- **Sitenin klasörüne gizli bilgi koymayın** (`.env` gibi): panele giren biri klasördeki dosyaları bir sayfada gösterebilir.
-- `/data` klasörünü yedekliyorsanız yedeği de gizli tutun: deponuza yazabilen anahtar oradadır.
-- Giriş, oturum ve erişim bölümleri OWASP ASVS 5.0'a göre gözden geçirildi. Bilinen eksikler: parola, sızmış parolalar listesinde aranmaz; yanlış denemeler size bildirilmez, yalnızca kayda yazılır; geçiş anahtarı (passkey) yoktur.
+- **Nothing shows without the login:** not the site's name, not the drafts. The preview's address asks for the same session and is closed to search engines.
+- **HTTPS only:** the cookies are not sent otherwise, and a request that came by `http://` is refused.
+- **The password is not kept**, only its hash (argon2id). The key of the codes and the sessions are under `/data/state`, in files only the panel can read, outside the site's folder; pages and scripts cannot reach them.
+- **Keep no secrets in the site's folder** (such as `.env`): somebody in the panel could show its files on a page.
+- If you back up `/data`, keep the backup secret too: the key that can write to your repository is in it.
+- Login, sessions and access were reviewed against OWASP ASVS 5.0. Known gaps: the password is not looked up in lists of leaked ones, wrong tries are only logged, not reported to you, and there are no passkeys.
 
-## Docker olmadan
+## Without Docker
 
 ```sh
 typeset admin password --root /srv/site
-typeset admin --root /srv/site --address https://panel.ornek.com --site-address https://onizleme.ornek.com
+typeset admin --root /srv/site --address https://panel.example.com --site-address https://preview.example.com
 ```
 
-Panel `127.0.0.1:1112`'yi, önizleme `127.0.0.1:1111`'i dinler; önlerine HTTPS'i sağlayan bir vekil sunucu koyun. Caddy için yeterli olan:
+The panel listens at `127.0.0.1:1112` and the preview at `127.0.0.1:1111`; put a reverse proxy with HTTPS in front of them. For Caddy this is enough:
 
 ```text
-panel.ornek.com {
+panel.example.com {
 	reverse_proxy 127.0.0.1:1112
 }
-onizleme.ornek.com {
+preview.example.com {
 	reverse_proxy 127.0.0.1:1111
 }
 ```
 
-Parola komutunu paneli çalıştıran kullanıcıyla çalıştırın: giriş bilgileri o kullanıcının `~/.local/state/typeset/admin/` klasöründedir.
+Run the password command as the user that runs the panel: the login is in that user's `~/.local/state/typeset/admin/`.
 
-## Sorun giderme
+## Troubleshooting
 
-| Görünen | Ne yapmalı |
+| You see | What to do |
 |---|---|
-| "Bu panelin parolası henüz yok" | 5. adımdaki komutu çalıştırın. |
-| "Bu adres yalnızca HTTPS ile açılır" | `https://` ile açın. Yine çıkıyorsa vekil sunucu isteği `X-Forwarded-Proto: http` ile iletiyordur. |
-| `this is not the panel's address` | `PANEL_ADDRESS` tarayıcıdaki adresle aynı değil ya da iki alan adının portları karışmış. |
-| Kod hep yanlış | Telefonun ya da sunucunun saati yanlıştır; bir dakikalık fark yeter. |
-| Önizleme boş | İki adres aynı alan adının alt adları değilse tarayıcı önizlemenin çerezini engeller. |
+| "This panel has no password yet" | Run the command of step 5. |
+| "This address opens with HTTPS only" | Open it with `https://`. If it stays, the proxy forwards the request with `X-Forwarded-Proto: http`. |
+| `this is not the panel's address` | `PANEL_ADDRESS` is not the address in the browser, or the ports of the two domains are swapped. |
+| The code is always wrong | The clock of the phone or the server is off; a minute is enough. |
+| The preview is empty | If the two addresses are not subdomains of one domain, the browser blocks the preview's cookie. |

@@ -35,7 +35,7 @@ typeset dev --open
 
 Change a file in `content/` and watch the browser follow. When you like what you see, `typeset build` writes the finished site to `dist/`, ready for any web server.
 
-Ready-made programs are for Linux (x86_64 and ARM64). There is a Docker image, `ghcr.io/hexionis/typeset`, and you can [build from source](docs/en/getting-started.md).
+Ready-made programs are for Linux (x86_64 and ARM64). There is a Docker image, `ghcr.io/hexionis/typeset`, and you can [build from source](docs/getting-started.md).
 
 ## Rather not use a terminal?
 
@@ -45,7 +45,7 @@ typeset admin
 
 ![The panel's editor: the text on the left, the live page on the right](docs/images/admin-editor.png)
 
-The panel opens in your browser. Write with the real page beside you, add pictures, arrange menus, change colours, and publish with one button. It works on the site's own files, so you can move between the panel and your text editor whenever you like. [Tour of the panel](docs/en/admin.md)
+The panel opens in your browser. Write with the real page beside you, add pictures, arrange menus, change colours, and publish with one button. It works on the site's own files, so you can move between the panel and your text editor whenever you like. [Tour of the panel](docs/admin.md)
 
 ## What you get
 
@@ -65,16 +65,16 @@ Typeset suits blogs, documentation, project pages and course notes. It does not 
 
 | I want to… | Read |
 |---|---|
-| make my first site | [Getting started](docs/en/getting-started.md) |
-| write pages, blogs, tags, several languages | [Writing content](docs/en/content.md) |
-| change a setting | [Configuration](docs/en/configuration.md) |
-| manage the site from the browser | [The panel](docs/en/admin.md), also [on a server](docs/en/admin-server.md) |
-| change how it looks | [Themes](docs/en/themes.md), [Templates](docs/en/templates.md) |
-| add scripts or interactive parts | [Scripts](docs/en/scripts.md), [Islands](docs/en/islands.md) |
-| run my own program during a build | [Extending Typeset](docs/en/extending.md) |
-| put it online | [Deployment](docs/en/deploy.md) |
-| look up a command | [Commands](docs/en/commands.md) |
-| know what will not change under me | [Public surface](docs/en/reference/surface.md), [Compatibility](docs/en/compatibility.md) |
+| make my first site | [Getting started](docs/getting-started.md) |
+| write pages, blogs, tags, several languages | [Writing content](docs/content.md) |
+| change a setting | [Configuration](docs/configuration.md) |
+| manage the site from the browser | [The panel](docs/admin.md), also [on a server](docs/admin-server.md) |
+| change how it looks | [Themes](docs/themes.md), [Templates](docs/templates.md) |
+| add scripts or interactive parts | [Scripts](docs/scripts.md), [Islands](docs/islands.md) |
+| run my own program during a build | [Extending Typeset](docs/extending.md) |
+| put it online | [Deployment](docs/deploy.md) |
+| look up a command | [Commands](docs/commands.md) |
+| know what will not change under me | [Public surface](docs/reference/surface.md), [Compatibility](docs/compatibility.md) |
 
 Two sites to take apart: [`examples/showcase/`](examples/showcase/) uses every feature, and [`examples/docs/`](examples/docs/) is a documentation site in two languages.
 

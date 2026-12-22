@@ -25,7 +25,7 @@ designed or built in this repo; only a generic example site lives here.
 | What | Language |
 |---|---|
 | Code, code comments, commit messages | English |
-| User docs (`README.md`, `docs/en/`) | English first (owner, 2026-12-22), with a Turkish version (`README.tr.md`, `docs/`); each starts with a link to the other. Being rewritten from scratch in English: only the README is done |
+| User docs (`README.md`, `docs/*.md`) | English first (owner, 2026-12-22), with a Turkish version (`README.tr.md`, `docs/tr/`); each starts with a link to the other. Being rewritten from scratch in English: only the README is done |
 | `PLAN.md`, `docs/tasks/`, `docs/decisions/`, `docs/ARCHITECTURE.md` | Turkish until they are rewritten |
 | File and folder names | **English**, always |
 

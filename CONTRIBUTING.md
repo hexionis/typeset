@@ -1,6 +1,6 @@
 # Katkı rehberi
 
-Typeset'e katkı vermeden önce mimari sınırları ve geliştirme kurallarını gözden geçirin: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [PLAN.md](PLAN.md) ve [docs/compatibility.md](docs/compatibility.md).
+Typeset'e katkı vermeden önce mimari sınırları ve geliştirme kurallarını gözden geçirin: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [PLAN.md](PLAN.md) ve [docs/compatibility.md](docs/tr/compatibility.md).
 
 ## Geliştirme kurulumu
 
@@ -34,7 +34,7 @@ Ek kurallar:
 
 - Her yeni HTML öğe eşlemesinin `insta` anlık görüntü testi olmalıdır.
 - Bağımlılık değiştiyse `licenses/THIRD-PARTY.md` dosyası `licenses/about.toml` içindeki komutla yenilenmelidir (`cargo deny check` de temiz geçmelidir).
-- Açık yüzeyi etkileyen değişikliklerde [docs/reference/surface.md](docs/reference/surface.md) ve anlık görüntü testleri (`crates/typeset-site/tests/surface.rs`, `crates/typeset-cli/tests/surface.rs`) birlikte güncellenmelidir.
+- Açık yüzeyi etkileyen değişikliklerde [docs/reference/surface.md](docs/tr/reference/surface.md) ve anlık görüntü testleri (`crates/typeset-site/tests/surface.rs`, `crates/typeset-cli/tests/surface.rs`) birlikte güncellenmelidir.
 
 ## Mimari sınırlar
 

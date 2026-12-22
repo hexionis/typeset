@@ -1,132 +1,132 @@
-[English](en/themes.md) · **Türkçe**
+**English** · [Türkçe](tr/themes.md)
 
-# Temalar
+# Themes
 
-Tema, bir sitenin görünümünü veren hazır klasördür: şablonlar, CSS ve TypeScript, arayüz sözcükleri. Site `themes/<ad>/` altındaki temayı `site.toml`'da adıyla seçer:
+A theme is a self-contained directory under `themes/<name>/` that gives a site its look and feel: templates, CSS and TypeScript, and interface strings. Select a theme in `site.toml`:
 
 ```toml
 theme = "default"
 ```
 
-Site, temanın herhangi bir dosyasını kendi aynı yoldaki dosyasıyla ezebilir: sitenin `templates/page.html`'i temanınkinin yerine geçer ([Şablonlar](templates.md#şablonlar-nerede-aranır)).
+A site can override any file from its theme simply by placing a file at the same path in the site root—`templates/page.html` overrides the theme's `templates/page.html` ([Templates](templates.md#template-lookup-order)).
 
-Bu sayfada:
+On this page:
 
-- **Tema kullanmak:** [hazır temalar](#hazır-temalar), [kurmak](#tema-kurmak), [ayarlamak](#temayı-ayarlamak), [güncellemek](#temayı-güncellemek), [bir dosyasını değiştirmek](#temanın-bir-dosyasını-değiştirmek).
-- **Tema yazmak:** [başlamak](#tema-yazmak), [klasörü](#bir-temanın-klasörü), [`theme.toml`](#themetoml), [ayarları](#temanın-ayarları), [başka bir temayı genişletmek](#başka-bir-temayı-genişletmek), [Typst yardımcıları](#temanın-typst-yardımcıları), [npm paketleri](#temanın-npm-paketleri).
-- **[Tema yayımlamak](#tema-yayımlamak).**
+- **Using themes:** [built-in themes](#built-in-themes), [installing](#installing-a-theme), [configuring](#configuring-a-theme), [upgrading](#upgrading-a-theme), [overriding a file](#overriding-a-theme-file).
+- **Authoring themes:** [getting started](#authoring-a-theme), [directory layout](#theme-directory-layout), [`theme.toml`](#themetoml), [theme options](#theme-options), [extending another theme](#extending-another-theme), [Typst helpers](#theme-typst-helpers), [npm packages](#theme-npm-packages).
+- **[Publishing a theme](#publishing-a-theme).**
 
-## Hazır temalar
+## Built-in Themes
 
-Typeset iki temayla gelir. Adlarıyla, ağ gerekmeden kurulurlar:
+Typeset ships with two ready-to-use themes that install offline by name:
 
 ```sh
-typeset create sitem --theme docs     # yeni siteyle birlikte
-typeset theme add default             # var olan siteye
+typeset create mysite --theme docs    # with a new site
+typeset theme add default             # into an existing site
 ```
 
-Yeni bir Typeset sürümü temanın yeni hâlini getirirse `typeset theme upgrade docs` onu kurar.
+When a newer Typeset release updates a built-in theme, `typeset theme upgrade docs` upgrades your copy cleanly.
 
-**`default`: blog ve rehber.** Üstte menü ve arama, ortada metin; yazı listeleri, etiketler, sayfalama, yazarlar, okuma süresi; yazının üstünde serisi, altında ilgili sayfalar ve koleksiyondaki önceki ve sonraki yazı.
+**`default`: blog and guide.** Top navigation and search, centered readable column; post lists, tags, pagination, authors, reading time; series box above a post, related pages and previous/next navigation below.
 
-| Ayar | Tür | Varsayılan | Açıklama |
+| Option | Type | Default | Description |
 |---|---|---|---|
-| `accent`, `accent_dark` | color | `"#0b5cad"`, `"#7cb7ff"` | Bağlantı ve düğmelerin rengi, açık ve koyu görünümde |
-| `font` | `sans` \| `serif` \| `mono` | `"sans"` | Metnin yazı tipi ailesi; font indirilmez |
-| `toc` | bool | `false` | Her sayfada içindekiler |
-| `list` | `list` \| `cards` | `"list"` | Yazı listelerinin görünümü |
+| `accent`, `accent_dark` | color | `"#0b5cad"`, `"#7cb7ff"` | Link and button accent color in light and dark modes |
+| `font` | `sans` \| `serif` \| `mono` | `"sans"` | System font family; no external fonts downloaded |
+| `toc` | bool | `false` | Show table of contents on every page |
+| `list` | `list` \| `cards` | `"list"` | Layout style for post listings |
 
-**`docs`: belge sitesi.** Solda bütün koleksiyonların menüsü (küçük ekranda düğmeyle açılır), üstte geniş arama, sağda sayfanın başlıkları, altta önceki ve sonraki sayfa; seriler, ilgili sayfalar ve okuma süresi.
+**`docs`: documentation site.** Sidebar listing all collections (collapsible on small screens), wide search bar, right-hand page TOC, bottom previous/next links, series, related pages, and reading time.
 
-| Ayar | Tür | Varsayılan | Açıklama |
+| Option | Type | Default | Description |
 |---|---|---|---|
-| `accent`, `accent_dark` | color | `"#0f6b63"`, `"#5fd6c6"` | Bağlantıların ve menüde açık olan sayfanın rengi |
-| `font` | `sans` \| `serif` \| `mono` | `"sans"` | Metnin yazı tipi ailesi; font indirilmez |
-| `sections` | metin listesi | `[]` | Menüdeki koleksiyonlar, sırasıyla (`["rehber", "api"]`); boşsa hepsi. Çok dilli sitede her dilin adlarını yazın |
-| `toc` | bool | `true` | Sayfanın yanında başlıkları |
-| `repository` | url | | Projenin kaynak kodu; menüde bağlantı olur |
-| `edit_url` | url | | Sitenin klasörünün düzenleme adresi (`https://github.com/ad/depo/edit/main`); her sayfaya "Bu sayfayı düzenle" bağlantısı koyar |
+| `accent`, `accent_dark` | color | `"#0f6b63"`, `"#5fd6c6"` | Link and active sidebar item color |
+| `font` | `sans` \| `serif` \| `mono` | `"sans"` | System font family; no external fonts downloaded |
+| `sections` | list of strings | `[]` | Collections to show in the sidebar in order (`["guide", "api"]`); empty shows all. In multilingual sites, list section names for every language |
+| `toc` | bool | `true` | Right-hand table of contents |
+| `repository` | url | | Project repository link shown in the navigation |
+| `edit_url` | url | | Base edit URL (`https://github.com/user/repo/edit/main`); adds an "Edit this page" link to every page |
 
-Menüdeki koleksiyonlar, klasörlerindeki `index.typ`'nin `weight`'ine, sonra başlığa göre dizilir; iç içe koleksiyonlar iç içe görünür. Koleksiyonda olmayan sayfalar menüde yer almaz: onları `site.toml`'daki `[menu]` ile üst menüye koyun.
+Sidebar collections sort by their `index.typ` `weight`, then by title; nested collections appear nested. Pages outside collections do not appear in the sidebar—put them in `[menu]` in `site.toml`.
 
-Bir sayfa içindekileri kendi `toc: true` ya da `toc: false` alanıyla açıp kapatır (iki temada da). `docs` sayfalara üç kutu da verir:
+Individual pages can toggle the TOC with `toc: true` or `toc: false` in frontmatter (in both themes). `docs` also provides three callout boxes to Typst pages:
 
 ```typst
 #import "@typeset/theme:0.1.0": note, tip, warning
-#warning(title: [Önce yedekleyin])[Bu komut dosyaları siler.]
+#warning(title: [Back up first])[This command deletes files.]
 ```
 
-## Tema kurmak
+## Installing a Theme
 
 ```sh
-typeset theme add https://github.com/ayse/belge.git#v1.2.0
+typeset theme add https://github.com/alice/docs-theme.git#v1.2.0
 ```
 
-Kaynak şunlardan biri olabilir:
+The source can be any of the following:
 
-| Kaynak | Örnek |
+| Source | Example |
 |---|---|
-| Typeset'le gelen tema | `default`, `docs` |
-| Git deposu; `#` sonrası etiket, dal ya da commit | `https://…/belge.git#v1.2.0`, `git@github.com:ayse/belge.git`, `file:///home/ayse/belge` |
-| Bilgisayardaki bir klasör (adı `default` ya da `docs` ise başına `./` yazın) | `../belge`, `./docs` |
-| `.tar.gz` dosyası ya da adresi | `belge-1.2.0.tar.gz`, `https://…/belge-1.2.0.tar.gz` |
+| Built-in theme | `default`, `docs` |
+| Git repository; `#` selects a tag, branch, or commit | `https://…/docs-theme.git#v1.2.0`, `git@github.com:alice/docs-theme.git`, `file:///home/alice/docs-theme` |
+| Local directory (prefix `./` if named `default` or `docs`) | `../docs-theme`, `./docs` |
+| `.tar.gz` archive path or URL | `docs-theme-1.2.0.tar.gz`, `https://…/docs-theme-1.2.0.tar.gz` |
 
-Git kaynakları için bilgisayarda `git` kurulu olmalıdır; yalnızca istenen sürüm indirilir, geçmişi indirilmez.
+Git sources require `git` on `PATH`; only the requested revision is fetched (shallow clone).
 
-Kurulum sırasında:
+During installation:
 
-1. Tema `.typeset/tmp/` altına indirilir.
-2. `theme.toml`'u denetlenir. Kurulacak temanın `theme.toml`'u olmalıdır, adı ve sürümü buradan alınır.
-3. Tema bu Typeset sürümüyle çalışmıyorsa (`typeset = "…"`) kurulmaz.
-4. Tema `themes/<ad>/`'ye taşınır ve `typeset.lock`'a yazılır. Aynı adla kurulu bir tema varsa önce onu kaldırmak gerekir.
-5. Typeset, sitenin bu temayı kullanmasını isteyip istemediğinizi sorar. Evet derseniz `site.toml`'a `theme = "<ad>"` yazar; dosyadaki yorumlar ve düzen korunur.
-6. Temanın betikleri sitenin `package.json`'unda olmayan npm paketleri istiyorsa (`[npm]`) bunlar listelenir. Typeset onları `typeset add` ile eklemeyi önerir.
+1. The theme is fetched into `.typeset/tmp/`.
+2. `theme.toml` is validated (required for installed themes; provides `name` and `version`).
+3. Compatibility with the running Typeset version (`typeset = "…"`) is checked.
+4. The theme is moved to `themes/<name>/` and recorded in `typeset.lock`. If a theme with that name already exists, remove it first.
+5. Typeset asks whether to activate the theme in `site.toml` (`theme = "<name>"`), preserving comments and formatting.
+6. Any npm packages declared in `[npm]` that are missing from `package.json` are listed with a prompt to add them via `typeset add`.
 
-`--yes` bütün soruları evet diye geçer. Komut terminalden çalışmıyorsa ve `--yes` verilmemişse soru sorulmaz; Typeset hiçbir şeyi değiştirmez, yalnızca ne yapılacağını söyler.
+Pass `--yes` to accept all prompts non-interactively. In non-TTY environments without `--yes`, Typeset makes no edits and prints the required commands instead.
 
-Tema başka bir temayı genişletiyorsa (`extends`), o temanın da ayrıca kurulması gerekir; Typeset bunu hatırlatır.
+If a theme extends another (`extends`), install the parent theme as well; Typeset reminds you.
 
-**Arşivler güvenli açılır.** Klasörün dışına çıkan yollar (`../`), mutlak yollar ve bağlantılar (symlink) içeren bir arşiv kurulmaz. Bir tema en fazla 50 MB ve 10.000 dosya olabilir.
+**Safe extraction.** Archives containing path traversal (`../`), absolute paths, or symlinks are rejected. Themes are limited to 50 MB and 10,000 files.
 
 ### `typeset.lock`
 
-Kurulan her temanın nereden geldiğini, hangi sürümün kurulduğunu ve dosyalarının özetini tutar:
+Records the source, version, and content hash of every installed theme:
 
 ```toml
 version = 1
 
 [[theme]]
-name = "belge"
+name = "docs-theme"
 version = "1.2.0"
-source = "https://github.com/ayse/belge.git"
+source = "https://github.com/alice/docs-theme.git"
 ref = "v1.2.0"
 commit = "3f2a…"
 hash = "blake3:…"
 ```
 
-`themes/` ve `typeset.lock` git'e eklenir. Böylece siteyi alan herkes aynı temayla derler. Bu dosyayı `typeset theme` komutları yazar; elle düzenlemeyin.
+Commit both `themes/` and `typeset.lock` to git so every contributor and CI run builds with the exact same theme. Do not edit `typeset.lock` manually.
 
-`typeset build` ve `typeset doctor` her derlemede kilidi denetler:
+`typeset build` and `typeset doctor` verify the lockfile on every build:
 
-- Bir temanın dosyaları kurulduğundan beri değişmişse uyarı verirler; `--strict` ile bu bir hatadır. Temanın bir dosyasını değiştirmek için dosyanın kopyasını sitenin aynı yoluna koyun ([Şablonlar](templates.md#şablonlar-nerede-aranır)).
-- Kilitte olup `themes/`'te olmayan bir tema hatadır. Hata mesajı, temayı yeniden kuran `typeset theme add` komutunu da verir.
+- Modifying an installed theme's files directly emits a warning (an error under `--strict`). Override files in the site root instead ([Templates](templates.md#template-lookup-order)).
+- A locked theme missing from `themes/` fails the build and prints the `typeset theme add` command to restore it.
 
-Kilitte olmayan, elle `themes/`'e konmuş temalar da çalışır; bunlar denetlenmez.
+Themes placed manually in `themes/` without a lockfile entry still work without lock verification.
 
-### Listelemek ve kaldırmak
+### Listing and Removing
 
 ```sh
 typeset theme list
-typeset theme remove belge
+typeset theme remove docs-theme
 ```
 
-`list` temaları sürümleri, kaynakları, sitenin hangisini kullandığı ve elle değişmiş olanlarla gösterir. `remove` temayı siler. Tema site ya da başka bir tema tarafından kullanılıyorsa önce sorar.
+`list` displays installed themes, versions, sources, the active theme, and any local modifications. `remove` deletes a theme, prompting first if it is active or extended by another theme.
 
-Yeni bir site bir temayla da başlayabilir: `typeset create site --theme <kaynak>`.
+Start a new site with a theme directly via `typeset create mysite --theme <source>`.
 
-## Temayı ayarlamak
+## Configuring a Theme
 
-Temanın hangi ayarları olduğunu `typeset theme info <ad>` gösterir. Ayarlar `site.toml`'da `theme` tablo olarak yazılarak verilir:
+Run `typeset theme info <name>` to see all available options. Set them in `site.toml` using the table form of `theme`:
 
 ```toml
 [theme]
@@ -134,103 +134,99 @@ name = "docs"
 
 [theme.options]
 accent = "#8a3ffc"
-repository = "https://github.com/ayse/proje"
+repository = "https://github.com/alice/project"
 ```
 
-Yazılmayan ayar temanın varsayılanını alır. Yanlış adlı ya da türü yanlış bir ayar derlemeyi durdurur ve satırını gösterir. Bir profil kendi ayarını kullanabilir ([Yapılandırma](configuration.md#temanın-ayarları-themeoptions)).
+Omitted options use the theme's defaults. Misspelled or mistyped options fail the build with line numbers. Profiles can override options per environment ([Configuration](configuration.md#theme-options-themeoptions)).
 
-## Temayı güncellemek
+## Upgrading a Theme
 
 ```sh
-typeset theme upgrade belge --dry-run       # yalnızca göster
-typeset theme upgrade belge                 # göster, sor, kur
-typeset theme upgrade belge --to v2.0.0     # git'te başka bir sürüme geç
+typeset theme upgrade docs-theme --dry-run      # preview only
+typeset theme upgrade docs-theme                # review, confirm, install
+typeset theme upgrade docs-theme --to v2.0.0    # switch git ref
 ```
 
-Typeset temanın yeni halini kurulduğu yerden indirir (`typeset.lock`'taki kaynak). Önce neyin değişeceğini gösterir, sonra sorar:
+Typeset fetches the new version from the source recorded in `typeset.lock` and shows a summary before applying changes:
 
-- **Eklenen, değişen ve silinen tema dosyaları.**
-- **Sitenin kendi kopyası olan dosyalar.** Sitenin kendi kopyasını tuttuğu bir tema dosyası değişmişse, temanın eski ve yeni hali arasındaki fark gösterilir. Böylece hangi değişikliği kendi kopyanıza taşıyacağınızı görürsünüz.
-- **Ayarlar.**
-  - Yeni sürüm bir ayarın adını değiştirdiyse (`renamed_from`) güncelleme `site.toml`'daki adı da değiştirir; yorumlar korunur.
-  - Sitenin kullandığı bir ayar yeni sürümde yoksa güncelleme yapılmaz: önce o ayarı `site.toml`'dan çıkarın.
-  - Yeni sürüm zorunlu bir ayar eklediyse ya da bir ayarın türünü değiştirdiyse, güncellemeden sonra `site.toml`'a ne yazılması gerektiği söylenir.
+- **Added, modified, and deleted theme files.**
+- **Overridden site files:** if a theme file that your site overrides changed upstream, Typeset shows the upstream diff so you can port improvements into your copy.
+- **Options:**
+  - Renamed options (`renamed_from`) are automatically renamed in `site.toml` while preserving comments.
+  - If your site sets an option removed in the new version, the upgrade pauses until you remove it from `site.toml`.
+  - Newly required options or type changes are reported clearly.
 
-Temanın dosyaları kurulduktan sonra elle değiştirilmişse güncelleme durur, çünkü o değişiklikler silinir. Değişiklikleri sitenin kendi kopyasına taşıyın (aşağıda), sonra `--force` ile güncelleyin.
+If the installed theme was edited in place, `upgrade` refuses to overwrite your changes; move them into site overrides (below) and re-run with `--force`.
 
-Git'ten kurulan bir tema, kurulduğu sürüm adına (`#main` gibi bir dal ya da `#v1.2.0` gibi bir etiket) bağlı kalır. Bir dal ilerledikçe güncelleme yenisini getirir; bir etiket aynı kalır. Başka bir sürüme geçmek için `--to` kullanılır.
+Git themes track their installed ref (branches advance; tags stay pinned). Use `--to` to switch tags or branches.
 
-## Temanın bir dosyasını değiştirmek
+## Overriding a Theme File
 
-Tema dosyalarını yerinde değiştirmeyin: güncellemede silinirler. Dosyayı siteye alın ve orada değiştirin:
+Never edit files directly inside `themes/<name>/`—upgrades overwrite them. Copy or extend the file into your site instead:
 
 ```sh
-typeset theme eject belge assets/css/style.css
-typeset theme eject belge templates/page.html --extend
+typeset theme eject docs-theme assets/css/style.css
+typeset theme eject docs-theme templates/page.html --extend
 ```
 
-İlki dosyayı sitenin aynı yoluna kopyalar; site artık kendi kopyasını kullanır. Şablonlarda `--extend` daha iyidir: temanınkini kopyalamak yerine onu genişleten boş bir şablon yazar (`{% extends "@theme/page.html" %}`) ve temanın blok adlarını listeler. Yalnızca değiştirmek istediğiniz bloğu yazarsınız; tema güncellendiğinde geri kalanı güncel kalır.
+The first form copies the file into the site at the same relative path. For templates, `--extend` is preferred: it generates a minimal `{% extends "@theme/page.html" %}` wrapper listing available blocks so future theme updates keep flowing through unchanged blocks.
 
-## Bir temanın klasörü
+## Theme Directory Layout
 
 ```text
 themes/default/
-  theme.toml      temanın kimliği (aşağıda)
-  templates/      şablonlar (paylaşım görseli için og.typ, PDF için pdf.typ da burada)
-  assets/         CSS, TypeScript, yazı tipleri, görseller
-  i18n/           arayüz sözcükleri (tr.toml, en.toml…)
-  static/         olduğu gibi kopyalanan dosyalar (favicon, robots.txt…)
-  data/           veri dosyaları (TOML, JSON, YAML, CSV); site aynı adlısını koyarak değiştirir
-  typst/lib.typ   sayfaların içe aktarabildiği Typst yardımcıları
+  theme.toml      theme metadata and option schema (below)
+  templates/      Jinja templates (plus og.typ and pdf.typ)
+  assets/         CSS, TypeScript, fonts, images
+  i18n/           interface strings (en.toml, tr.toml, …)
+  static/         copied verbatim (favicon, robots.txt, …)
+  data/           default data files (TOML, JSON, YAML, CSV) and schemas
+  typst/lib.typ   Typst helper functions importable by pages
 ```
 
 ## `theme.toml`
 
-Temanın adını, sürümünü ve hangi Typeset sürümleriyle çalıştığını söyler. İsteğe bağlıdır: `theme.toml`'u olmayan bir tema da çalışır, adı klasörünün adıdır.
+Declares the theme's identity, version, compatible Typeset range, and options. Optional for local hand-made themes, required for installed themes.
 
 ```toml
 schema_version = 1
-name = "belge"
+name = "docs-theme"
 version = "1.2.0"
-typeset = ">=0.7, <1.0"
-description = "Kenar menülü belge sitesi teması"
+typeset = ">=1.0, <2.0"
+description = "Documentation site theme with sidebar navigation"
 license = "MIT"
-authors = ["Ayşe Yılmaz"]
-homepage = "https://github.com/ayse/belge"
-languages = ["tr", "en"]
+authors = ["Alice Smith"]
+homepage = "https://github.com/alice/docs-theme"
+languages = ["en", "tr"]
 
 [npm]
 preact = "^10.24"
 ```
 
-| Anahtar | Gerekli | Ne işe yarar |
+| Key | Required | Purpose |
 |---|---|---|
-| `schema_version` | evet | Dosya biçiminin sürümü; şimdilik `1` |
-| `name` | evet | Temanın adı. Harf, rakam, `-` ve `_`; klasörün adıyla aynı olmalı |
-| `version` | evet | Temanın sürümü, `1.2.0` biçiminde |
-| `typeset` | hayır | Temanın çalıştığı Typeset sürümleri, ör. `">=0.7, <1.0"`. Kullanılan Typeset bunun dışındaysa derleme uyarı verir, `--strict`'te hata |
-| `description`, `license`, `authors`, `homepage` | hayır | Tanıtım bilgileri |
-| `extends` | hayır | Bu temanın üstüne kurulduğu başka bir tema ([aşağıda](#başka-bir-temayı-genişletmek)) |
-| `languages` | hayır | `i18n/`'de sözcükleri olan diller |
-| `npm` | hayır | Temanın betiklerinin içe aktardığı npm paketleri ve sürüm aralıkları. Tema kurulurken sitede olmayanlar listelenir ve eklenmesi önerilir |
-| `options` | hayır | Temanın ayarları (aşağıda) |
+| `schema_version` | yes | File schema version; currently `1` |
+| `name` | yes | Theme name (`[A-Za-z0-9_-]`); must match the directory name |
+| `version` | yes | SemVer version (`1.2.0`) |
+| `typeset` | no | Supported Typeset version range (e.g., `">=1.0, <2.0"`). Warns if outside range (errors under `--strict`) |
+| `description`, `license`, `authors`, `homepage` | no | Descriptive metadata |
+| `extends` | no | Parent theme to inherit from ([below](#extending-another-theme)) |
+| `languages` | no | Languages with translations in `i18n/` |
+| `npm` | no | npm packages required by the theme's TypeScript assets |
+| `options` | no | Theme option schema (below) |
 
-Yanlış yazılmış ya da bilinmeyen bir anahtar derlemeyi durdurur ve satırını gösterir:
+Unknown or misspelled keys fail the build with exact file and line numbers.
 
-```text
-themes/belge/theme.toml:4:1: unknown field `color`, expected one of `schema_version`, `name`, …
-```
+## Theme Options
 
-## Temanın ayarları
-
-Tema, siteye bırakmak istediği seçimleri `[options]` altında tanımlar. Site bunları `site.toml`'da `[theme.options]` ile ayarlar ([Yapılandırma](configuration.md#temanın-ayarları-themeoptions)).
+Define configurable options under `[options]` in `theme.toml`. Sites set them under `[theme.options]` in `site.toml` ([Configuration](configuration.md#theme-options-themeoptions)).
 
 ```toml
 # theme.toml
 [options.accent]
 type = "color"
 default = "#6B3FE7"
-label = { tr = "Vurgu rengi", en = "Accent colour" }
+label = { en = "Accent colour", tr = "Vurgu rengi" }
 css = "--accent"
 
 [options.sidebar]
@@ -250,65 +246,63 @@ items = "url"
 default = []
 ```
 
-Kuralı olmayan bir ayar yalnızca türüyle yazılabilir: `subtitle = "string"` (`[options]` altında).
+An option with no extra constraints can use the shorthand form `subtitle = "string"` directly under `[options]`.
 
-**Türler**
+**Types**
 
-| `type` | Değer |
+| `type` | Value |
 |---|---|
-| `string` | Metin. `min`/`max` uzunluğu, `pattern` izinli biçimi sınırlar |
-| `int`, `float` | Tam sayı, sayı. `min`/`max` |
-| `bool` | `true` ya da `false` |
-| `color` | `#rgb`, `#rrggbb` ya da `#rrggbbaa` |
-| `url` | `https://…` adresi |
-| `date`, `datetime` | `2026-12-01`; `datetime`'da istenirse saatiyle: `2026-12-01T09:30:00` |
-| `enum` | `values` listesindeki metinlerden biri |
-| `image` | Bir görselin yolu |
-| `markup` | Typst biçimlendirmesi içeren metin; sayfada `eval(…, mode: "markup")` ile kullanılır |
-| `list` | Liste; öğelerinin türü `items`'ta (`items = "url"` ya da tablo). `min`/`max` öğe sayısı |
-| `object` | İç içe ayarlar; alanları `fields`'ta |
+| `string` | Text; supports `min`, `max`, `pattern` |
+| `int`, `float` | Integer or float; supports `min`, `max` |
+| `bool` | `true` or `false` |
+| `color` | `#rgb`, `#rrggbb`, or `#rrggbbaa` |
+| `url` | `https://…` URL |
+| `date`, `datetime` | `2026-12-01` or `2026-12-01T09:30:00` |
+| `enum` | One of the strings in `values` |
+| `image` | Path or URL to an image |
+| `markup` | Typst markup string evaluated via `eval(…, mode: "markup")` |
+| `list` | List whose items follow `items`; supports `min`, `max` |
+| `object` | Nested options described in `fields` |
 
-**Diğer anahtarlar**
+**Other keys**
 
-| Anahtar | Ne işe yarar |
+| Key | Purpose |
 |---|---|
-| `default` | Site yazmazsa kullanılan değer; türüne uymalı |
-| `required` | `true` ise site yazmak zorunda (varsayılanı olan ayar zorunlu olamaz) |
-| `label`, `description` | İnsanlar için ad ve açıklama; tek metin ya da dile göre tablo |
-| `deprecated` | Ayar hâlâ çalışır ama kullanan siteye bu mesajla uyarı verilir |
-| `renamed_from` | Ayarın eski adı: eski adı kullanan site uyarıyla çalışmaya devam eder |
-| `css` | Ayarın değeri bu CSS özel özelliği olarak da verilir (ör. `--accent`); yalnızca tek değerli ayarlarda |
+| `default` | Default value if omitted by the site (must match `type`) |
+| `required` | `true` requires the site to set this option (cannot combine with `default`) |
+| `label`, `description` | Human-readable label/description (string or per-language table) |
+| `deprecated` | Deprecation warning message emitted when used |
+| `renamed_from` | Previous option name; old sites keep working with a warning and auto-migrate on `theme upgrade` |
+| `css` | CSS custom property name (e.g., `"--accent"`) generated automatically for scalar options |
 
-İçerik şemalarındaki `page` ve `ref` türleri tema ayarlarında kullanılamaz: tema, sitenin sayfalarını bilmez.
+Content schema types `page` and `ref` are not allowed in theme options because a theme does not know a site's pages.
 
-Tema, siteden beklediği veri dosyasını da tanımlayabilir: `data/ekip.schema.toml` sitenin `data/ekip.toml`'unu denetler ([Veri dosyası şeması](content.md#veri-dosyası-şeması)).
+Themes can also ship data file schemas (`data/team.schema.toml`) to validate a site's `data/team.toml` ([Data file schemas](content.md#data-file-schemas)).
 
-Temayı güncellerken bir ayarın adını değiştirdiyseniz `renamed_from` yazın; siteler bozulmaz, yalnızca uyarı alır.
+### Using Options
 
-### Ayarları kullanmak
+Every declared option is always present—the site's value, the default, or `none`/`null`:
 
-Site ayarı yazmasa da her ayar bir değerle gelir: sitenin yazdığı, yoksa varsayılan, o da yoksa boş (`none`/`null`).
-
-| Nerede | Nasıl |
+| Where | How |
 |---|---|
-| Şablonlar | `{{ theme.options.accent }}`; ayrıca `theme.name`, `theme.version` |
-| Typst sayfaları | `#import "@typeset/web:0.1.0": site` → `#site.theme.options.accent` |
-| TypeScript | `import { theme } from "typeset"` → `theme.options.accent`; türler temanın şemasından gelir, yanlış kullanım tür hatası verir |
-| CSS | `css = "--accent"` yazılmış ayarlar `var(--accent)` olarak kullanılır |
+| Templates | `{{ theme.options.accent }}`, plus `theme.name`, `theme.version` |
+| Typst pages | `#import "@typeset/web:0.1.0": site` → `#site.theme.options.accent` |
+| TypeScript | `import { theme } from "typeset"` → `theme.options.accent` (typed from `theme.toml`) |
+| CSS | Options with `css = "--accent"` are exposed as `var(--accent)` |
 
-`css` yazılmış ayarlar Typeset'in ürettiği küçük bir stil dosyasına yazılır (`/assets/typeset/theme.<özet>.css`) ve `typeset/head.html` onu yükler. Dosya `html:root` seçicisini kullanır; temanın kendi CSS'inde `:root` içinde verdiği varsayılanlardan her zaman üstündür:
+Options with `css` are written to a generated stylesheet (`/assets/typeset/theme.<hash>.css`) loaded automatically by `typeset/head.html`. It uses `html:root`, which always overrides `:root` fallbacks in the theme's CSS:
 
 ```css
-/* temanın CSS'i: Typeset dosyası yoksa bu değer kullanılır */
+/* Theme CSS fallback */
 :root { --accent: #6B3FE7; }
 a { color: var(--accent); }
 ```
 
-Değerler CSS'e güvenli yazılır: renkler ve sayılar olduğu gibi, `true`/`false` `1`/`0` olarak, metinler tırnak içinde.
+Values are safely escaped for CSS: colors and numbers verbatim, `true`/`false` as `1`/`0`, strings quoted.
 
-## Başka bir temayı genişletmek
+## Extending Another Theme
 
-Bir tema, başka bir temayı baştan yazmadan değiştirebilir: `theme.toml`'a `extends` yazar, yalnızca farklı olan dosyaları koyar.
+A theme can extend another theme without duplicating it by declaring `extends` in `theme.toml` and providing only the files it changes:
 
 ```toml
 # themes/docs/theme.toml
@@ -318,13 +312,13 @@ version = "0.1.0"
 extends = "base"
 ```
 
-Genişletilen tema da `themes/` altında olmalıdır. En fazla 3 tema üst üste kurulabilir (site → `docs` → `base` → bir tane daha); temalar birbirini çember hâlinde genişletemez. İkisi de derlemeyi durdurur ve `extends` satırını gösterir.
+The parent theme must also live under `themes/`. Up to 3 levels of inheritance are supported (`site → docs → base → root`), and cycles are rejected with exact line numbers.
 
-**Hangi dosya kullanılır.** Bir dosya önce sitede, sonra temada, sonra genişlettiği temada, en son Typeset'in gömülü dosyalarında aranır; ilk bulunan kullanılır. Bu sıra şablonlar, `assets/`, `i18n/` sözcükleri (anahtar anahtar), `static/`, `data/` (dosya dosya, uzantıya bakmadan), `og.typ` ve `pdf.typ` için aynıdır.
+**Lookup order:** site → theme → parent theme(s) → Typeset built-ins. Applies consistently to templates, `assets/`, `i18n/` (per key), `static/`, `data/` (per logical name), `og.typ`, and `pdf.typ`.
 
-**Ayarlar.** Tema, genişlettiği temanın ayarlarını devralır; yeni ayar ekleyebilir, var olan bir ayarın varsayılanını, adını (`label`) ya da `css` özelliğini değiştirebilir. Bunun için ayarı türüyle yeniden yazar; yazmadığı anahtarlar genişlettiği temadaki gibi kalır. Bir ayarın türünü değiştiremez: bu, o ayarı kullanan şablonları bozardı ve derlemeyi durdurur.
+**Options:** a child theme inherits all parent options, may add new ones, and may override `default`, `label`, or `css` (keeping the same `type`—changing a parent option's `type` is an error).
 
-**Şablonları genişletmek.** `@theme/<ad>` bütün tema zincirinin şablonudur: sitenin şablonu bunu genişletir. Bir tema, genişlettiği temanın şablonunu ise adıyla genişletir: `@theme:<tema>/<ad>`.
+**Extending parent templates:** `@theme/<name>` resolves to the full theme chain (used by sites). Inside a child theme, extend a specific ancestor via `@theme:<parent>/<name>`:
 
 ```jinja
 {# themes/docs/templates/page.html #}
@@ -332,122 +326,118 @@ Genişletilen tema da `themes/` altında olmalıdır. En fazla 3 tema üst üste
 {% block main %}<nav class="sidebar">…</nav>{{ super() }}{% endblock %}
 ```
 
-Çalışan küçük bir örnek: [`examples/showcase/themes/guide/`](../examples/showcase/themes/guide/), `default`'u genişletir; renkleri ve liste görünümünü değiştirir, `default`'un önceki/sonraki kutusunun yerine kendi küçük bağlantılarını koyar.
+See [`examples/showcase/themes/guide/`](../examples/showcase/themes/guide/) for a complete working example that extends `default`.
 
-Burada `@theme/page.html` yazılamaz: o, `docs`'un kendi `page.html`'ine çıkar, yani şablon kendini genişletmeye çalışır.
+## Theme Typst Helpers
 
-## Temanın Typst yardımcıları
-
-Tema, sayfaların kullanabileceği Typst işlevlerini `typst/lib.typ`'de verir:
+Themes can expose Typst helper functions in `typst/lib.typ`:
 
 ```typst
 // themes/docs/typst/lib.typ
 #let note(body) = block(fill: luma(240), inset: 8pt, body)
 ```
 
-Sayfa bunu bir paket gibi içe aktarır:
+Pages import them as a package:
 
 ```typst
 #import "@typeset/theme:0.1.0": note
-#note[Bu bir not.]
+#note[This is a note.]
 ```
 
-`@typeset/theme:0.1.0`, etkin temanın `typst/lib.typ`'sidir; temada yoksa genişlettiği temalardan bu dosyası olan ilkininki. Zincirdeki belirli bir temanınkini almak için `@typeset/theme-<tema>:0.1.0` yazılır (`@typeset/theme-base:0.1.0`). `lib.typ` `typst/` klasöründeki başka dosyaları da içe aktarabilir. Bu dosyalar değişince onları kullanan sayfalar yeniden derlenir.
+`@typeset/theme:0.1.0` resolves to the active theme's `typst/lib.typ` (or the nearest ancestor theme that provides one). To import a specific theme in the chain, use `@typeset/theme-<name>:0.1.0`. Changes to files under `typst/` automatically rebuild pages that use them.
 
-## Temanın npm paketleri
+## Theme npm Packages
 
-Temanın betikleri (`assets/` altındaki TypeScript) npm paketi kullanıyorsa paketi `theme.toml`'a yazın:
+If a theme's TypeScript assets import npm packages, declare them in `theme.toml`:
 
 ```toml
 [npm]
 preact = "^10.24"
 ```
 
-Paketler temanın değil sitenin `package.json`'unda durur; site hepsini tek yerden kurar ve güncel tutar. Tema kurulurken `typeset theme add` sitede olmayanları eklemeyi önerir. Tema güncellenip yeni bir paket isterse onu `typeset add <paket>` ile ekleyin.
+Packages live in the site's `package.json`, not inside the theme directory, so the site owns a single dependency tree. `typeset theme add` prompts to install missing packages via `typeset add`.
 
-## Tema yazmak
-
-```sh
-typeset theme new belge
-```
-
-Bu komut küçük ama çalışan bir tema oluşturur: kimliği ve iki örnek ayarıyla `theme.toml`, Typeset'in kendi şablonlarını genişleten `base.html` ve `page.html`, bir CSS dosyası, Türkçe ve İngilizce sözcükler, bir README. Sitenin klasöründe çalıştırırsanız tema `themes/belge/`'ye yazılır ve `typeset dev` ile hemen denenebilir.
-
-### `typeset dev` ile çalışmak
-
-`typeset dev` temanın bütün dosyalarını, genişlettiği temalarınkiyle birlikte izler:
-
-- Şablon, sözcük, betik, görsel ya da `typst/lib.typ` değişince sayfa yenilenir.
-- CSS dosyası değişince ya da yalnızca CSS'e giden bir ayar (`css = "--…"`) `site.toml`'da veya `theme.toml`'da değişince sayfa yenilenmez, yeni stil yerine konur: renkleri denerken sayfa kaldığı yerde durur.
-- `theme.toml`'daki bir hata sunucuyu durdurmaz: dosya ve satır sayfanın üstünde gösterilir, düzeltene kadar sitenin son çalışan hâli sunulur.
-
-Temayı kendi deposunda geliştiriyorsanız klasörünü siteye bağlayabilirsiniz (`ln -s ~/belge themes/belge`); oradaki değişiklikler de izlenir.
-
-### Yayımlamadan önce denetlemek
+## Authoring a Theme
 
 ```sh
-typeset theme check          # temanın klasöründe
-typeset theme check belge    # sitenin klasöründe, themes/belge
+typeset theme new mytheme
 ```
 
-Komut temayı geçici bir klasöre kopyalar ve şunlara bakar:
+Scaffolds a minimal working theme: `theme.toml` with two example options, `base.html` and `page.html` extending built-ins, CSS, English and Turkish `i18n/` files, and a README. Run inside a site directory to place it directly in `themes/mytheme/`.
 
-- `theme.toml` ve ayar tanımları geçerli mi.
-- Şablonlar doğru yazılmış mı; kullandıkları her `theme.options.…` ayarı `theme.toml`'da var mı.
-- `languages`'taki her dilde bütün sözcükler var mı. Temanın bir dilde tanımladığı, şablonların `t("…")` ile kullandığı ve Typeset'in kendi sözcükleri sayılır; Typeset'inkiler Türkçe ve İngilizce hazır gelir, başka bir dilde tema verir. Ay adlarına bakılmaz.
-- Şablonlar Typeset'in iç adlarını (`__…`) kullanıyor mu.
-- Örnek bir site bu temayla sorunsuz derleniyor mu. Sitede başlıklar, listeler, kod, matematik, tablo, görsel, dipnot, sayfalanan bir koleksiyon, etiketler, arama, PDF ve paylaşım görselleri vardır; temanın her dilinde derlenir.
-- Örnek sitenin HTML'i geçerli mi (yanlış kapanan etiket, iki kez kullanılan `id`), erişilebilirlik sorunu ya da kırık bağlantı var mı.
+### Developing with `typeset dev`
 
-Uyarılar da denetimi başarısız sayar. Zorunlu ayarlara örnek bir değer konur; `pattern`'i olan zorunlu bir ayara değer uydurulamazsa örnek site derlenmez ve bu söylenir.
+`typeset dev` watches all files in the active theme and any parent themes:
 
-Tema başka bir temayı genişletiyorsa o tema yanındaki klasörde aranır: `belge/` için `../base/`.
+- Editing templates, i18n, scripts, images, or `typst/lib.typ` reloads the browser.
+- Editing CSS—or an option mapped to `css = "--…"`—hot-swaps the stylesheet without reloading the page.
+- Errors in `theme.toml` display an error overlay without crashing the server.
 
-### Ayar tablosu
+Symlinking a theme repo (`ln -s ~/mytheme themes/mytheme`) is watched too.
 
-`typeset theme info belge` ayarların tablosunu yazar; temanın README'sine yapıştırabilirsiniz. Açıklamalar `theme.toml`'daki `description`'dan, o yoksa `label`'dan gelir. `--lang tr` dilini seçer, `--format json` makinenin okuyacağı biçimde verir.
+### Checking Before Publishing
 
-## Tema yayımlamak
+```sh
+typeset theme check          # inside the theme directory
+typeset theme check mytheme  # inside a site (themes/mytheme)
+```
 
-Tema bir git deposudur; kayıt olunacak bir yer yoktur. `theme.toml` deponun en üst klasöründe durur:
+Copies the theme to a temporary directory and verifies:
+
+- `theme.toml` and option schemas are valid.
+- Templates compile cleanly and every `theme.options.…` reference exists in `theme.toml`.
+- Every language in `languages` defines all required `i18n` keys.
+- Templates do not reference internal `__…` variables.
+- A comprehensive sample site (headings, lists, code, math, tables, images, footnotes, paginated collection, tags, search, PDF, OG images) builds cleanly in every declared language.
+- Generated HTML is valid, accessible, and free of broken links.
+
+Any warning fails `theme check`.
+
+### Option Reference Table
+
+`typeset theme info mytheme` generates a Markdown option table ready to paste into the theme's README (`--lang en`, `--format json`).
+
+## Publishing a Theme
+
+A theme is simply a git repository with `theme.toml` at its root—no central registry required:
 
 ```text
-belge/
+mytheme/
   theme.toml
   README.md
   LICENSE
   templates/  assets/  i18n/  …
 ```
 
-Her sürümde:
+Release checklist:
 
-1. `typeset theme check` hatasız ve uyarısız geçmeli.
-2. `theme.toml`'daki `version`'ı artırın.
-3. README'deki ayar tablosunu `typeset theme info` ile yenileyin.
-4. Değişikliği commit'leyin ve sürümün adıyla bir etiket koyup gönderin:
+1. Ensure `typeset theme check` passes with zero errors and zero warnings.
+2. Bump `version` in `theme.toml`.
+3. Update the options table in `README.md` with `typeset theme info`.
+4. Commit, tag, and push:
 
    ```sh
    git tag v1.2.0
    git push origin main v1.2.0
    ```
 
-Siteler temayı bu etiketle kurar ve yenisine geçer:
+Sites install and upgrade by tag:
 
 ```sh
-typeset theme add https://github.com/ayse/belge.git#v1.2.0
-typeset theme upgrade belge --to v1.3.0
+typeset theme add https://github.com/alice/mytheme.git#v1.2.0
+typeset theme upgrade mytheme --to v1.3.0
 ```
 
-Yayımlanmış bir etiketi başka bir commit'e taşımayın; düzeltme için yeni bir sürüm çıkarın.
+Never move a published tag; cut a new patch release instead.
 
-**Sürüm numarası** (`1.2.0`) siteye ne beklemesi gerektiğini söyler:
+**Semantic Versioning** (`1.2.0`):
 
-| Değişen | Ne zaman |
+| Bump | When |
 |---|---|
-| Son sayı (`1.2.1`) | Yalnızca hata düzeltmesi |
-| Ortadaki (`1.3.0`) | Yeni ayar, yeni şablon; ayarları `renamed_from` ile yeniden adlandırmak |
-| İlk (`2.0.0`) | Ayar silmek ya da türünü değiştirmek, zorunlu ayar eklemek, şablon ya da blok adı silmek: sitenin bir şey yapmasını gerektiren her şey |
+| Patch (`1.2.1`) | Bug fixes only |
+| Minor (`1.3.0`) | New options, new templates, renaming options with `renamed_from` |
+| Major (`2.0.0`) | Removing an option or changing its type, adding a required option, removing a template or block name |
 
-Silmek istediğiniz bir ayarı önce bir sürüm boyunca `deprecated` ile işaretleyin. `typeset` aralığını (`">=0.7, <1.0"`) temayı denediğiniz Typeset sürümlerine göre yazın.
+Deprecate options with `deprecated` for at least one release before removing them. Keep the `typeset` version range (`">=1.0, <2.0"`) accurate to the versions you test against.
 
-Git kullanmadan da paylaşılabilir: klasörü `.tar.gz` yapın ve dosyayı ya da adresini verin. Böyle kurulan temada `--to` ile sürüm seçilemez.
+Themes can also be distributed as `.tar.gz` archives without git (though `--to` version switching is unavailable for archives).

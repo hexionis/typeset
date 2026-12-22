@@ -271,7 +271,7 @@ Aynı panel, sitenin deposunun bir kopyasının durduğu sunucuda; tarayıcıdan
 - [x] Olay kaydı: girişler, yazılan dosyalar, yayımlar.
 - [x] Güvenlik gözden geçirmesi (OWASP ASVS; kimlik doğrulama, oturum, erişim bölümleri).
 
-**Yapılan:** Ayrıntılar ARCHITECTURE §7.8'de, kurulum [docs/admin-server.md](../admin-server.md)'de.
+**Yapılan:** Ayrıntılar ARCHITECTURE §7.8'de, kurulum [docs/admin-server.md](../tr/admin-server.md)'de.
 
 - Kod `login.rs` (parola, kod, oturumlar), `gate.rs` (giriş ve önizlemenin kapısı), `limits.rs` (sunucuda yazılabilenler) ve `log.rs`'te. İkinci adım TOTP'dir; geçiş anahtarı yapılmadı.
 - Giriş dosyaları sitenin klasöründe değil, kullanıcının durum klasöründedir: sayfalar ve betikler sitenin dosyalarını okuyabilir.
