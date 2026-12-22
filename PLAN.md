@@ -302,7 +302,7 @@ Sahibin kararı (22.12.2026): ilk gerçek site romlab.dev. Site kendi deposunda 
 - [x] 20.1 İçerik ve tasarım kararı (sahibiyle)
 - [x] 20.2 Depo, tema ve temel sayfalar
 - [x] 20.3 İlk içerik, panelden yazılarak
-- [ ] 20.4 Yayın: Coolify, ana adresin DNS kaydı, ölçümler
+- [x] 20.4 Yayın: Coolify, ana adresin DNS kaydı, ölçümler
 - [ ] 20.5 Panel sunucuda: gerçek Coolify, GitHub, HTTPS ve telefonla; silinip yeniden kurulma denemesi
 - [ ] 20.6 Kullanım dönemi: takılınan yerler ve düzeltmeleri
 - [ ] 20.7 Düzeltmelerle yeni sürüm (yayımlamadan önce sorulur)

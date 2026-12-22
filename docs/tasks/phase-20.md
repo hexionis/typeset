@@ -32,8 +32,9 @@ Depo var ama boş; `romlab.dev` ana adresinin DNS kaydı yok (alt adlar Cloudfla
 
 ### 20.4 Yayın
 
-- [ ] Coolify uygulaması ve ana adresin DNS kaydı (DNS değişmeden önce sahibine sorulur).
-- [ ] Yayındaki sitede ölçülür: Lighthouse ≥ 95, kırık bağlantı yok, besleme ve site haritası doğru adresle.
+- [x] Coolify uygulaması ve ana adresin DNS kaydı (DNS değişmeden önce sahibine sorulur).
+- [x] Yayındaki sitede ölçülür: Lighthouse ≥ 95, kırık bağlantı yok, besleme ve site haritası doğru adresle.
+  - Ölçüldü (22.12.2026): 23 adreste kırık bağlantı yok; Lighthouse (telefon) başarım 97, öteki üç puan 100.
 
 ### 20.5 Panel sunucuda
 
