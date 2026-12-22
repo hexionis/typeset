@@ -24,10 +24,12 @@ Sahibin isteği (22.12.2026): panel sıfırdan tasarlanır, ağırlık düzenley
 
 Denendi (1.1.0, 22.12.2026): aşağıdakiler derlemede uyarı vermeden kayboluyor. Her biri için `insta` testi yazılır. Renkler temanın koyu görünümünde de okunmalıdır.
 
-- [ ] Vurgunun rengi: `highlight(fill: …)` ve `set highlight(fill: …)` yalnızca `<mark>` yazıyor, renk düşüyor.
-- [ ] Tablo ve ızgara hücresinin rengi: `table(fill: …)` (renk ve işlev), `table.cell(fill: …)`, `grid(fill: …)`.
-- [ ] Tablonun çizgileri: `table(stroke: …)`, `table.cell(stroke: …)`, `table.hline`, `table.vline`. Çizgi yazılmamış tablo temadaki gibi kalır.
-- [ ] İki yana yaslama: `#set par(justify: true)` çalışıyor, `#par(justify: true)[…]` düşüyor. İkisi aynı sonucu vermeli.
+- [x] Vurgunun rengi: `highlight(fill: …)` ve `set highlight(fill: …)` yalnızca `<mark>` yazıyor, renk düşüyor.
+- [x] Tablo ve ızgara hücresinin rengi: `table(fill: …)` (renk ve işlev), `table.cell(fill: …)`, `grid(fill: …)`.
+- [x] Tablonun çizgileri: `table(stroke: …)`, `table.cell(stroke: …)`, `table.hline`, `table.vline`. Çizgi yazılmamış tablo temadaki gibi kalır.
+- [x] İki yana yaslama: `#set par(justify: true)` çalışıyor, `#par(justify: true)[…]` düşüyor. İkisi aynı sonucu vermeli.
+
+Çizgisi yazılmış tabloda kural: yazarın dediği olur, `stroke: none` temanın çizgilerini de kaldırır. Izgaranın (`grid`) çizgileri bu adımda yok; belgede yazıyor.
 
 ### 21.3 Düzenleyicinin temeli
 

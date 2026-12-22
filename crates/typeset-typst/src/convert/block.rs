@@ -46,7 +46,7 @@ impl Converter<'_, '_> {
                 .all(|child| matches!(child, Node::Text(text) if text.trim().is_empty()))
             {
                 let mut p = Element::new("p");
-                if let Some(style) = self.block_style(styles) {
+                if let Some(style) = self.par_style(styles, elem.justify.get(styles)) {
                     p = p.attr("style", style);
                 }
                 out.push(p.children(children).into());

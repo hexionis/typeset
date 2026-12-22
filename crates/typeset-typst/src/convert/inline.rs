@@ -21,7 +21,7 @@ use typst_library::text::{
 
 use typst_syntax::Spanned;
 
-use super::style::BoxLook;
+use super::style::{BoxLook, background};
 use super::{Converter, Mode};
 use crate::highlight::{self, CODE_CLASS};
 
@@ -134,10 +134,15 @@ impl Converter<'_, '_> {
                     .into(),
             );
         } else if let Some(elem) = content.to_packed::<HighlightElem>() {
-            out.push(
-                self.wrap(locator, Element::new("mark"), &elem.body, styles)?
-                    .into(),
-            );
+            let mut mark = Element::new("mark");
+            // The default colour is the theme's.
+            let fill = elem.fill.get_ref(styles);
+            if *fill != *StyleChain::default().get_ref(HighlightElem::fill)
+                && let Some(style) = background(fill, styles)
+            {
+                mark = mark.attr("style", style);
+            }
+            out.push(self.wrap(locator, mark, &elem.body, styles)?.into());
         } else if let Some(elem) = content.to_packed::<SmallcapsElem>() {
             let class = if elem.all.get(styles) {
                 "smallcaps all"

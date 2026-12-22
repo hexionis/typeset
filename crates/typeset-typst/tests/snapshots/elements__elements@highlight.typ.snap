@@ -1,0 +1,9 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/highlight.typ
+---
+<p><mark>the theme’s colour</mark> <mark style="background-color: #aaffcc; color: #000">light</mark> <mark style="background-color: #001f3f">dark</mark></p>
+<p><mark style="background-color: #ffdc00; color: #000"><span style="color: #ff4136">own text colour</span></mark> <mark style="background-color: #ffdc00"><span style="color: #ff4136">colour from outside</span></mark></p>
+<p><mark style="background-color: #ffff0080">half transparent</mark> <mark>none</mark></p>
+<p><mark style="background-color: #7fdbff; color: #000">from a set rule</mark></p>

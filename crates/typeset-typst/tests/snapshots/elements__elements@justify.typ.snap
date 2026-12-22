@@ -1,0 +1,9 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/justify.typ
+---
+<p style="text-align: justify">The paragraph says so.</p>
+<p style="text-align: justify">A rule says so.</p>
+<p>Not this one.</p>
+<p style="text-align: center">Centred wins.</p>

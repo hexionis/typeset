@@ -391,14 +391,15 @@ Başlıkların kendi `id`'leri vardır: `= Giriş Bölümü` → `#giris-bolumu`
 | `*kalın*`, `_eğik_` | `<strong>`, `<em>` |
 | `#text(...)`: kalınlık, eğiklik, renk, boyut, yazı tipi, dil | kalın `<b>`, eğik `<i>`; renk, boyut (`em` olarak, temanın boyutuna göre), yazı tipi ve diğer kalınlıklar `style` ile; başka dil `lang` ile. Typst'in kendi varsayılanları (başlıkların boyutu gibi) taşınmaz, onları tema belirler. Sayfanın başındaki bir `#set text(...)` bütün metne uygulanır; sitenin genel yazı tipi için temanın CSS'ini kullanın. Okuyucunun bilgisayarında olmayan yazı tipi yerine tarayıcı kendi fontunu kullanır. Renk, temanın açık ve koyu şemasında aynı kalır: tek bir renk ikisinde birden iyi okunmayabilir |
 | `- madde`, `+ numaralı`, `/ Terim: açıklama` | listeler; `numbering` (`a)`, `I.`, `1.a.` …) ve `marker` (`→` …) Typst'teki gibi görünür, varsayılan `1.` ve `•` işaretlerini tema belirler |
-| `#table(...)` | tablo; `table.header` başlık satırı olur |
+| `#table(...)` | tablo; `table.header` başlık satırı olur. `fill`, `stroke`, `table.hline` ve `table.vline` hücrelere renk ve çizgi olarak geçer; `stroke` yazmazsanız çizgileri tema çizer, `stroke: none` hepsini kaldırır |
+| `#highlight(...)` | vurgu `<mark>`; rengi temadan, `fill` yazarsanız sizden |
 | `#figure(...)` | şekil ve açıklaması; numarası Typst'ten |
 | `#footnote[...]` | dipnot; sayfanın sonunda toplanır, geri dönüş bağlantısıyla |
 | `#quote(block: true, attribution: [...])[...]` | alıntı ve kaynağı |
 | `#outline()` | içindekiler |
 | `#bibliography("kaynaklar.bib")`, `@anahtar` | kaynakça ve atıflar (Typst'in stilleriyle) |
 | `#align(center)[...]`, `#set align(...)`, `#set par(justify: true)`, tablo `align` | yatay hizalama (`text-align`); dikey hizalama taşınmaz |
-| `#grid(...)`, `#columns(...)` | ızgara ve sütunlar (düzeni tema kurar; küçük ekranda tek sütun) |
+| `#grid(...)`, `#columns(...)` | ızgara ve sütunlar (düzeni tema kurar; küçük ekranda tek sütun). Izgara hücresinin `fill` rengi korunur, `stroke` çizgileri siteye geçmez |
 | `#line(length: 100%)` | yatay ayırıcı çizgi |
 | `$ ... $` (matematik) | MathML (ya da `[build] math = "svg"` ile SVG); `cancel` içeren denklem SVG olur |
 | `#block(fill: ..., inset: ..., stroke: ...)`, `#box(...)`, `#pad(...)` | zemin, kenarlık, köşe, iç boşluk ve boyut `style` ile |

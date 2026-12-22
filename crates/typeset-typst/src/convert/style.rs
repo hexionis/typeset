@@ -24,7 +24,7 @@ use typst_library::model::ParElem;
 use typst_library::text::{
     DecoLine, FontBook, FontFlags, FontList, FontStyle, Lang, Region, Smallcaps, TextElem, variant,
 };
-use typst_library::visualize::{Paint, Stroke};
+use typst_library::visualize::{Color, Paint, Stroke};
 use typst_utils::Numeric;
 
 use super::Converter;
@@ -113,11 +113,11 @@ impl TextBase {
     }
 
     /// `text-align` for a block in `styles`, if it differs.
-    pub(super) fn block_style(&self, styles: StyleChain<'_>) -> Option<String> {
+    fn par_style(&self, styles: StyleChain<'_>, justify: bool) -> Option<String> {
         let align = styles.get(AlignElem::alignment).x().unwrap_or(self.align);
         if align != self.align {
             Some(text_align(align))
-        } else if styles.get(ParElem::justify) && !self.justify {
+        } else if justify && !self.justify {
             Some("text-align: justify".into())
         } else {
             None
@@ -213,10 +213,16 @@ impl Converter<'_, '_> {
 
     /// `text-align` for a block in `styles`, if it differs from the page's.
     pub(super) fn block_style(&self, styles: StyleChain<'_>) -> Option<String> {
+        self.par_style(styles, styles.get(ParElem::justify))
+    }
+
+    /// Like `block_style`, for a paragraph that says itself whether it is
+    /// justified (`par(justify: true)[…]`).
+    pub(super) fn par_style(&self, styles: StyleChain<'_>, justify: bool) -> Option<String> {
         self.bases
             .last()
             .expect("the root base is never removed")
-            .block_style(styles)
+            .par_style(styles, justify)
     }
 
     /// Appends text in its style, joining the run before it if that has the
@@ -397,13 +403,44 @@ pub(super) fn padding(sides: [Rel<Length>; 4]) -> Option<String> {
         .then(|| format!("padding: {}", shorthand(&sides.map(rel))))
 }
 
+/// The background a highlight or a cell asks for. A light one also gets black
+/// text, unless the text has a colour of its own: a theme's light text (dark
+/// mode) could not be read on it.
+pub(super) fn background(fill: &Option<Paint>, styles: StyleChain<'_>) -> Option<String> {
+    let Some(Paint::Solid(color)) = fill else {
+        return None;
+    };
+    let css = format!("background-color: {}", color.to_hex());
+    let own = *styles.get_ref(TextElem::fill) != *StyleChain::default().get_ref(TextElem::fill);
+    Some(if !own && is_light(color) {
+        format!("{css}; color: #000")
+    } else {
+        css
+    })
+}
+
+/// Whether white text on an opaque `color` has a contrast below 4.5 (WCAG).
+fn is_light(color: &Color) -> bool {
+    let rgb = color.to_rgb();
+    let linear = |c: f32| {
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let luminance =
+        0.2126 * linear(rgb.red) + 0.7152 * linear(rgb.green) + 0.0722 * linear(rgb.blue);
+    rgb.alpha >= 1.0 && 1.05 / (luminance + 0.05) < 4.5
+}
+
 /// A CSS border for a Typst stroke. Black becomes `currentColor`, like in
 /// drawings, so the border follows the theme's text colour (dark mode).
-fn border(stroke: &Stroke) -> String {
+pub(super) fn border<T: Numeric + Into<Length>>(stroke: &Stroke<T>) -> String {
     let thickness = stroke
         .thickness
         .custom()
-        .unwrap_or(Length::from(Abs::pt(1.0)));
+        .map_or(Length::from(Abs::pt(1.0)), Into::into);
     let style = match stroke.dash {
         Smart::Custom(Some(_)) => "dashed",
         _ => "solid",

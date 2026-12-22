@@ -1,6 +1,5 @@
 ---
 source: crates/typeset-typst/tests/elements.rs
-assertion_line: 17
 expression: render(path)
 input_file: crates/typeset-typst/tests/elements/coverage.typ
 ---
@@ -36,9 +35,9 @@ input_file: crates/typeset-typst/tests/elements/coverage.typ
 <div>F1</div>
 <div>F2</div>
 </div>
-<table>
+<table style="border-collapse: collapse">
 <tbody>
-<tr><td>a</td><td>b</td></tr>
+<tr><td style="border-top: 1pt solid currentColor; border-right: 1pt solid currentColor">a</td><td style="border-top: 1pt solid currentColor; border-left: 1pt solid currentColor">b</td></tr>
 </tbody>
 </table>
 <div class="columns" data-count="2">

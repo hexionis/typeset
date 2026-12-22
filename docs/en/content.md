@@ -391,14 +391,15 @@ Headings receive automatic `id` attributes: `= Getting Started` → `#getting-st
 | `*bold*`, `_italic_` | `<strong>`, `<em>` |
 | `#text(...)`: weight, style, fill, size, font, lang | bold `<b>`, italic `<i>`; color, size (in `em` relative to the theme), font, and other weights via `style`; foreign language via `lang`. Typst's own defaults (such as heading sizes) are not carried over—the theme controls them. A top-level `#set text(...)` affects all body text; use theme CSS for the site's default font. Fonts missing on a visitor's device fall back to browser fonts. Inline colors stay identical in light and dark modes |
 | `- bullet`, `+ numbered`, `/ Term: desc` | lists; custom `numbering` (`a)`, `I.`, `1.a.`) and `marker` (`→`) match Typst, while default `1.` and `•` come from the theme |
-| `#table(...)` | table; `table.header` becomes `<thead>` |
+| `#table(...)` | table; `table.header` becomes `<thead>`. `fill`, `stroke`, `table.hline` and `table.vline` become colours and borders of the cells; without a `stroke` the theme draws the lines, `stroke: none` removes them all |
+| `#highlight(...)` | `<mark>`; the colour is the theme's unless you set `fill` |
 | `#figure(...)` | figure and caption, numbered by Typst |
 | `#footnote[...]` | footnote collected at the bottom of the page with backlinks |
 | `#quote(block: true, attribution: [...])[...]` | blockquote with attribution |
 | `#outline()` | table of contents |
 | `#bibliography("refs.bib")`, `@key` | bibliography and citations using Typst's citation styles |
 | `#align(center)[...]`, `#set align(...)`, `#set par(justify: true)`, table `align` | horizontal alignment (`text-align`); vertical alignment is not carried over |
-| `#grid(...)`, `#columns(...)` | grid and multi-column layout (styled by the theme; single column on small screens) |
+| `#grid(...)`, `#columns(...)` | grid and multi-column layout (styled by the theme; single column on small screens). A grid cell's `fill` is kept, its `stroke` is not |
 | `#line(length: 100%)` | horizontal rule (`<hr>`) |
 | `$ ... $` (math) | MathML (or SVG with `[build] math = "svg"`); equations using `cancel` fall back to SVG |
 | `#block(fill: ..., inset: ..., stroke: ...)`, `#box(...)`, `#pad(...)` | background, border, radius, padding, and dimensions via `style` |

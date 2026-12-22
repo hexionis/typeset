@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 1.03
+- **Sürüm:** 1.04
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/hexionis/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -1011,14 +1011,14 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | `smartquote` | `“ ” ‘ ’` | Dile göre |
 | `underline`, `strike`, `overline` | `<span class="underline">`, `<s>`, `<span class="overline">` | `<u>` modern HTML'de altı çizili değil, "açıklama" anlamı taşır; bu yüzden sınıf kullanılır |
 | `sub`, `super` | `<sub>`, `<sup>` | |
-| `highlight` | `<mark>` | `fill` rengi aktarılmaz; renk temadan |
+| `highlight` | `<mark>` | Renk temadan; yazılan `fill` `style` ile (21.2). Açık renkte yazı siyah olur, koyu temada da okunsun diye |
 | `smallcaps` | `<span class="smallcaps">` (`all: true` → `class="smallcaps all"`) | Görünüm tema CSS'inden; satır içi stil yazılmaz |
 | `list` / `enum` / `terms` | `<ul>` / `<ol start reversed type>` / `<dl>` | `enum` özel numaraları `value` ile. Numara biçimi: varsayılan `1.` temaya kalır; `a.`, `A.`, `i.`, `I.` → `type`; diğerleri (`a)`, `(1)`, `full`, işlev) Typst'in hesapladığı metinle her `<li>`'de `style="list-style-type: 'a) '"`. `list.marker`: varsayılan madde işaretleri temaya kalır, başka metin işareti `<ul style>` ile. İç içe listelere `depth`/`parents` aktarılır (7.3) |
 | `link` | `<a href>` | `/` ile başlayan yollara `base_url`'in yolu eklenir; iç bağlantılar denetlenir (3.10) |
 | `ref` | `<a href="#id">` veya başka sayfaya | Metni Typst üretir ("Şekil 2") |
 | `cite` / `bibliography` | `<span class="citation" id="cite-N"><a href="#bib-N" role="doc-biblioref">` / `<section class="bibliography" role="doc-bibliography"><ul><li id="bib-N">` + ilk atıfa geri bağlantı | Metni Typst'in CSL motoru üretir; yan yana atıflar tek grupta; temanın `ul` işaretlerini gizlemesi gerekir |
 | `raw` (inline / blok) | `<code class="language-x hl-code">` / `<pre class="hl-code"><code class="language-x">` | Her TextMate kapsamı bir `<span>`: `keyword.control` → `class="hl-keyword hl-control"`; Typst kodu da aynı şemada. Bilinmeyen dil veya `theme: none` → düz metin. `raw(syntaxes:)` desteklenir (dosya yeniden yüklenir). Renkler `typeset util highlight-css` çıktısından |
-| `table` | `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>`, `<td colspan rowspan>` | |
+| `table` | `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>`, `<td colspan rowspan>` | Hücrenin `fill`'i, tablonun ve hücrenin `stroke`'u, `hline`/`vline` hücrelerin `style`'ı olur; `stroke` yazılmamışsa çizgiler temadan (21.2) |
 | `grid` | `<div class="grid" data-columns="N">` + hücre başına `<div>` (`data-colspan`, `data-rowspan`) | Okuma sırasıyla; hücre konumları ve birleşmeler Typst'in çözdüğü ızgaradan. Düzeni tema CSS'i kurar (ör. `.grid[data-columns="2"]`), satır içi stil yazılmaz |
 | `figure` | `<figure>` + `<figcaption>` | Numara Typst'ten |
 | `image` | `<img src alt width height loading="lazy" decoding="async">` / `<picture>` | `src` = proje içi yol (`/content/x.png`), paket görseli `/_typeset/packages/...`, üretilmiş veri `/_typeset/generated/<hash>.<uzantı>`; dosya `Page.assets` ile döner, site motoru yayınlar. `alt` yoksa uyarı. Typst boyutları (`width: 50%`) taşınmaz (KR-5). PDF ve ham piksel görsel (7.8): `typst-svg`'nin `WebImage`'i ile PDF sayfası SVG'ye, piksel verisi PNG'ye çevrilir, `/_typeset/generated/<hash>.svg|png` olarak yayınlanır; kaynak PDF yayınlanmaz. JPEG/PNG → `<picture>`: AVIF `<source>` + `srcset`/`sizes` (5.1b, KR-12) |
@@ -1559,3 +1559,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 1.01 | 22.12.2026 | Sürüm 1.1.0; hesabın yeni adıyla depo `hexionis/typeset`, imaj `ghcr.io/hexionis/typeset` |
 | 1.02 | 22.12.2026 | Faz 20 plana girdi: ilk gerçek site romlab.dev, ayrı depoda |
 | 1.03 | 22.12.2026 | Faz 21 plana girdi: panelin yeni tasarımı ve düzenleyicisi; derlemede düşen vurgu ve tablo biçimleri düzeltilecek |
+| 1.04 | 22.12.2026 | 21.2: yazılan vurgu rengi, tablo ve ızgara hücresinin rengi, tablo çizgileri ve `par(justify: true)` siteye aktarılır (önceden vurgu ve tablo görünüşü yalnızca temadandı) |

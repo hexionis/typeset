@@ -2,6 +2,18 @@
 
 Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'dan sonraki uyumluluk kuralları [docs/compatibility.md](docs/compatibility.md)'dedir. Bölümler standarttır: **Eklenen**, **Değişen**, **Kullanımdan kalkan**, **Kaldırılan**, **Düzeltilen** (ve gerektiğinde **Geçiş**).
 
+## Yayımlanmamış
+
+### Değişen
+
+- **Yazdığınız tablo renkleri ve çizgileri artık sitede görünür:** `table` ve `table.cell`'in `fill` ile `stroke` değerleri, `table.hline` ve `table.vline`. `stroke` yazılmamış tablolar değişmez; `stroke: none` yazılmış tablolar artık temanın çizgilerini göstermez.
+
+### Düzeltilen
+
+- `#highlight(fill: …)` rengi kayboluyordu.
+- Izgara hücresinin rengi (`grid(fill: …)`) kayboluyordu.
+- `#par(justify: true)[…]` iki yana yaslamıyordu (`#set par(justify: true)` yaslıyordu).
+
 ## 1.1.0 - 2026-12-22
 
 Yönetim paneli: siteyi tarayıcıdan, isterseniz sunucudan ve telefondan yönetmek. Güvenlik düzeltmesi de içerir; yükseltmeniz önerilir.

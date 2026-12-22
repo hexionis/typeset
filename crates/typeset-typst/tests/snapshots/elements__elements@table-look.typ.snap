@@ -1,0 +1,81 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/table-look.typ
+---
+<table>
+<tbody>
+<tr><td>a</td><td>b</td></tr>
+</tbody>
+</table>
+<table>
+<tbody>
+<tr><td style="background-color: #ffdc00; color: #000">a</td><td style="background-color: #ffdc00; color: #000">b</td></tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr><th scope="col" style="text-align: right; background-color: #001f3f">a</th><th scope="col" style="text-align: right; background-color: #001f3f">b</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: right">c</td><td style="text-align: right">d</td></tr>
+</tbody>
+</table>
+<table>
+<tbody>
+<tr><td style="background-color: #ff4136; color: #000">a</td><td>b</td></tr>
+</tbody>
+</table>
+<table style="border-collapse: collapse">
+<tbody>
+<tr><td style="border: 2pt solid #ff4136">a</td><td style="border: 2pt solid #ff4136">b</td></tr>
+</tbody>
+</table>
+<table style="border-collapse: collapse">
+<tbody>
+<tr><td style="border: none">a</td><td style="border: none">b</td></tr>
+</tbody>
+</table>
+<table style="border-collapse: collapse">
+<tbody>
+<tr><td style="border-top: 1pt solid currentColor; border-right: none; border-bottom: 1pt solid currentColor; border-left: none">a</td><td style="border-top: 1pt solid currentColor; border-right: none; border-bottom: 1pt solid currentColor; border-left: none">b</td></tr>
+</tbody>
+</table>
+<table style="border-collapse: collapse">
+<tbody>
+<tr><td>a</td><td style="border-bottom: 2pt solid #0074d9">b</td><td>c</td></tr>
+<tr><td style="border-right: 2pt solid #0074d9">d</td><td style="border: 2pt solid #0074d9">e</td><td style="border-left: 2pt solid #0074d9">f</td></tr>
+<tr><td>g</td><td style="border-top: 2pt solid #0074d9">h</td><td>i</td></tr>
+</tbody>
+</table>
+<table>
+<tbody>
+<tr><td style="border-right: none">a</td><td>b</td></tr>
+</tbody>
+</table>
+<table style="border-collapse: collapse">
+<thead>
+<tr><th scope="col" style="border-bottom: 3pt solid currentColor; border-left: 2pt solid currentColor">a</th><th scope="col" style="border-bottom: 3pt solid currentColor">b</th><th scope="col" style="border-bottom: 3pt solid currentColor">c</th></tr>
+</thead>
+<tbody>
+<tr><td style="border-top: 3pt solid currentColor; border-left: 2pt solid currentColor">d</td><td style="border-top: 3pt solid currentColor; border-bottom: 1pt solid #2ecc40">e</td><td style="border-top: 3pt solid currentColor; border-right: hidden">f</td></tr>
+<tr><td style="border-bottom: 1pt dashed #aaaaaa; border-left: 2pt solid currentColor">g</td><td style="border-top: 1pt solid #2ecc40; border-bottom: 1pt dashed #aaaaaa">h</td><td style="border-right: hidden; border-bottom: 1pt dashed #aaaaaa">i</td></tr>
+</tbody>
+</table>
+<table style="border-collapse: collapse">
+<tbody>
+<tr><td rowspan="2">a</td><td style="border-bottom: 2pt solid currentColor">b</td></tr>
+<tr><td style="border-top: 2pt solid currentColor">c</td></tr>
+<tr><td colspan="2">d</td></tr>
+</tbody>
+</table>
+<table>
+<tbody>
+<tr><td style="border: 2pt solid currentColor">a</td><td>b</td></tr>
+<tr><td style="border-top: 1pt solid #ff4136">c</td><td style="border-top: 1pt solid #ff4136">d</td></tr>
+</tbody>
+</table>
+<div class="grid" data-columns="2">
+<div style="padding: 4pt; background-color: #ffdc00; color: #000">a</div>
+<div>b</div>
+</div>
