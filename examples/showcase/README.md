@@ -1,66 +1,96 @@
-# Typeset Rehberi (örnek site)
+**English** · [Türkçe](README.tr.md)
 
-Typeset'in kendi rehberi; aynı zamanda Typeset'in bütün özelliklerini kullanan örnek site ve `default` temasının evi. Testler bu siteyi `--strict` ile derler: burada uyarı veren hiçbir şey kalamaz.
+# The showcase
+
+A site that uses every feature of Typeset at least once. When a guide leaves you wondering what something looks like in practice, find it here and copy it.
+
+The site itself is written in Turkish, with an English part. The files are easy to follow all the same.
 
 ```sh
-typeset dev --root examples/showcase     # taslaklar ve ileri tarihli haberler de görünür
-typeset build --root examples/showcase   # dist/ klasörüne
+typeset dev --open --root examples/showcase
 ```
 
-## Ne nerede kullanılıyor
+This shows drafts and future posts as well. `typeset build --root examples/showcase` makes the finished site in `dist/`.
 
-| Özellik | Nerede |
+## Find an example
+
+### Writing
+
+| What | Where |
 |---|---|
-| Ağırlığa (`weight`) göre sıralı koleksiyon | `content/rehber/` |
-| Tarihe göre sıralı, sayfalanan (`paginate = 3`), beslemeli koleksiyon | `content/haberler/` |
-| Kendi metni olan liste sayfaları | `content/rehber/index.typ`, `content/haberler/index.typ` |
-| Metin öğeleri, yazı biçimleri (renk, boyut, yazı tipi, dil), liste numara biçimi ve işareti, dipnot, içindekiler (`toc: true`), başlık numarası, iki yazar, `updated`, eski adres (`aliases`) | `content/rehber/yazmak.typ` |
-| MathML, numaralı denklem, `alt` açıklaması, SVG'ye düşen denklem (`cancel`) | `content/rehber/matematik.typ` |
-| Kod renklendirme | `content/rehber/kod.typ` |
-| Tablo, şekil, görsel varyantları (AVIF), ızgara, sütunlar, sayfanın kendi paylaşım görseli (`image`) | `content/rehber/tablolar-ve-gorseller.typ` |
-| Çizimler, `class`, `raw-html`, `as-svg`, sitenin kendi paketi | `content/rehber/cizimler.typ`, `vendor/packages/local/guide-kit/` |
-| Kaynakça | `content/rehber/kaynakca.typ` |
-| Site verisi (`site`, `page()`, `pages()`, `collection()`, `terms()`) | `content/rehber/site-verisi.typ`, `content/index.typ` |
-| Veri dosyası ve şeması (`data/`), kayıt başına bir sayfa (`_from_data.toml`, `item()`), iki dilde | `data/team.toml`, `data/team.schema.toml`, `content/ekip/`, `content/en/team/` |
-| Şemalı koleksiyon, veri dosyasına başvuran alan (`ref`) | `content/haberler/_collection.toml` |
-| Sorgular (`pages(…)`, `group-by`), yıllara göre arşiv | `content/haber-arsivi.typ`, `content/ekip/_item.typ`, `content/rehber/veri.typ` |
-| Kendini menüye ekleyen sayfa, alt menü (`menu`, `parent`) | `content/ekip/index.typ`, `content/haber-arsivi.typ` |
-| Seri gezinmesi, ilgili sayfalar, önceki ve sonraki (temadan) | `content/rehber/kurulum.typ`, `content/haberler/` |
-| `page-link` (sayfaya, üst klasöre, başlığa), etiketle aynı sayfaya bağlantı | `content/rehber/ilk-site.typ` |
-| Sayfa olmayan ortak Typst dosyası (`_` ile başlayan) | `content/_ortak.typ` |
-| Adresi dosya adından farklı sayfa (`slug`) | `content/haberler/ilk-surum.typ` → `/haberler/tfw-0-1-0/` |
-| Başka adrese kanonik yazı, `noindex` | `content/haberler/baska-yerde.typ`, `content/arsiv.typ` |
-| Taslak ve ileri tarihli haber | `content/haberler/taslak.typ`, `content/haberler/yol-haritasi.typ` |
-| PDF'i olmayan sayfa (`pdf: false`) | `content/iletisim.typ` |
-| İkinci dil: dil klasörü, dosya adıyla dil (`iletisim.en.typ`), `translation_key`, dile özel site adı ve menüler | `content/en/`, `content/iletisim.en.typ`, `site.toml` (`[lang.en]`) |
-| Etiket, kategori ve kendi taksonomisi (`series`), terim beslemeleri ve sayfalaması | `site.toml` (`[taxonomies]`) |
-| 404 sayfası (Türkçe kendi sayfası, İngilizce üretilen) | `content/404.typ` |
-| Sayfanın kendi şablonu (`template`), temayı ezen alt bilgi | `templates/home.html`, `templates/partials/footer.html` |
-| Temanın sözcüğünü değiştirmek, yeni sözcükler | `i18n/tr.toml`, `i18n/en.toml` |
-| Sitenin kendi CSS'i | `assets/css/_site.css` |
-| Temanın TypeScript betiği (kod kopyalama düğmeleri), ortak parça (`_dom.ts`), `tsconfig.json` | `themes/default/assets/js/`, `themes/default/templates/base.html`, `tsconfig.json` |
-| Sayfanın kendi betiği ve Typst'ten betiğe veri (`script`, `data`), `integrity` | `content/rehber/betikler.typ`, `assets/js/grafik.ts`, `site.toml` (`[scripts]`) |
-| Etkileşimli parçalar (`island`): ilk tıklamada ve ekrana girince yükleme, `channel` ile konuşan iki parça, Preact bileşeni (npm) | `content/rehber/etkilesimli-parcalar.typ`, `assets/islands/`, `package.json` |
-| `[extra]` değeri, ikinci menü (`footer`) | `site.toml`, `templates/partials/footer.html` |
-| TypeScript derleme kancası: derlenmiş sitenin sayfa ve kelime sayılarını `/stats.json` olarak yayınlar (`typeset/hooks`, ikinci `.ts` dosyası, kendi `tsconfig.json`'u) | `hooks/stats.ts`, `hooks/words.ts`, `hooks/tsconfig.json`, `site.toml` (`[hooks]`) |
-| Profiller (`development`, `staging`) | `site.toml` (`[env.*]`) |
-| Paylaşım görselleri, PDF sürümleri, arama, site haritası, `robots.txt` | `site.toml` (`[build]`), `themes/default/templates/og.typ`, `themes/default/templates/pdf.typ` |
-| Olduğu gibi kopyalanan dosyalar | `static/` |
+| text of every kind, colours and sizes, list styles, footnotes, contents, two authors, an old address | `content/rehber/yazmak.typ` |
+| formulas: MathML, numbered, described, and one that has to be drawn | `content/rehber/matematik.typ` |
+| coloured code | `content/rehber/kod.typ` |
+| tables, figures, pictures in several sizes, grids, columns | `content/rehber/tablolar-ve-gorseller.typ` |
+| drawings, `class`, `raw-html`, `as-svg`, a Typst package of the site | `content/rehber/cizimler.typ`, `vendor/packages/local/guide-kit/` |
+| a bibliography | `content/rehber/kaynakca.typ` |
+| a Typst file that is shared, not a page | `content/_ortak.typ` |
 
-## Temalar
+### Pages and collections
 
-Site aynı içerikle üç temayla derlenir; `default` ve `docs` Typeset'in içine de konur (`typeset theme add docs`):
-
-| Tema | Nasıl denenir |
+| What | Where |
 |---|---|
-| `themes/default/`: blog ve rehber | `typeset build` |
-| `themes/docs/`: kenar menülü belge sitesi | `typeset build --env docs` |
-| `themes/guide/`: `default`'u genişleten küçük bir tema (`extends`) | `typeset build --env guide` |
+| a collection in a fixed order (`weight`) | `content/rehber/` |
+| a collection by date, three on a page, with feeds | `content/haberler/` |
+| list pages with a text of their own | `content/rehber/index.typ`, `content/haberler/index.typ` |
+| links to a page, a folder, a heading | `content/rehber/ilk-site.typ` |
+| a series, related pages, previous and next | `content/rehber/kurulum.typ`, `content/haberler/` |
+| an address that differs from the file name (`slug`) | `content/haberler/ilk-surum.typ` |
+| a page first published elsewhere, a page hidden from search | `content/haberler/baska-yerde.typ`, `content/arsiv.typ` |
+| a draft and a future post | `content/haberler/taslak.typ`, `content/haberler/yol-haritasi.typ` |
+| a page that joins the menu, and one below it | `content/ekip/index.typ`, `content/haber-arsivi.typ` |
+| tags, categories and a grouping of its own (`series`) | `[taxonomies]` · `site.toml` |
+| a 404 page | `content/404.typ` |
+| a page without a PDF | `content/iletisim.typ` |
 
-`themes/default/`:
+### Data
 
-- Şablonlar: `base.html`, `page.html` (tarihli sayfada tarih, yazarlar ve terimler), `collection.html`, `taxonomy.html`, `term.html`, `404.html`, `og.typ`, `pdf.typ` ve `partials/`.
-- `<head>`'deki SEO etiketleri Typeset'in gömülü `typeset/head.html` parçasından, arama kutusu `typeset/search.html`'den gelir.
-- CSS: `assets/css/main.css` parçaları içe aktarır. Bir site herhangi bir parçayı aynı yoldaki kendi dosyasıyla değiştirebilir; boş `_site.css` sitenin kendi kuralları içindir.
-- Açık ve koyu renk şeması, bütün renk çiftleri WCAG AA (4,5:1) karşıtlığında; kod renkleri de buna göre ayarlandı.
-- Arayüz sözcükleri Türkçe ve İngilizce (`i18n/`); başka bir dil için o dilin dosyası yazılır.
+| What | Where |
+|---|---|
+| a data file with a schema | `data/team.toml`, `data/team.schema.toml` |
+| a page for each record, in two languages | `content/ekip/`, `content/en/team/` |
+| posts with a schema that refer to the data | `content/haberler/_collection.toml` |
+| queries and an archive by year | `content/haber-arsivi.typ`, `content/rehber/veri.typ` |
+| pages that know the site | `content/rehber/site-verisi.typ`, `content/index.typ` |
+
+### Languages
+
+| What | Where |
+|---|---|
+| a second language in a folder, or by file name | `content/en/`, `content/iletisim.en.typ` |
+| name and menus for a language | `[lang.en]` · `site.toml` |
+| other words for the interface | `i18n/tr.toml`, `i18n/en.toml` |
+
+### Looks
+
+| What | Where |
+|---|---|
+| a page with its own template | `templates/home.html` |
+| one part of the theme replaced, a second menu, `[extra]` | `templates/partials/footer.html` |
+| CSS of the site | `assets/css/_site.css` |
+| templates for sharing pictures and PDFs | `themes/default/templates/og.typ`, `themes/default/templates/pdf.typ` |
+
+### Scripts
+
+| What | Where |
+|---|---|
+| a script of the theme, with a shared file | `themes/default/assets/js/`, `tsconfig.json` |
+| a script for one page, with values from Typst | `content/rehber/betikler.typ`, `assets/js/grafik.ts` |
+| interactive parts, two that talk to each other, one with Preact | `content/rehber/etkilesimli-parcalar.typ`, `assets/islands/` |
+| a hook that counts pages and words into `/stats.json` | `hooks/`, `[hooks]` · `site.toml` |
+
+## Three looks
+
+The same pages, with three themes:
+
+| | Try it with |
+|---|---|
+| `themes/default/`, for a blog and guides | `typeset dev --open --root examples/showcase` |
+| `themes/docs/`, for documentation, with a side menu | the same, and `--env docs` |
+| `themes/guide/`, a small theme that builds on `default` | the same, and `--env guide` |
+
+`default` and `docs` also live inside Typeset: `typeset theme add docs` puts one into your site. This folder is where they are developed. If you want to write a theme, [read the guide](../../docs/theme-authoring.md) with `themes/guide/` open beside it.
+
+## If you change something here
+
+The tests build this site with `--strict`, so a single warning makes them fail.

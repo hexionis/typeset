@@ -1,3 +1,5 @@
+**Working paper, in Turkish only.** · [How it works](how-it-works.md) (English) · [Nasıl çalışır?](tr/how-it-works.md)
+
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor

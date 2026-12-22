@@ -10,7 +10,7 @@ Siten birkaç yıl sonra da derlenmeli. Bu sayfa, yeni bir Typeset sürümü ç�
 |---|---|---|
 | **sondaki sayı** | 1.0.0 → 1.0.1 | Bir şey düzeldi. Güncelle gitsin |
 | **ortadaki sayı** | 1.0.0 → 1.1.0 | Bir şey eklendi. Siten çalışmaya devam eder |
-| **baştaki sayı** | 1.x → 2.0.0 | Kullandığın bir şey değişmiş olabilir. [Değişiklik günlüğü](../../CHANGELOG.md) nasıl geçeceğini adım adım gösterir; eski yol en az bir böyle sürüm boyunca uyarıyla çalışmayı sürdürür |
+| **baştaki sayı** | 1.x → 2.0.0 | Kullandığın bir şey değişmiş olabilir. [Değişiklik günlüğü](../../CHANGELOG.tr.md) nasıl geçeceğini adım adım gösterir; eski yol en az bir böyle sürüm boyunca uyarıyla çalışmayı sürdürür |
 
 ## Söz neleri kapsar?
 
@@ -34,7 +34,7 @@ Linux'ta, `x86_64` ve `ARM64`'te. Programlar ve `ghcr.io/hexionis/typeset` Docke
 
 ## Günlüğü okumak
 
-[CHANGELOG.md](../../CHANGELOG.md)'de her sürümün yalnızca gereken bölümleri vardır: **Eklenen**, **Değişen**, **Kullanımdan kalkan** (hâlâ çalışır, gidecek), **Kaldırılan**, **Düzeltilen** ve **Geçiş** (senin yapman gerekenler).
+[CHANGELOG.tr.md](../../CHANGELOG.tr.md)'de her sürümün yalnızca gereken bölümleri vardır: **Eklenen**, **Değişen**, **Kullanımdan kalkan** (hâlâ çalışır, gidecek), **Kaldırılan**, **Düzeltilen** ve **Geçiş** (senin yapman gerekenler).
 
 ---
 

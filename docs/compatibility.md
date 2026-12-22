@@ -34,7 +34,7 @@ Linux, on `x86_64` and `ARM64`. The programs and the Docker image `ghcr.io/hexio
 
 ## Reading the changelog
 
-[CHANGELOG.md](../CHANGELOG.md) is in Turkish. Each version has the sections it needs: **Eklenen** (added), **Değişen** (changed), **Kullanımdan kalkan** (still works, will go), **Kaldırılan** (gone), **Düzeltilen** (fixed), and **Geçiş** (what you have to do).
+[CHANGELOG.md](../CHANGELOG.md) lists every version, newest first, with the sections it needs: **Added**, **Changed**, **Deprecated** (still works, will go), **Removed**, **Fixed**, and **Moving over**, which is what you have to do.
 
 ---
 

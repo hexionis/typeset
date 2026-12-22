@@ -1,3 +1,5 @@
+**Working paper, in Turkish only.** · [Changes](CHANGELOG.md) (English) · [Değişiklikler](CHANGELOG.tr.md)
+
 # Yol Planı
 
 Mimari ve kararlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Faz numaraları oradaki §16 ile aynıdır.

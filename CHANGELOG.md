@@ -1,292 +1,274 @@
-# Değişiklikler
+**English** · [Türkçe](CHANGELOG.tr.md)
 
-Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'dan sonraki uyumluluk kuralları [docs/compatibility.md](docs/tr/compatibility.md)'dedir. Bölümler standarttır: **Eklenen**, **Değişen**, **Kullanımdan kalkan**, **Kaldırılan**, **Düzeltilen** (ve gerektiğinde **Geçiş**).
+# Changes
 
-## Yayımlanmamış
+What each version of Typeset brought, newest first. Up to 0.4 the program was called `tfw`.
 
-### Değişen
+Version numbers follow [SemVer](https://semver.org). Since 1.0 there is a [promise about what will not break](docs/compatibility.md). If you have to do something after an upgrade, it stands under **Moving over**.
 
-- **Yazdığınız tablo renkleri ve çizgileri artık sitede görünür:** `table` ve `table.cell`'in `fill` ile `stroke` değerleri, `table.hline` ve `table.vline`. `stroke` yazılmamış tablolar değişmez; `stroke: none` yazılmış tablolar artık temanın çizgilerini göstermez.
+## Unreleased
 
-### Düzeltilen
+### Changed
 
-- `#highlight(fill: …)` rengi kayboluyordu.
-- Izgara hücresinin rengi (`grid(fill: …)`) kayboluyordu.
-- `#par(justify: true)[…]` iki yana yaslamıyordu (`#set par(justify: true)` yaslıyordu).
+- **Colours and lines you give a table now show on the site:** `fill` and `stroke` of `table` and `table.cell`, `table.hline` and `table.vline`. Tables without `stroke` look as before. Tables with `stroke: none` no longer get the theme's lines.
+
+### Fixed
+
+- The colour of `#highlight(fill: …)` was lost.
+- The colour of grid cells, `grid(fill: …)`, was lost.
+- `#par(justify: true)[…]` did not justify, although `#set par(justify: true)` did.
 
 ## 1.1.0 - 2026-12-22
 
-Yönetim paneli: siteyi tarayıcıdan, isterseniz sunucudan ve telefondan yönetmek. Güvenlik düzeltmesi de içerir; yükseltmeniz önerilir.
+The admin panel: run your site from the browser, and from a server or your phone if you like. It also closes a security hole, so please upgrade.
 
-### Eklenen
+### Added
 
-- **Yönetim paneli:** `typeset admin` siteyi tarayıcıdan yönetir. Yazıları canlı önizlemeyle yazmak, görsel yüklemek, veri dosyaları, etiketler ve menüler, tema ve `site.toml` ayarları, tek düğmeyle yayımlamak, eski yayıma dönmek; Türkçe ve İngilizce. Sitenin dosyalarını değiştirir, veritabanı yoktur. Ayrıntı: [docs/admin.md](docs/tr/admin.md).
-- **Panel sunucuda:** `typeset admin --address … --site-address …` paneli parola ve tek kullanımlık kodla açar; sitenizi telefondan da yönetirsiniz. Docker imajında `typeset-admin` komutu ve Coolify için hazır bir compose dosyası vardır. Ayrıntı: [docs/admin-server.md](docs/tr/admin-server.md).
-- Bir etiketin adı değişince eski adresi yenisine yönlendirilebilir: `[taxonomies]` içinde `tags = { renamed = { eski = "yeni" } }`.
+- **The admin panel.** `typeset admin` lets you write with a live preview, add pictures, edit data, tags and menus, change the theme and `site.toml`, publish with one button and return to an earlier release. In English and Turkish. It edits the site's files and has no database. [Guide](docs/admin.md)
+- **The panel on a server.** `typeset admin --address … --site-address …` asks for a password and a one-time code. The Docker image has a `typeset-admin` command, and there is a compose file for Coolify. [Guide](docs/admin-server.md)
+- A renamed tag can send its old address to the new one: `tags = { renamed = { old = "new" } }` in `[taxonomies]`.
 
-### Değişen
+### Changed
 
-- Depo `github.com/hexionis/typeset` adresine, Docker imajı `ghcr.io/hexionis/typeset` adresine taşındı. **Dockerfile'ınızda `ghcr.io/efe-clk/typeset` yazıyorsa değiştirin:** eski adres artık çalışmıyor.
-- Docker imajına `git` ve `openssh-client` eklendi (panelin sunucuda siteyi alıp yayımlaması için).
+- The repository is now `github.com/hexionis/typeset`, the Docker image `ghcr.io/hexionis/typeset`. **If your Dockerfile says `ghcr.io/efe-clk/typeset`, change it:** the old address no longer works.
+- The Docker image includes `git` and `openssh-client`, which the panel needs on a server.
 
-### Düzeltilen
+### Fixed
 
-- **Güvenlik:** Bir betik `import` ya da `new URL(…, import.meta.url)` ile sitenin dışındaki veya gizli bir dosyayı yayımlanan siteye katabiliyordu; bir sayfa da `.git/config` dosyasını okuyabiliyordu. İkisi de artık derleme hatasıdır. Kendi yazdığınız sitelerde risk yoktu; güvenilmeyen bir tema bunu kullanabilirdi.
-- Başlıklar dilin alfabe sırasına göre dizilir; Ç, İ, Ö, Ş, Ü ile başlayanlar artık Z'den sonraya düşmez. Koleksiyonlarda (`sort_by = "title"`), menülerde, `pages(sort: "title")`'da ve şablonlardaki `sections`'ta geçerlidir; her dil kendi kuralını kullanır.
-- `typeset dev`, site bir tarayıcı sekmesinde açıkken de Ctrl+C ile kapanır; eskiden sekme kapanana kadar bekliyordu.
-- `typeset dev`, ilk derleme sürerken kaydedilen değişikliği kaçırmaz; `node_modules/` klasöründeki değişiklikler siteyi yeniden derletmez.
-- `tsconfig.json` okunurken `include`'daki dosyalar taranmaz. Oradaki bir yazım hatası bütün diskin taranmasına yol açabiliyor, derleme uzun süre bekliyordu; artık hata hemen, satırıyla gösterilir.
+- **Security:** With `import` or `new URL(…, import.meta.url)`, a script could bring a hidden file, or one from outside the site, into the published site. A page could read `.git/config`. Both are build errors now. Sites you wrote yourself were not at risk; a theme you should not have trusted could have used it.
+- Titles are sorted by the alphabet of their language. Ç, İ, Ö, Ş and Ü no longer come after Z. This holds for collections (`sort_by = "title"`), menus, `pages(sort: "title")` and `sections` in templates.
+- `typeset dev` stops with Ctrl+C even while the site is open in a browser tab.
+- `typeset dev` no longer misses a change saved during the first build, and changes in `node_modules/` no longer rebuild the site.
+- The files in `include` of `tsconfig.json` are not searched any more. A typing mistake there could make a build look through the whole disk. Now the mistake is shown at once, with its line.
 
 ## 1.0.0 - 2026-12-12
 
-İlk kararlı sürüm. [Açık yüzey](docs/tr/reference/surface.md) donduruldu ve anlık görüntü testleriyle korunuyor; bundan sonra [SemVer uyumluluk politikası](docs/tr/compatibility.md) geçerlidir.
+The first stable version. The [public surface](docs/reference/surface.md) is fixed and guarded by tests, and the [compatibility promise](docs/compatibility.md) begins.
 
-### Eklenen
+### Added
 
-- **Veri dosyaları:** `data/` klasöründeki TOML, JSON, YAML ve CSV dosyaları her yerden adıyla okunur: sayfada `data-file("ekip")`, şablonda `data.ekip`, TypeScript'te `import ekip from "typeset/data/ekip"` (türleriyle). Tema da veri verebilir; sitenin aynı adlı dosyası onun yerine geçer. Bozuk dosya satırıyla gösterilir. Ayrıntı: [docs/content.md](docs/tr/content.md#veri-dosyaları-data-file).
-- **Şemalar:** koleksiyonun yazılarında hangi alanların bulunacağı `_collection.toml`'un `[schema]` bölümünde, veri dosyasınınki `data/<ad>.schema.toml`'da tanımlanır: tür, zorunluluk, varsayılan, sınırlar. Yanlış ya da eksik alan satırıyla gösterilir, `typeset check` hepsini bir kerede listeler. `ref` türü başka bir yazıya ya da veri dosyasındaki bir kayda başvurur; olmayan bir şeye başvuru hatadır. `typeset new page` zorunlu alanları yazar, TypeScript türleri şemadan gelir. Ayrıntı: [docs/content.md](docs/tr/content.md#şemalar-alanları-denetlemek).
-- **Veriden sayfa:** içerik klasöründeki `_from_data.toml` ve `_item.typ`, veri dosyasındaki her kayıt için bir sayfa üretir: ekipteki her kişiye bir profil, her ürüne bir tanıtım. Üretilen sayfalar koleksiyonlara, etiketlere, beslemelere, aramaya, çevirilere, paylaşım görsellerine ve PDF'lere öteki sayfalar gibi girer. Ayrıntı: [docs/content.md](docs/tr/content.md#veriden-sayfa-_from_datatoml).
-- **İlişkili sayfalar:** her sayfa ortak etiketlerine göre ilgili sayfaları, serisini (sıra `series_order` ile), koleksiyondaki önceki ve sonraki sayfayı, kendisine bağlantı verenleri ve okuma süresini bilir: `page.related`, `page.series`, `page.previous`, `page.next`, `page.backlinks`, `page.reading_time`. `default` ve `docs` temaları bunları gösterir. Ayarlar: `[build] related` ve `reading_speed`. Ayrıntı: [docs/content.md](docs/tr/content.md#birbiriyle-ilişkili-sayfalar).
-- **Sorgular:** `pages(collection: "yazilar", where: …, sort: "-date", limit: 5)` sayfaları süzer, sıralar ve sınırlar; `group-by(…, "year")` arşiv için gruplar (yıl, ay, taksonomi, alan). Şablonlarda aynısı: `pages(…)` ve `group_by`. Ayrıntı: [docs/content.md](docs/tr/content.md#sorgular-pages-ve-group-by).
-- **Menüler:** bir sayfa kendini menüye ekler: `menu: "main"` ya da `menu: (name: "main", weight: 10, parent: "/rehber/")`. `site.toml`'daki öğeler `weight` ve alt menü için `children` alır. Her öğe açık olan sayfa olup olmadığını bilir (`current`, `active`); sayfada `menu("main")`. `default` ve `docs` temaları alt menüleri açılır kutuda gösterir. Ayrıntı: [docs/content.md](docs/tr/content.md#sayfayı-menüye-eklemek).
-- Frontmatter hataları `#metadata` satırı yerine alanın kendi satırını, `_collection.toml` hataları satır ve sütunu gösterir.
-- **Kararlılık ve 1.0 yüzeyi:** kancalar, tema kurulumu ve `typeset.lock`, `theme.toml` ve `[theme.options]`, island props, veri dosyaları, koleksiyon şemaları ve `_from_data.toml` çökme yalıtımı ve `proptest` güvencesine alındı. [Uyumluluk politikası](docs/tr/compatibility.md), [katkı rehberi](CONTRIBUTING.md) ve [güvenlik politikası](SECURITY.md) eklendi. Docker imajı artık `:1`, `:1.0`, `:1.0.0` ve `:latest` etiketleriyle yayımlanır.
-- **İngilizce belgeler ve belge sitesi:** [`docs/en/`](docs/README.md) altında eksiksiz İngilizce kullanım kılavuzu ve Typeset'in hazır `docs` temasıyla üretilmiş iki dilli [`examples/docs/`](examples/docs/) belge sitesi eklendi.
+- **Data files.** TOML, JSON, YAML and CSV files in `data/` can be read by name everywhere: `data-file("team")` in a page, `data.team` in a template, `import team from "typeset/data/team"` in TypeScript, with types. A theme can bring data too; the site's file of the same name wins. A broken file is shown with its line. [Guide](docs/data.md)
+- **Schemas** say which fields the pages of a collection or the records of a data file have: kind, required, default, limits. They stand in `[schema]` of `_collection.toml` or in `data/<name>.schema.toml`. Mistakes are shown with their line, and `typeset check` lists them all at once. A `ref` points to another page or record, which has to exist. `typeset new page` writes the required fields, and TypeScript gets its types from the schema. [Guide](docs/data.md#schemas)
+- **Pages from data.** `_from_data.toml` and `_item.typ` make a page for each record: a profile for everybody in the team, a page for every product. They take part in everything else pages do. [Guide](docs/data.md#pages-from-data)
+- **Related pages.** Every page knows pages with the same tags, its series, the one before and after it, those that link to it, and how long it takes to read. The `default` and `docs` themes show this. Settings: `[build] related` and `reading_speed`. [Guide](docs/collections.md)
+- **Queries.** `pages(collection: "posts", where: …, sort: "-date", limit: 5)` filters, sorts and limits; `group-by(…, "year")` makes groups for an archive. The same in templates. [Guide](docs/web-package.md)
+- **Menus.** A page can join a menu by itself: `menu: "main"`, or `menu: (name: "main", weight: 10, parent: "/guide/")`. Entries in `site.toml` can have `weight` and `children`, and each knows whether it is the open page (`current`, `active`). The themes show submenus.
+- Mistakes in the frontmatter show the line of the field, those in `_collection.toml` line and column.
+- Hooks, themes, `typeset.lock`, theme options, island props, data files and schemas are tested with random input, and a crash in one of them no longer ends the whole build. New: the compatibility promise, the [contributing guide](CONTRIBUTING.md) and the [security policy](SECURITY.md). The Docker image has the tags `:1`, `:1.0`, `:1.0.0` and `:latest`.
+- **English documentation,** and an example documentation site in two languages, [`examples/docs/`](examples/docs/).
 
-### Değişen
+### Changed
 
-- `post_build` kancalarının gördüğü `TYPESET_DIST` kopyası artık artımlı güncellenir ve `typeset dev` dosya izleyicisi yalnızca kaynak klasörlerini izler; 1.000 sayfalık sitede tema, kanca, island ve veri dosyalarıyla kaydet→yenile süresi p95 273 ms'ye indi.
-- Hazır temalar (`default`, `docs`, `guide`) artık `typeset = ">=1.0, <2.0"` aralığını ister.
+- Saving is faster in `typeset dev`: 273 ms until the browser has refreshed, in 95 of 100 cases, on a site of 1,000 pages with a theme, a hook, islands and data. `TYPESET_DIST` is updated only where something changed, and only source folders are watched.
+- The included themes ask for `typeset = ">=1.0, <2.0"`.
 
-### Düzeltilen
+### Fixed
 
-- Bir sayfa `page()` ile kendi tarihini, başlığını ya da serisini doğrudan kullanabilir: `#page().date.display()` eskiden "cannot access fields on type none" gibi bir hata veriyordu.
-- Şemada `datetime` türü saatsiz tarihi de kabul eder; bir koleksiyonda saatli ve saatsiz tarihler birlikte olabilir.
-- Alt yolda yayımlanan sitelerde (`https://ornek.com/blog/`) `#link(sayfa.url)` alt yolu iki kez yazıyordu; PDF'lerin altındaki adres de öyleydi.
-- `typeset dev`'de `post_build` kancası çalışırken ya da hemen ardından kaydedilen kaynak dosyaları artık kanca penceresi tarafından yutulmuyor.
+- A page can use its own date, title or series from `page()` directly. `#page().date.display()` used to fail with "cannot access fields on type none".
+- `datetime` in a schema also accepts a date without a time, and a collection can mix both.
+- On sites below a path (`https://example.com/blog/`), `#link(page.url)` wrote the path twice, and so did the address at the bottom of PDFs.
+- Files saved while a `post_build` hook ran, or just after, are no longer missed by `typeset dev`.
 
-### Geçiş
+### Moving over
 
-- Şablonlarda `data` artık veri dosyalarıdır. Kendi şablonunuzda `{% set data = … %}` yazdıysanız çalışmaya devam eder.
-- Hazır temaları güncellerken (`typeset theme upgrade`): sitenizin kendi `page.html`'i varsa yeni kutular için `partials/series.html`, `partials/related.html` ve `partials/pager.html` parçalarını ona da ekleyin.
-- Frontmatter'da `series_order` artık bilinen bir alandır ve tam sayı olmalıdır.
-- `@typeset/web`'deki adresler (`page().url`, `pages()`, `terms()`) artık sitedeki yoldur (`/yazilar/ilk/`), alt yolu içermez; `link` onu kendisi ekler. Yalnızca alt yolda yayımlanan ve bu hatayı elle düzelten siteleri ilgilendirir. Şablonlarda değişiklik yok.
-- Frontmatter'da `menu` artık sayfayı o menüye ekler. Bu alanı başka bir iş için kullandıysanız adını değiştirin.
-- Kendi `header.html`'iniz varsa alt menüler için `item.children`'ı, açık öğe için `item.current` ve `item.active`'i kullanın; eski karşılaştırma (`url(item.url) == page.url`) çalışmaya devam eder.
-- Sitenizde başka bir iş için bir `data/` klasörü varsa içindeki `.toml`, `.json`, `.yaml` ve `.csv` dosyaları artık okunur; bozuk olan derlemeyi durdurur. `data/` çıktı klasörü olamaz.
+- `data` in templates now means the data files. Your own `{% set data = … %}` still works.
+- If you upgrade an included theme and have your own `page.html`, add `partials/series.html`, `partials/related.html` and `partials/pager.html` to it for the new boxes.
+- `series_order` in the frontmatter is now a known field and has to be a whole number.
+- Addresses from `@typeset/web` (`page().url`, `pages()`, `terms()`) no longer include the path the site is under; `link` adds it. This matters only if your site is below a path and you had worked around the mistake. Templates are not affected.
+- `menu` in the frontmatter now puts the page into that menu. If you used the name for something else, rename it.
+- If you have your own `header.html`, use `item.children` for submenus and `item.current` and `item.active` for the open page. The old comparison `url(item.url) == page.url` still works.
+- If you already had a folder `data/` for something else, its `.toml`, `.json`, `.yaml` and `.csv` files are read now, and a broken one stops the build. `data/` cannot be the output folder.
 
 ## 0.8.0 - 2026-12-12
 
-### Özellikler
+### Added
 
-- **Etkileşimli parçalar:** `#island("islands/sayac.tsx", props: (start: 3), load: "visible")[…]` bir TypeScript betiğini sayfadaki yerine bağlar; şablonlarda `{{ island(…) }}`. Betik hemen, boşta, ekrana girince, ilk dokunuşta, ekran genişliğine göre ya da elle yüklenir. Kullanmayan sayfaya hiçbir şey eklenmez. Kılavuz: [docs/islands.md](docs/tr/islands.md).
-- **Preact, React, Solid, Vue, Svelte ve Web Components:** `typeset/islands/<araç>` modülündeki `mount()` bir bileşeni etkileşimli parçaya çevirir. `.vue` ve `.svelte` dosyaları doğrudan kullanılır: `#island("islands/Sayac.svelte")`. Vue, Svelte ve Solid'in derleyicisi sitenin npm paketlerinden gelir ve sistemdeki Node.js, Bun ya da Deno ile çalışır; ötekiler için çalıştırıcı gerekmez.
-- **Parçalara verilen değerler denetlenir:** `props` betiğin beklediği türe uymazsa (`start: "üç"`), eksik ya da fazla bir değer varsa `typeset check` ve `typeset build` hatayı Typst dosyasındaki `island()` satırında gösterir. `typeset dev`'de uyarıdır; `[scripts] typecheck = "off"` kapatır.
-- **Parçalar birbirine haber verir:** `import { channel } from "typeset"`; `channel("sepet").send(3)` ve `.listen(…)`. `.last`, sonradan yüklenen parçaya son değeri verir.
-- **`typeset dev`:** bir parçanın betiği değişince yalnızca o parça yenilenir; sayfa, form alanları ve öteki parçalar yerinde kalır.
-- **Betik raporu:** `typeset build --report` hangi sayfanın ne kadar betik yüklediğini gösterir. İsterseniz `[scripts] budget_kb = 50` ile bir sınır koyun; aşan sayfa uyarılır. Kendiliğinden sınır yoktur.
+- **Interactive parts.** `#island("islands/counter.tsx", props: (start: 3), load: "visible")[…]` connects a TypeScript file to a place on the page; `{{ island(…) }}` does so in templates. It loads at once, when the browser has time, when it comes into view, at the first touch, for a screen width, or when you say so. Pages without one get nothing extra. [Guide](docs/islands.md)
+- **Preact, React, Solid, Vue, Svelte and Web Components.** `mount()` from `typeset/islands/<name>` turns a component into an interactive part. `.vue` and `.svelte` files can be used directly. The compilers of Vue, Svelte and Solid come from the site's npm packages and need Node.js, Bun or Deno; the others do not.
+- **Values are checked.** If `props` does not fit what the script expects, `typeset check` and `typeset build` show it at the `island()` line in your Typst file. In `typeset dev` it is a warning; `[scripts] typecheck = "off"` switches it off.
+- **Parts can talk to each other:** `import { channel } from "typeset"`, then `channel("cart").send(3)` and `.listen(…)`. `.last` gives the latest value to a part that loads later.
+- In `typeset dev`, a changed part is replaced alone. The page, its forms and the other parts stay.
+- `typeset build --report` shows how much script each page loads. `[scripts] budget_kb = 50` warns above a limit; there is none unless you set it.
 
 ## 0.7.0 - 2026-12-12
 
-### Özellikler
+### Added
 
-- **Temalar artık kurulabilir paketler.** `typeset theme add` bir temayı git deposundan, klasörden ya da `.tar.gz` dosyasından kurar; `theme list` ve `theme remove` listeler ve kaldırır. Kurulan sürüm `typeset.lock`'a yazılır, derleme dosyaların değişmediğini denetler. Ayrıntı: [docs/themes.md](docs/tr/themes.md).
-- **İki hazır tema**, ağ gerekmeden: `default` (blog ve rehber) ve yeni `docs` (kenar menülü belge sitesi). Yeni site: `typeset create sitem --theme docs`.
-- **Tema ayarları:** tema ayarlarını `theme.toml`'da tanımlar, site `[theme.options]` ile verir. Yanlış ad ya da tür satırıyla bildirilir. Ayarlar şablonda, Typst'te, TypeScript'te ve CSS'te okunur. `default`'un artık renk, yazı tipi, içindekiler ve liste görünümü ayarları var.
-- **Güncelleme:** `typeset theme upgrade` neyin değişeceğini ve sitenin kendi kopyasını tuttuğu dosyalardaki farkı gösterir, onay alınca kurar; `--dry-run` yalnızca gösterir. `typeset theme eject` temanın bir dosyasını siteye alır.
-- **Kalıtım:** bir tema başka bir temayı genişletebilir (`extends`, en fazla 3 tema).
-- **Temanın Typst yardımcıları:** `#import "@typeset/theme:0.1.0"`.
-- **Tema yazarları için:** `typeset theme new`, `typeset theme check` (örnek siteyle uçtan uca denetim) ve `typeset theme info` (ayar tablosu).
-- `typeset dev` temanın dosyalarını ve ayarlarını da izler; `theme.toml`'daki hata sayfanın üstünde görünür.
-- Şablonlarda `sections`: dildeki koleksiyonların ağacı.
+- **Themes can be installed.** `typeset theme add` takes one from a git repository, a folder or a `.tar.gz`; `theme list` and `theme remove` do what they say. The version is written to `typeset.lock`, and builds check that the files are unchanged. [Guide](docs/themes.md)
+- **Two included themes,** without a network: `default` for a blog and guides, and the new `docs` with a side menu. `typeset create my-site --theme docs`
+- **Theme options.** A theme declares them in `theme.toml`, the site sets them in `[theme.options]`. A wrong name or kind is shown with its line. They can be read in templates, Typst, TypeScript and CSS. `default` now has options for colours, fonts, contents and lists.
+- **Upgrades.** `typeset theme upgrade` shows what will change, also in files you keep your own copy of, and asks before it does. `--dry-run` only shows. `typeset theme eject` copies one of the theme's files into your site.
+- **A theme can build on another** (`extends`, up to three).
+- **Typst helpers from a theme:** `#import "@typeset/theme:0.1.0"`.
+- **For theme authors:** `typeset theme new`, `theme check` and `theme info`.
+- `typeset dev` watches the theme's files and options as well.
+- `sections` in templates: the tree of collections in a language.
 
-### Düzeltilen
+### Fixed
 
-- Koyu görünümde kod bloklarındaki bazı sözcükler okunmuyordu: açık temanın renkleri koyu görünüme sızıyordu.
+- Some words in code were unreadable in the dark: colours of the light look leaked into the dark one.
 
-### Geçiş
+### Moving over
 
-Yapılması zorunlu bir şey yok. `themes/`'e elle konmuş temalar, `theme.toml`'ları ve `typeset.lock` olmasa da çalışmaya devam eder; `theme = "ad"` yazımı da geçerlidir.
+Nothing is required. Themes placed in `themes/` by hand keep working without `theme.toml` or `typeset.lock`, and so does `theme = "name"`.
 
-1. Sitenizde `typeset util highlight-css` ile üretilmiş ya da eski `default` temasından kopyalanmış bir `_code.css` varsa ve açık ile koyu görünümü birlikte kullanıyorsa, koyu görünüm düzeltmesi için yeniden üretin.
-2. Eski `default` temasını yeni ayarlarıyla kullanmak isterseniz: temada yaptığınız değişiklikleri siteye taşıyın, `themes/default/`'u silin, `typeset theme add default` çalıştırın.
+1. If you have a `_code.css` made with `typeset util highlight-css`, or copied from the old `default` theme, and use both light and dark, make it again to get the fix.
+2. To use `default` with its new options: move your changes to the theme into the site, delete `themes/default/`, and run `typeset theme add default`.
 
 ## 0.6.1 - 2026-12-11
 
-### Düzeltilen
+### Fixed
 
-- 0.6.0'ın Docker imajı yayımlanmamıştı (imajı denetleyen test, örnek sitenin derleme kancasıyla uyumsuzdu). Program aynı; `ghcr.io/efe-clk/typeset:0.6` artık 0.6.1 ile çıkıyor.
+- The Docker image of 0.6.0 was never published, because the test that checks it did not fit the example site's hook. The program is the same; `ghcr.io/efe-clk/typeset:0.6` starts with 0.6.1.
 
 ## 0.6.0 - 2026-12-11
 
-### Kırıcı değişiklikler
+### Breaking
 
-- 0.5'te uyarıyla çalışmaya devam eden eski adların hepsi kaldırıldı: `tfw` programı, `@tfw/web` paketi, `TFW_ENV` / `TFW_BASE_URL` / `TFW_<AYAR>` değişkenleri, `tfw/head.html` ve `tfw/search.html` şablon adları, `.tfw/` klasörünün `.typeset/`'e kendiliğinden taşınması. Bunlar artık hata verir ya da yok sayılır.
-- Sitenin çıktısındaki iç adlar da değişti: betik modülü `"tfw"` → `"typeset"` (`import … from "typeset"`), program dosyaları `/assets/tfw/` → `/assets/typeset/`, HTML öznitelikleri `tfw-data-…` → `typeset-data-…`. Kendi CSS'iniz ya da betiğiniz bu adları kullanıyorsa güncelleyin.
-- Docker imajında artık `tfw` programı yok.
+- The old names that 0.5 still accepted with a warning are gone: the program `tfw`, the package `@tfw/web`, the variables `TFW_ENV`, `TFW_BASE_URL` and `TFW_<KEY>`, the templates `tfw/head.html` and `tfw/search.html`, and the automatic move of `.tfw/` to `.typeset/`.
+- Names in the finished site changed too: the module `"tfw"` is `"typeset"`, `/assets/tfw/` is `/assets/typeset/`, the attributes `tfw-data-…` are `typeset-data-…`.
+- The Docker image no longer contains `tfw`.
 
-### Geçiş
+### Moving over
 
-0.5'in geçiş adımlarını (aşağıda) yapmadıysanız şimdi yapın; 0.6'da eski adlar çalışmaz. Ek olarak:
+If you have not followed the steps of 0.5 below, do so now. Then:
 
-1. Betiklerde `from "tfw"` yerine `from "typeset"` yazın.
-2. Sitede `/assets/tfw/` ya da `tfw-data-` geçen kendi kodunuz varsa yeni adlara çevirin.
+1. In scripts, write `from "typeset"` instead of `from "tfw"`.
+2. Change your own code that mentions `/assets/tfw/` or `tfw-data-`.
 3. Docker: `ghcr.io/efe-clk/typeset:0.6`.
 
-### Özellikler
+### Added
 
-- Derleme kancaları (`[hooks]`): derlemeden önce ve sonra ayrı süreç olarak çalışan komutlar; TypeScript kancaları Node.js, Bun ya da Deno ile çalışır. Ayrıntı: [docs/extending.md](docs/tr/extending.md).
-- Şablonlar temanın (`@theme/<ad>`) ya da yerleşik (`@typeset/<ad>`) sürümünü adıyla genişletebilir.
+- **Hooks:** `[hooks]` runs commands before and after the build, as separate processes. Those in TypeScript run with Node.js, Bun or Deno. [Guide](docs/extending.md)
+- Templates can extend the theme's version (`@theme/<name>`) or the built-in one (`@typeset/<name>`) by name.
 
 ## 0.5.0 - 2026-12-11
 
-### Kırıcı değişiklikler
+### Breaking
 
-- Programın adı **`typeset`** oldu (proje: Typeset). Eski adların hepsi 0.6'ya kadar çalışıyor, her biri yeni adı söyleyen bir uyarıyla; 0.6'da kalkıyorlar.
-- Docker imajı artık `ghcr.io/efe-clk/typeset`. Eski `ghcr.io/efe-clk/tfw` imajı yeni sürüm almıyor.
-- Komutlar gruplandı: `new <klasör>` → `create <klasör>`, `new-page` → `new page`, `new-page --collection` → `new collection`, `render` → `util render`, `highlight-css` → `util highlight-css`.
+- The program is now called **`typeset`**. All old names keep working until 0.6, each with a warning that tells the new one.
+- The Docker image is `ghcr.io/efe-clk/typeset`. The old `ghcr.io/efe-clk/tfw` gets no new versions.
+- Commands are in groups: `new <folder>` → `create <folder>`, `new-page` → `new page`, `new-page --collection` → `new collection`, `render` → `util render`, `highlight-css` → `util highlight-css`.
 
-### Geçiş
+### Moving over
 
-Bir sitede yapılacaklar (hepsi isteğe bağlı: yapılmazsa site yine derlenir, yalnızca uyarı çıkar):
+None of it is urgent; until you do it, you only get warnings.
 
-1. **Program:** Yükleyiciyi yeniden çalıştırın (README'deki `curl … | sh`); program `~/.typeset/bin`'e kurulur. Eski `~/.tfw/bin` ve `~/.cache/tfw` klasörleri silinebilir (TypeScript ve npm paketleri bir kez yeniden indirilir). Betiklerde ve CI'da `tfw` yerine `typeset` yazın.
-2. **Docker:** Sitenin `Dockerfile`'ında `ghcr.io/efe-clk/tfw:0.4` yerine `ghcr.io/efe-clk/typeset:0.5`; `RUN tfw build` yerine `RUN typeset build`; `/usr/share/tfw/Caddyfile` yerine `/usr/share/typeset/Caddyfile`.
-3. **Typst:** `#import "@tfw/web:0.1.0"` yerine `#import "@typeset/web:0.1.0"`. Uyarı eski içe aktarmanın satırını gösterir.
-4. **Ortam değişkenleri:** `TFW_ENV`, `TFW_BASE_URL`, `TFW_<AYAR>` yerine `TYPESET_ENV`, `TYPESET_BASE_URL`, `TYPESET_<AYAR>` (ör. Coolify'daki derleme değişkeni). İkisi birden verilirse `TYPESET_` kazanır. Betiklerde `import.meta.env.TFW_ENV` yerine `import.meta.env.TYPESET_ENV`.
-5. **Şablonlar:** `{% include "tfw/head.html" %}` ve `"tfw/search.html"` yerine `"typeset/head.html"` ve `"typeset/search.html"`.
-6. **Önbellek:** `.tfw/` klasörü ilk komutta kendiliğinden `.typeset/` olur. `.gitignore`'a `/.typeset/` ekleyin; `tsconfig.json`'daki `.tfw/scripts/env.d.ts`'i `.typeset/scripts/env.d.ts` yapın.
+1. **Program:** Run the installer again. It installs to `~/.typeset/bin`. You can delete `~/.tfw/bin` and `~/.cache/tfw`; TypeScript and npm packages are then fetched once more. Write `typeset` instead of `tfw` in scripts and CI.
+2. **Docker:** In your `Dockerfile`, `ghcr.io/efe-clk/tfw:0.4` → `ghcr.io/efe-clk/typeset:0.5`, `RUN tfw build` → `RUN typeset build`, `/usr/share/tfw/Caddyfile` → `/usr/share/typeset/Caddyfile`.
+3. **Typst:** `#import "@tfw/web:0.1.0"` → `#import "@typeset/web:0.1.0"`. The warning shows the line.
+4. **Environment variables:** `TFW_…` → `TYPESET_…`, for example in Coolify. If both are set, `TYPESET_` wins. In scripts, `import.meta.env.TFW_ENV` → `import.meta.env.TYPESET_ENV`.
+5. **Templates:** `"tfw/head.html"` → `"typeset/head.html"`, `"tfw/search.html"` → `"typeset/search.html"`.
+6. **Cache:** `.tfw/` becomes `.typeset/` with the first command. Add `/.typeset/` to `.gitignore`, and change `.tfw/scripts/env.d.ts` in `tsconfig.json` to `.typeset/scripts/env.d.ts`.
 
-### Özellikler
+### Added
 
-- `typeset preview`: derlenmiş `dist/` klasörünü yayındaki gibi gösterir: eski adresler 301 ile yönlenir, olmayan sayfalar kendi dilinin 404 sayfasını gösterir.
-- `typeset info`: program, Typst, TypeScript ve rolldown sürümlerini, hedef sistemi ve önbellek klasörlerini yazar (`--format json` ile JSON). Hata bildirirken eklemek için.
-- `typeset dev --open` tarayıcıyı yalnızca `xdg-open` ile açıyor (program yalnızca Linux içindir).
+- `typeset preview` shows the finished `dist/` as a server would: old addresses redirect, missing pages show the 404 page of their language.
+- `typeset info` prints versions, system and cache folders, also as JSON. Useful in bug reports.
+- `typeset dev --open` uses `xdg-open` only, since Typeset is for Linux.
 
 ## 0.4.0 - 2026-12-07
 
-### Geçiş
+### Moving over
 
-- Docker imajı: sitenin `Dockerfile`'ında `ghcr.io/efe-clk/tfw:0.3` yerine `ghcr.io/efe-clk/tfw:0.4` yazın. Başka değişiklik gerekmiyor.
+- Docker: `ghcr.io/efe-clk/tfw:0.3` → `ghcr.io/efe-clk/tfw:0.4`. Nothing else.
 
-### Özellikler
+### Added
 
-- Arama dizini artık her derlemede baştan kurulmuyor: aranabilir sayfalar değişmediyse `.tfw/cache/`'ten geliyor. `tfw dev`'de sayfa dizini beklemeden yenileniyor; yeni dizin hemen ardından arkada kurulup yerine konuyor. Büyük sitelerde kaydetme→yenileme çok daha hızlı.
-- `tfw dev` çok daha hızlı: değişmeyen sayfaların şablonu yeniden çalışmıyor, `pages()` gibi başka sayfaları okuyan sayfalar da artık önbellekten geliyor (okudukları veri değişmediyse) ve sayfa başına işler paralel yapılıyor. 1000 yazılık bir sitede kaydetme→yenileme 0,5 saniyeden 0,22 saniyeye indi.
-- `tfw dev`'de yalnızca bir CSS dosyası değiştiyse sayfa yenilenmiyor: yeni stil yerine konuyor, sayfa kaldığı yerde (kaydırma, açık menüler, formdaki yazı) duruyor.
-- Taksonomilere başlık: `site.toml`'da `tags = { title = "Etiketler" }` ya da dil başına `title = { tr = "Etiketler", en = "Tags" }`. `/tags/` sayfasının başlığı, gezinti yolu ve dil bağlantıları bunu gösterir (önceden hep `tags` yazıyordu); şablonlarda `taxonomy.title`.
+- The search index is made anew only when a searchable page changed. In `tfw dev` the page refreshes without waiting for it.
+- `tfw dev` is much faster: unchanged pages keep their finished HTML, pages that read others come from the cache too, and the work is spread over all cores. With 1,000 posts, a save shows after 0.22 seconds instead of 0.5.
+- If only CSS changed, `tfw dev` swaps the style and leaves the page as it is, scrolled where it was.
+- Titles for taxonomies: `tags = { title = "Labels" }`, or one for each language. `taxonomy.title` in templates.
 
-### Düzeltilen
+### Fixed
 
-- CSS, görsel, TypeScript, npm, şablon ya da arama dizini işlenirken tfw'de bir hata (çökme) olursa artık bütün derleme durmuyor: o dosyanın ya da sayfanın hatası olarak, "lütfen bildirin" notuyla gösteriliyor. Sayfaların derlenmesinde bu 0.2'den beri böyleydi.
-- Tür denetimi kapalıyken (`typecheck = "off"`) birleştiricinin bulduğu hatalar (örneğin aynı adın iki kez tanımlanması) anlaşılmaz bir iç yapı olarak gösteriliyordu; artık düz metin.
-- Bir stil dosyasında birden çok eksik `@import` varken hangisinin bildirileceği her derlemede değişebiliyordu (dosyalar paralel okunuyor). Artık her zaman kaynaktaki ilki bildiriliyor.
-- `tfw dev`: kaydedince tarayıcı kendiliğinden yenilenmiyordu (sunucu yenileme olayını tarayıcıların yok saydığı biçimde, verisiz gönderiyordu). Artık yenileniyor.
+- A crash inside tfw while it handles CSS, a picture, a script, a package, a template or search no longer stops the whole build. It is shown as a mistake of that file, with a request to report it.
+- With `typecheck = "off"`, mistakes found while joining scripts were shown as unreadable internals.
+- With several missing `@import`s in a style sheet, a different one could be reported each time. Now it is always the first.
+- The browser did not refresh by itself in `tfw dev`.
 
 ## 0.3.1 - 2026-12-06
 
-### Düzeltilen
+### Fixed
 
-- Yazılamayan bir site klasörü (örneğin Docker'da salt okunur bağlanmış) TypeScript betiklerinin derlenmesini durduruyordu. tfw artık bu durumda çalışma klasörünü kullanıcının önbelleğine açıyor; `node_modules/`'taki paketler de bulunuyor. 0.3.0'ın Docker imajı bu yüzden yayınlanamamıştı: `tfw:0.3` imajı bu sürümle geliyor.
+- Scripts could not be built when the site's folder was read-only, as in some Docker setups. Because of this the image of 0.3.0 was never published; `tfw:0.3` starts here.
 
 ## 0.3.0 - 2026-12-06
 
-### Kırıcı değişiklikler
+### Breaking
 
-- `assets/` içindeki `.ts` ve `.tsx` dosyaları artık olduğu gibi kopyalanmıyor; TypeScript olarak derlenip `.js` olarak yayınlanıyor (aşağıda). Tür hataları `tfw build`'i durduruyor.
-- TypeScript betiği olan bir site ilk derlemede TypeScript'i indiriyor (yaklaşık 28 MB). `--offline` derleme, TypeScript daha önce indirilmemişse duruyor. Docker imajında TypeScript hazır.
+- `.ts` and `.tsx` files in `assets/` are no longer copied. They are compiled and published as `.js`, and type mistakes stop `tfw build`.
+- The first build of a site with TypeScript downloads the compiler, about 28 MB. With `--offline` it has to be there already. The Docker image includes it.
 
-**Geçiş:** Docker ile derlenen sitelerde `Dockerfile`'daki `ghcr.io/efe-clk/tfw:0.2` satırını `ghcr.io/efe-clk/tfw:0.3` yapın. `.ts` dosyası olmayan sitelerde başka bir şey gerekmiyor.
+**Moving over:** with Docker, `ghcr.io/efe-clk/tfw:0.2` → `ghcr.io/efe-clk/tfw:0.3`. Sites without `.ts` files need nothing else.
 
-### Özellikler
+### Added
 
-- **TypeScript betikleri** ([docs/scripts.md](docs/tr/scripts.md)), Node.js gerekmeden:
-  - `assets/`'teki `.ts` ve `.tsx` dosyalarını TypeScript'in kendi derleyicisi (`tsc` 7) denetliyor ve çeviriyor. tfw içe aktarılanları birleştiriyor, kullanılmayan kodu atıyor ve küçültüyor. Dosya adı içerik özetini taşıyor.
-  - Şablonda `{{ script('js/main.ts') }}` betiği ve önceden yüklenecek ortak parçalarını yazıyor.
-  - Desteklenenler: ortak parçalar, `import()` ile sonradan yükleme, Web Worker'lar, JSON ve WebAssembly içe aktarma, TSX (Preact, React, Solid…).
-  - Ayarlar sitenin `tsconfig.json`'undan okunuyor (`paths`, `extends` dahil). `site.toml`'daki `[scripts] env` değerleri `import.meta.env`'e geçiyor.
-- **Sayfaya özel betikler ve veri:**
-  - `@tfw/web`'in `script("js/grafik.ts")` işlevi bir betiği yalnızca o sayfaya ekliyor; frontmatter'daki `scripts` alanı da aynı işi görüyor.
-  - `data("ad", değer)` Typst'teki veriyi sayfaya yazıyor; betik bu veriyi `import { data } from "tfw"` ile, türüyle okuyor.
-- **npm paketleri, Node.js'siz:**
-  - `tfw add`, `tfw remove` ve `tfw install` komutları npm'in kendi `package-lock.json`'unu yazıyor.
-  - Paketler özetleri denetlenerek kuruluyor; kurulum betikleri hiç çalışmıyor.
-  - Betiklere giren paketlerin lisansları `/assets/scripts-licenses.txt`'de toplanıyor.
-- **Tür denetimi:**
-  - `tfw check` ve `tfw build` tür hatasında dosya ve satırla duruyor; `tfw dev` aynı hatayı uyarı olarak gösteriyor. Bu davranış `[scripts] typecheck` ile değiştirilebiliyor.
-  - `tfw new` yeni sitelere başlangıç `tsconfig.json`'u yazıyor.
-- **`tfw dev`:**
-  - Yalnızca değişen betikler yeniden derleniyor.
-  - Kaynak haritaları sayesinde tarayıcı hataları `.ts` dosyasının satırında gösteriyor.
-  - Derleme hatası tarayıcıdaki hata ekranında görünüyor.
-- **Güvenlik ve tekrarlanabilirlik:**
-  - Betikler hazır `Content-Security-Policy` ile çalışıyor.
-  - İsteğe bağlı `[scripts] integrity` (SRI) ayarı eklendi.
-  - Aynı kaynaklar her yerde bayt bayt aynı dosyaları veriyor.
-  - Derlenen betikler `.tfw/cache/scripts/`'te saklanıyor.
-- Örnek site (`examples/showcase`) kod kopyalama düğmesi ve Typst verisinden çizilen bir grafikle betikleri gösteriyor.
+- **TypeScript,** without Node.js ([guide](docs/scripts.md)):
+  - Microsoft's own compiler (`tsc` 7) checks and translates; tfw joins the files, drops unused code and makes the result small.
+  - `{{ script('js/main.ts') }}` in a template writes the script and what should load ahead of it.
+  - Shared files, later loading with `import()`, Web Workers, JSON, WebAssembly and TSX work.
+  - Settings come from your `tsconfig.json`. Values in `[scripts] env` reach `import.meta.env`.
+- **Scripts and values for one page:** `script("js/chart.ts")` from `@tfw/web`, or `scripts` in the frontmatter. `data("name", value)` hands a value from Typst to the script, with its type.
+- **npm packages without Node.js:** `tfw add`, `tfw remove` and `tfw install` write npm's own `package-lock.json`. Packages are checked against their checksums, and install scripts never run. Licences are collected in `/assets/scripts-licenses.txt`.
+- **Type checks:** `tfw check` and `tfw build` stop at a type mistake, `tfw dev` warns. `[scripts] typecheck` changes that. New sites get a `tsconfig.json`.
+- **In `tfw dev`** only changed scripts are built again, the browser shows mistakes at the line of the `.ts` file, and build errors appear on the page.
+- Scripts work under the ready-made `Content-Security-Policy`. `[scripts] integrity` adds checksums. The same files give the same bytes everywhere.
+- The example site has a copy button on code and a chart drawn from Typst data.
 
 ## 0.2.0 - 2026-12-05
 
-### Kırıcı değişiklikler
+### Breaking
 
-- Hazır programlar ve kurulum betiği artık yalnızca Linux (x86_64, ARM64) için; macOS ve Windows programları ile PowerShell kurulum betiği kaldırıldı.
-- Sayfanın başındaki bir `#set text(...)` artık bütün metne uygulanıyor (aşağıda, Özellikler).
+- Ready-made programs are for Linux only (x86_64, ARM64). Those for macOS and Windows are gone.
+- `#set text(...)` at the top of a page now applies to all of its text.
 
-**Geçiş:** Docker ile derlenen sitelerde `Dockerfile`'daki `ghcr.io/efe-clk/tfw:0.1` satırını `ghcr.io/efe-clk/tfw:0.2` yapın.
+**Moving over:** with Docker, `ghcr.io/efe-clk/tfw:0.1` → `ghcr.io/efe-clk/tfw:0.2`.
 
-### Özellikler
+### Added
 
-- PDF dosyaları görsel olarak kullanılabiliyor: `image("diyagram.pdf")` SVG'ye çevrilip gösteriliyor. Ham piksel verisiyle verilen görseller de PNG olarak gösteriliyor. Önceden ikisi de uyarıyla atlanıyordu.
-- Typst'in `html` modülü çalışıyor: `html.elem`, `html.div` gibi öğeler, `html.frame`. Önceden "unknown variable: html" hatası veriyordu.
-- Denklem içindeki kalın, eğik, renkli, altı çizili ya da vurgulu yazı, bağlantılar, kutular, şekiller ve eğik kesirler artık bütün denklemi resme (SVG) çevirmiyor; denklem MathML kalıyor. Denklemi çevreleyen yazının rengi denkleme de geçiyor.
-- `block`, `box` ve `pad`'in zemin rengi, kenarlığı, köşe yuvarlaklığı, iç boşluğu ve boyutu taşınıyor. `stack` ve `place` içindeki metin artık resme (SVG) dönüşmüyor; seçilebilir ve aranabilir.
-- Yatay hizalama taşınıyor: `#align(center)`, `#set align(...)`, iki yana yaslı paragraflar ve tablo/ızgara hücrelerinin hizası.
-- Typst'te verilen yazı biçimleri web sayfasına taşınıyor: kalın ve eğik yazı, renk, boyut, yazı tipi ve başka dildeki metin (`lang`). Başlıkların boyutu gibi Typst'in kendi varsayılanları yine temaya kalır. Dikkat: sayfanın başındaki bir `#set text(...)` artık bütün metne uygulanır.
-- Numaralı listelerin biçimi (`numbering: "a)"`, `"I."`, `"1.a."` ile `full`, işlevle numaralandırma) ve madde işaretleri (`marker: [→]`) artık web sayfasında da Typst'teki gibi.
+- PDFs can be used as pictures: `image("diagram.pdf")`. So can raw pixels.
+- Typst's `html` module works: `html.elem`, `html.div`, `html.frame`.
+- Bold, italic, coloured, underlined or highlighted text, links, boxes and slanted fractions no longer turn a whole formula into a picture. The colour of the text around it reaches the formula.
+- Background, border, rounded corners, padding and size of `block`, `box` and `pad` are kept. Text in `stack` and `place` stays text.
+- Alignment is kept: `#align(center)`, justified paragraphs, cells of tables and grids.
+- Text styles from Typst reach the page: bold, italic, colour, size, font, language. Typst's own defaults, such as the size of headings, are left to the theme.
+- Numbers and bullets of lists look as in Typst: `numbering: "a)"`, `"I."`, `marker: [→]`.
 
-### Düzeltilen
+### Fixed
 
-- Kalın, eğik ya da renkli yazının içindeki liste, tablo, kod bloğu gibi bloklar geçersiz HTML üretiyordu (tarayıcı sayfayı farklı kuruyordu); artık blok yazıyı kesip araya giriyor. Başlıkta bağlantı varken içindekiler tablosu iç içe bağlantı üretiyordu.
-- Kendini içeren içerik (başlığın içinde `#outline()`, ya da başlıkları başlığın içinde listeleyen bir `query`) tfw'yi çökertiyor ya da sonsuza dek bekletiyordu; artık açık bir hata veriyor.
-- Aynı adlı çok sayıda başlığı olan sayfalar yavaş derleniyordu.
-- Metindeki satır başı karakteri (`\r`) tarayıcıda farklı okunuyordu.
-- Typst'te ya da tfw'de bir hata yüzünden bir sayfanın derlenmesi çökerse bütün derleme durmuyor; çökme o sayfanın hatası olarak, yeriyle birlikte gösteriliyor. `tfw dev` böyle bir çökmeden sonra da değişiklikleri derlemeye devam ediyor (önceden sessizce durabiliyordu).
-- `default` teması: yüksek blok denklemlerin (integral, matris) yanında gereksiz bir dikey kaydırma çubuğu çıkıyordu.
-- Kenarlıklı şekillerin (`rect`, `circle`, `polygon`…) çizgisi resmin kenarında yarı yarıya kırpılıyordu.
-- `#hide[...]` ve `#pdf.attach(...)` bulundukları paragrafı ikiye bölüyordu.
-- `#pdf.artifact[...]` uyarıyla resme (SVG) dönüşüyordu; artık normal metin, ekran okuyuculardan gizli.
-- Yalnızca boşluk içeren satırlar (`#h(1em)` gibi) boş bir paragraf bırakıyordu.
+- Lists, tables or code inside bold or coloured text gave invalid HTML, and a link in a heading gave a link within a link in the contents.
+- Content that contains itself, such as `#outline()` in a heading, crashed tfw or hung it. It is a clear error now.
+- Pages with many headings of the same name were slow.
+- Carriage returns (`\r`) in text were read differently by browsers.
+- A crash in Typst or tfw while compiling one page is shown as a mistake of that page. `tfw dev` keeps going afterwards.
+- `default` theme: a needless scroll bar beside tall formulas.
+- Borders of shapes were cut in half at the edge of the picture.
+- `#hide[...]` and `#pdf.attach(...)` split their paragraph in two.
+- `#pdf.artifact[...]` became a picture. It is text now, hidden from screen readers.
+- Lines with nothing but space left an empty paragraph.
 
 ## 0.1.1 - 2026-12-04
 
-- `tfw` artık MIT veya Apache-2.0 lisanslı; lisans metinleri sürüm arşivlerinde de var.
+- `tfw` is licensed under MIT or Apache-2.0, and the texts are in the archives.
 
-### Düzeltilen
+### Fixed
 
-- Site verisini okurken derlemenin ilk aşamasında hata veren bir sayfa (ör. listedeki yazıların tarihini biçimleyen) koleksiyon listelerinden ve öteki sayfaların gördüğü site verisinden sessizce düşüyordu; artık yer alıyor.
+- A page that failed in the first pass because it read site data, for example to format the dates of listed posts, silently disappeared from lists.
 
 ## 0.1.0 - 2026-12-04
 
-İlk sürüm.
+The first version.
 
-### Kurulum
-
-- Linux (x86_64, ARM64), macOS (Intel, Apple Silicon) ve Windows için hazır programlar; tek komutla kurulum betikleri.
-- Docker imajı `ghcr.io/efe-clk/tfw` (x86_64 ve ARM64): siteler kendi Docker derlemelerinde `tfw`'yi derlemeden kullanır.
-
-### Özellikler
-
-- Typst dosyalarından anlamlı HTML: başlıklar, listeler, tablolar, şekiller, dipnotlar, alıntılar, kaynakça, içindekiler; HTML karşılığı olmayan öğeler erişilebilir SVG.
-- Matematik MathML olarak (Typst'in matematik fontuyla), MathML'e çevrilemeyen denklemler SVG.
-- Klasörlerden gelen site düzeni, koleksiyonlar, sayfalama, etiketler, kategoriler ve kendi taksonomileriniz; taslaklar ve ileri tarihli yazılar.
-- `@tfw/web` paketi: sayfadan site verisine erişim, sayfalar arası bağlantılar, HTML işaretleri.
-- Şablonlar (minijinja) ve `default` teması; arayüz sözcükleri `i18n/` ile.
-- Çok dilli siteler: `hreflang`, çeviri bağlantıları, dil bazında beslemeler ve menüler.
-- Atom, RSS ve JSON beslemeleri; site haritası, `robots.txt`, Open Graph, Twitter kartları, JSON-LD; 404 sayfaları ve eski adreslerden yönlendirmeler.
-- Görsellerin küçük sürümleri ve AVIF'i; CSS işleme ve içerik özetli dosya adları; HTML küçültme.
-- Site içi arama (Pagefind).
-- Bir Typst şablonundan çizilen paylaşım görselleri ve her sayfanın PDF sürümü.
-- `tfw dev`: canlı önizleme ve hata ekranı; disk önbelleği; kırık bağlantı ve erişilebilirlik denetimi; `tfw check`, `tfw doctor`, `tfw vendor`.
-- Tekrarlanabilir derleme: aynı girdi aynı `dist/`'i verir.
-- Docker ve Caddy ile yayın (Coolify).
+- **Install** with one command on Linux, macOS or Windows, or use the Docker image `ghcr.io/efe-clk/tfw`.
+- **Meaningful HTML from Typst:** headings, lists, tables, figures, footnotes, quotations, bibliography, contents. What HTML has no element for becomes an accessible SVG.
+- **Formulas as MathML,** in Typst's font, or as SVG where MathML cannot do it.
+- **A site from folders:** collections, pages of lists, tags, categories and groupings of your own, drafts and future posts.
+- **`@tfw/web`:** site data, links between pages and HTML markers inside a page.
+- **Templates** (minijinja) and the `default` theme, with interface words in `i18n/`.
+- **Several languages:** `hreflang`, links between translations, feeds and menus for each.
+- **Feeds** (Atom, RSS, JSON), site map, `robots.txt`, Open Graph, Twitter cards, JSON-LD, 404 pages, redirects from old addresses.
+- **Pictures** in smaller copies and AVIF, processed CSS, file names with checksums, small HTML.
+- **Search** within the site (Pagefind).
+- **Sharing pictures** drawn from a Typst template, and a PDF of every page.
+- **`tfw dev`** with live preview and errors in the browser; a cache on disk; checks for broken links and accessibility; `tfw check`, `tfw doctor`, `tfw vendor`.

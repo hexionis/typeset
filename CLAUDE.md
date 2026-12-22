@@ -25,8 +25,8 @@ designed or built in this repo; only a generic example site lives here.
 | What | Language |
 |---|---|
 | Code, code comments, commit messages | English |
-| User docs (`README.md`, `docs/*.md`) | English first (owner, 2026-12-22), with a Turkish version (`README.tr.md`, `docs/tr/`); each starts with a link to the other. Being rewritten from scratch in English: only the README is done |
-| `PLAN.md`, `docs/tasks/`, `docs/decisions/`, `docs/ARCHITECTURE.md` | Turkish until they are rewritten |
+| User docs (`README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/*.md`, `docs/reference/`, `examples/*/README.md`) | English is the main version, Turkish beside it: `docs/tr/` with the same file names, elsewhere `*.tr.md`. The first line links to the other language. Change both together |
+| Working papers: `PLAN.md`, `docs/tasks/`, `docs/decisions/`, `docs/ARCHITECTURE.md` | Turkish only |
 | File and folder names | **English**, always |
 
 ## Core decision: our own HTML, not `typst-html`'s
@@ -86,7 +86,7 @@ cargo fmt --check
 
 ## Releases
 
-- A release is a version bump in `Cargo.toml`, a `## x.y.z - date` section in `CHANGELOG.md` (Turkish)
+- A release is a version bump in `Cargo.toml`, a `## x.y.z - date` section in `CHANGELOG.md` and `CHANGELOG.tr.md`
   and a pushed `vx.y.z` tag; `release.yml` (cargo-dist) and `docker.yml` do the rest
   (docs/ARCHITECTURE.md §10.7). Pushing a tag publishes: ask the owner first.
 - After `dist generate`, fix dist 0.34.0's template bug: `sed -i 's|uses: \$/.github/|uses: ./.github/|' .github/workflows/release.yml`.

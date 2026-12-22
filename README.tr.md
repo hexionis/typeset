@@ -35,7 +35,7 @@ typeset dev --open
 
 `content/` içindeki bir dosyayı değiştir, tarayıcı peşinden gelir. Beğendiğinde `typeset build` bitmiş siteyi `dist/` klasörüne yazar; her web sunucusunda çalışır.
 
-Hazır programlar Linux içindir (x86_64 ve ARM64). Docker imajı `ghcr.io/hexionis/typeset` adresinde; istersen [kaynaktan da kurabilirsin](docs/tr/getting-started.md#kaynaktan-kurmak).
+Hazır programlar Linux içindir (x86_64 ve ARM64). Docker imajı `ghcr.io/hexionis/typeset` adresinde; istersen [kaynaktan da kurabilirsin](docs/tr/getting-started.md#1-kur).
 
 ## Terminal sana göre değilse
 

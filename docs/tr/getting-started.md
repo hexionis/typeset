@@ -27,7 +27,9 @@ Sonradan güncellemek için aynı komutu yeniden çalıştır.
 
 </details>
 
-### Kaynaktan kurmak
+<details>
+<summary>Kaynaktan kurmak</summary>
+
 
 Yalnızca henüz yayımlanmamış değişiklikleri denemek istersen gerekir:
 
@@ -41,6 +43,8 @@ Yalnızca henüz yayımlanmamış değişiklikleri denemek istersen gerekir:
    ```
 
 İlk derleme Typst'i de derler: birkaç dakika sürer ve çok bellek ister. Bellek yetmediği için kesilirse `-j 2` ekle. Güncellemek için `git pull`, sonra aynı `cargo install`.
+
+</details>
 
 ## 2. Bir site oluştur
 

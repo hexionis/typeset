@@ -1,57 +1,67 @@
-# Katkı rehberi
+**English** · [Türkçe](CONTRIBUTING.tr.md)
 
-Typeset'e katkı vermeden önce mimari sınırları ve geliştirme kurallarını gözden geçirin: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [PLAN.md](PLAN.md) ve [docs/compatibility.md](docs/tr/compatibility.md).
+# Contributing
 
-## Geliştirme kurulumu
+Thank you for wanting to help. This page gets you from nothing to a change that can be merged.
 
-1. Rust'ı [rustup](https://rustup.rs) ile kurun. Depodaki `rust-toolchain.toml` gereken sürümü kendisi seçer.
-2. Depoyu klonlayın ve derleyin:
+**Before a large change,** describe it first. Some things are [left out on purpose](docs/how-it-works.md#what-it-will-not-do), and it would be a pity about your evening.
 
-   ```sh
-   git clone https://github.com/hexionis/typeset
-   cd typeset
-   cargo build -j 4
-   ```
+**Found a security hole?** Please [report it privately](SECURITY.md).
 
-   Typst'i ilk kez derlemek yüksek bellek kullanır; bellek yetersiz kalırsa `-j 2` kullanın. Derleme çıktılarını `/tmp` altına yönlendirmeyin (`target/` altında kalsın).
-3. İsteğe bağlı araçlar:
-   - TypeScript/kanca testleri için Node.js, Bun veya Deno (TypeScript derleyicisi `tsc` ilk testte otomatik indirilir).
-   - Tarayıcı uçtan uca testleri için Chromium veya Chrome.
-   - Bağımlılık denetimi için `cargo-deny` ve `cargo-about`.
+## Set up
 
-## Kalite kapıları
-
-Her değişiklik gönderilmeden önce şu dört komut hatasız ve uyarısız geçmelidir:
+You need Linux and [rustup](https://rustup.rs). The right version of Rust comes by itself.
 
 ```sh
+git clone https://github.com/hexionis/typeset
+cd typeset
 cargo build -j 4
+```
+
+The first build takes a while and a lot of memory, because it includes all of Typst. If it is killed, try `-j 2`. Leave the output in `target/`; `/tmp` is often too small.
+
+Look at it with the example site, which uses every feature once:
+
+```sh
+cargo run -- dev --open --root examples/showcase
+```
+
+Some tests need more, only when you touch those parts:
+
+| For | You need |
+|---|---|
+| hooks in TypeScript; Vue, Svelte, Solid | Node.js, Bun or Deno |
+| tests in a real browser | Chromium or Chrome |
+| changed dependencies | `cargo-deny`, `cargo-about` |
+
+## Find your way
+
+[How it works](docs/how-it-works.md) explains the parts in ten minutes. Three rules hold it together, and a test guards the first:
+
+1. **Only `typeset-typst` touches Typst,** in exact versions, and never through the `typst` crate itself.
+2. **No code from outside runs inside the program.** No plugins. The way in is the [public surface](docs/reference/surface.md) and [hooks](docs/extending.md).
+3. **What the public surface lists stays as it is** in all 1.x versions.
+
+## Before you send it
+
+```sh
+cargo build
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-Ek kurallar:
+All four without errors or warnings. And, if it applies:
 
-- Her yeni HTML öğe eşlemesinin `insta` anlık görüntü testi olmalıdır.
-- Bağımlılık değiştiyse `licenses/THIRD-PARTY.md` dosyası `licenses/about.toml` içindeki komutla yenilenmelidir (`cargo deny check` de temiz geçmelidir).
-- Açık yüzeyi etkileyen değişikliklerde [docs/reference/surface.md](docs/tr/reference/surface.md) ve anlık görüntü testleri (`crates/typeset-site/tests/surface.rs`, `crates/typeset-cli/tests/surface.rs`) birlikte güncellenmelidir.
+- [ ] **A new or changed element** has a snapshot test: a `.typ` file and the HTML it should give.
+- [ ] **A changed name or setting** is in [`docs/reference/surface.md`](docs/reference/surface.md), and its test in the `surface.rs` files knows it.
+- [ ] **Changed behaviour** is in the guide and in [`CHANGELOG.md`](CHANGELOG.md), in English and, if you can, in Turkish. If you cannot, say so; we will.
+- [ ] **Changed dependencies:** `cargo deny check` passes and `licenses/THIRD-PARTY.md` is made anew, with the command in `licenses/about.toml`.
 
-## Mimari sınırlar
+Keep commits small, one thing each, and begin the message with what it is: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, or the part it touches.
 
-- `typst` facade crate'i kullanılmaz; yalnızca `typeset-typst` crate'i sabit sürümlü `typst-*` crate'lerine bağımlıdır (`tests/architecture.rs` bunu denetler).
-- İşlem içi eklenti (in-process plugin) yoktur; genişletilebilirlik yalnızca açık yüzey ve `[hooks]` dış komutlarıyla sağlanır.
-- Yalnızca Linux (`x86_64`, `aarch64`) desteklenir.
+Code, comments, commit messages and file names are in English. The guides are in English in `docs/` and in Turkish in `docs/tr/`, with the same file names; each begins with a link to the other.
 
-## Dil ve commit kuralları
+## Licence
 
-| Ne | Dil |
-|---|---|
-| Kod, kod yorumları, commit mesajları | İngilizce |
-| Kullanıcı belgeleri (`README.md`, `docs/`, `PLAN.md`, `CHANGELOG.md`) | Türkçe (İngilizce belgeler `docs/en/` altında) |
-| Dosya ve klasör adları | Her zaman İngilizce |
-
-Commit'ler küçük ve tek bir değişikliğe odaklı olmalıdır (`feat:`, `fix:`, `test:`, `docs:`, `chore:` önekleriyle).
-
-## Lisans
-
-Bu depoya gönderilen tüm katkılar, projenin kendi çift lisansı olan **MIT OR Apache-2.0** kapsamında kabul edilir ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
+Typeset is licensed under **MIT or Apache-2.0**, whichever the user prefers. What you contribute is too. ([MIT](LICENSE-MIT), [Apache](LICENSE-APACHE))

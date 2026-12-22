@@ -35,7 +35,7 @@ typeset dev --open
 
 Change a file in `content/` and watch the browser follow. When you like what you see, `typeset build` writes the finished site to `dist/`, ready for any web server.
 
-Ready-made programs are for Linux (x86_64 and ARM64). There is a Docker image, `ghcr.io/hexionis/typeset`, and you can [build from source](docs/getting-started.md).
+Ready-made programs are for Linux (x86_64 and ARM64). There is a Docker image, `ghcr.io/hexionis/typeset`, and you can [build from source](docs/getting-started.md#1-install).
 
 ## Rather not use a terminal?
 
