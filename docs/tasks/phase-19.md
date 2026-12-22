@@ -257,19 +257,26 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 Aynı panel, sitenin deposunun bir kopyasının durduğu sunucuda; tarayıcıdan her yerden ulaşılır. Ayrıntılar bu adımın başında ARCHITECTURE'a yazılır; taslak:
 
-- [ ] Giriş:
+- [x] Giriş:
   - Tek sahip. Parola yalnızca özet olarak tutulur (argon2id); komutla belirlenir, düz metin hiçbir yere yazılmaz.
   - İkinci adım: tek kullanımlık kod (TOTP) ya da geçiş anahtarı (WebAuthn).
   - Art arda yanlış denemede artan bekleme.
-- [ ] Oturum: süresi ve boşta kalma sınırı olan, sunucu yeniden başlayınca da süren oturumlar; açık oturumların listesi, uzaktan kapatma, bütün oturumlardan çıkış.
-- [ ] HTTPS: vekil sunucunun (Traefik, Caddy, Cloudflare Tunnel) arkasında çalışır. Adresi (`https://panel.ornek.com`) açıkça verilir; HTTPS değilse açılmaz. Çerez `Secure` ve `__Host-` önekli.
-- [ ] Önizlemenin ayrı adresi vardır ve o da oturum ister (taslaklar görünür).
-- [ ] Sunucuda `[hooks]` ve `package.json` panelden değiştirilemez (sunucuda açıkça izin verilmedikçe): çalınan bir oturum program çalıştıramasın.
-- [ ] Git: sunucudaki kopya çekilir ve gönderilir (dağıtım anahtarı sunucudaki gizli ayardan); gönderilmemiş değişiklik uyarısı.
-- [ ] Docker: `ghcr.io/efe-clk/typeset` imajıyla, kalıcı bir klasörle; Coolify'da kurulum adım adım belgelenir.
-- [ ] Telefon: bütün ana akışlar 390 px genişlikte kullanılabilir.
-- [ ] Olay kaydı: girişler, yazılan dosyalar, yayımlar.
-- [ ] Güvenlik gözden geçirmesi (OWASP ASVS; kimlik doğrulama, oturum, erişim bölümleri).
+- [x] Oturum: süresi ve boşta kalma sınırı olan, sunucu yeniden başlayınca da süren oturumlar; açık oturumların listesi, uzaktan kapatma, bütün oturumlardan çıkış.
+- [x] HTTPS: vekil sunucunun (Traefik, Caddy, Cloudflare Tunnel) arkasında çalışır. Adresi (`https://panel.ornek.com`) açıkça verilir; HTTPS değilse açılmaz. Çerez `Secure` ve `__Host-` önekli.
+- [x] Önizlemenin ayrı adresi vardır ve o da oturum ister (taslaklar görünür).
+- [x] Sunucuda `[hooks]` ve `package.json` panelden değiştirilemez (sunucuda açıkça izin verilmedikçe): çalınan bir oturum program çalıştıramasın.
+- [x] Git: sunucudaki kopya çekilir ve gönderilir (dağıtım anahtarı sunucudaki gizli ayardan); gönderilmemiş değişiklik uyarısı.
+- [x] Docker: `ghcr.io/efe-clk/typeset` imajıyla, kalıcı bir klasörle; Coolify'da kurulum adım adım belgelenir.
+- [x] Telefon: bütün ana akışlar 390 px genişlikte kullanılabilir.
+- [x] Olay kaydı: girişler, yazılan dosyalar, yayımlar.
+- [x] Güvenlik gözden geçirmesi (OWASP ASVS; kimlik doğrulama, oturum, erişim bölümleri).
+
+**Yapılan:** Ayrıntılar ARCHITECTURE §7.8'de, kurulum [docs/admin-server.md](../admin-server.md)'de.
+
+- Kod `login.rs` (parola, kod, oturumlar), `gate.rs` (giriş ve önizlemenin kapısı), `limits.rs` (sunucuda yazılabilenler) ve `log.rs`'te. İkinci adım TOTP'dir; geçiş anahtarı yapılmadı.
+- Giriş dosyaları sitenin klasöründe değil, kullanıcının durum klasöründedir: sayfalar ve betikler sitenin dosyalarını okuyabilir.
+- İmajdaki `typeset-admin` komutu depoyu alır, anahtarı üretir ve paneli açar; compose dosyası `deploy/admin/`'de. Konteynerde yerel bir depoyla baştan sona denendi: parola, giriş, yeni yazı, yayımlama. Yayımlanan imaj, gerçek Coolify, GitHub ve HTTPS vekiliyle denenmedi.
+- ASVS 5.0'ın V6 (kimlik doğrulama), V7 (oturum) ve V8 (yetki) bölümleri koda bakılarak gözden geçirildi. Bulunup kapatılanlar: betiklerin site dışındaki dosyaları içe aktarması, sayfaların `.git/config`'i okuması, girişten sonra başka siteye yönlenme (`/<sekme>/site`). Bilinen eksikler: parola sızmış parolalar listesinde aranmaz (6.2.4), şüpheli girişte bildirim gönderilmez, yalnızca kayda yazılır (6.3.5).
 
 ## Testler
 
@@ -290,7 +297,7 @@ Aynı panel, sitenin deposunun bir kopyasının durduğu sunucuda; tarayıcıdan
   - Panelde erişilebilirlik denetimi (axe-core kuralları ya da mevcut `a11y.rs`).
   - Klavyeyle bütün ana akışlar.
 - [x] Hız testi: 5.000 sayfalık sitede açılış ve arama süresi.
-- [ ] Güvenlik denetimi: OWASP ASVS'nin yerel uygulama için geçerli maddeleri gözden geçirilir; sonuç `docs/admin.md`'nin güvenlik bölümüne yazılır. (19.11'de erişim, oturum, dosya ve git kodu gözden geçirildi; ASVS madde madde 19.12'de.)
+- [x] Güvenlik denetimi: OWASP ASVS'nin yerel uygulama için geçerli maddeleri gözden geçirilir; sonuç `docs/admin.md`'nin güvenlik bölümüne yazılır. (19.11'de erişim, oturum, dosya ve git kodu gözden geçirildi; ASVS bölümleri 19.12'de; sonucu `docs/admin-server.md`'de.)
 
 ## Çıkış kriteri
 

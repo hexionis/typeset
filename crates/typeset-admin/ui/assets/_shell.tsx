@@ -8,7 +8,7 @@ import type { Change, Folder, Page } from "./_api";
 import { SCREENS, screenAt, titleOfScreen } from "./_keys";
 import { Dialog, keepPlace, later, Mark, Pop, Said, useSlow } from "./_parts";
 import { editing, newest, titleOf, useFacts } from "./_site";
-import { create, get, go, hold, letGo, opened, prefer, set, t, undo, useStore } from "./_store";
+import { create, get, go, hold, letGo, onServer, opened, prefer, set, t, undo, useStore } from "./_store";
 import { clock, digits, language, low, many, slug } from "./_text";
 
 /** Whether the address `at` is the screen at `href`, or a part of it. */
@@ -49,6 +49,18 @@ export function Shell({ children }: { children: ComponentChildren }) {
       </header>
       {lost && (
         <p class="lost" role="alert">
+          {lost === "restarted" && onServer ? (
+            <>
+              {t("Oturumunuz bitmiş. ", "Your session has ended. ")}
+              <a href="/login" target="_blank" rel="noopener">
+                {t("Yeniden girin", "Come in again")}
+              </a>
+              {t(
+                ", sonra bu sekmeye dönün. Yazdıklarınız burada duruyor.",
+                ", then return to this tab. What you wrote is still here.",
+              )}
+            </>
+          ) : (
           <Said
             text={
               lost === "restarted"
@@ -62,6 +74,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
                   )
             }
           />
+          )}
         </p>
       )}
       <nav class="margin" aria-label={t("Panel", "Panel")}>

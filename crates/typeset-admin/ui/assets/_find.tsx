@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
-import { findWords, type FormField, type Page, settings } from "./_api";
+import { findWords, type FormField, leave, type Page, settings } from "./_api";
 import { titleOfScreen, SCREENS } from "./_keys";
 import { lookName } from "./_overview";
 import { Dialog } from "./_parts";
 import { distance, editing, type Facts, newest, SECTIONS, titleOf, useFacts } from "./_site";
-import { get, go, inspect, prefer, set, t, undo, useStore } from "./_store";
+import { explain, get, go, inspect, onServer, prefer, say, set, t, undo, useStore } from "./_store";
 
 interface Command {
   group: string;
@@ -145,6 +145,14 @@ function commands(fields: FormField[]): Command[] {
     ["/settings/hooks", t("Kancalar", "Hooks"), "/settings"],
     ["/settings/file", "site.toml", "/settings"],
   ];
+  if (onServer) {
+    parts.push(["/settings/sessions", t("Oturumlar", "Sessions"), "/settings"]);
+    actions.push({
+      group: doing,
+      text: t("Panelden çık", "Leave the panel"),
+      run: () => void leave().then(() => location.assign("/login"), (error) => say(explain(error))),
+    });
+  }
   const screens = SCREENS.map((screen) => ({
     group: t("Yerler", "Places"),
     text: titleOfScreen(screen),

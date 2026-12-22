@@ -63,6 +63,11 @@ export interface State {
 // The server writes the preferences on <html>.
 const root = document.documentElement;
 
+/** The panel is on a server: with a password, and sessions that end. */
+export const onServer = root.dataset.place === "server";
+/** Whether it may do what can run programs there. */
+export const runsPrograms = root.dataset.programs !== "off";
+
 let state: State = {
   at: location.pathname,
   site: "",
@@ -186,7 +191,18 @@ export function explain(error: unknown): string {
         "Program yanıt vermedi; bir şey değişmedi.",
         "The program did not answer; nothing was changed.",
       );
+    case "locked":
+      return t(
+        "Bu, sunucudaki panelden değiştirilemez; bilgisayarınızda yapıp yayımlayın.",
+        "The panel on a server does not change this; do it on your computer and publish it.",
+      );
     case "no_session":
+      if (onServer) {
+        return t(
+          "Oturumunuz bitmiş. Yukarıdaki bağlantıdan yeniden girin; yazdıklarınız burada duruyor.",
+          "Your session has ended. Come in again with the link above; what you wrote is still here.",
+        );
+      }
       return t(
         "Program yeniden başlatılmış. Gösterdiği yeni bağlantıyı açın.",
         "The program was started again. Open the new link it shows.",

@@ -149,6 +149,41 @@ kbd {
   color: var(--ink-2);
 }
 
+/* The way in on a server, from any browser. */
+.login {
+  display: grid;
+  align-content: center;
+  width: min(100%, 368px);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 24px;
+}
+.login h1 {
+  margin-bottom: 20px;
+  font-size: 33px;
+  line-height: 40px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+.login form {
+  display: grid;
+  gap: 6px;
+}
+.login .hint.bad {
+  margin-bottom: 16px;
+}
+.login .input {
+  width: 100%;
+  min-height: 44px;
+}
+.login .input + label {
+  margin-top: 12px;
+}
+.login .btn {
+  min-height: 44px;
+  margin-top: 16px;
+}
+
 @keyframes draw {
   from {
     clip-path: inset(-20% 100% -20% 0);

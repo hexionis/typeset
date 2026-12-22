@@ -50,6 +50,9 @@
 //! | `POST edits` | makes corrections ([`crate::edits`]), all or none: `files` |
 //! | `POST undo` | takes `files`, as another request returned them, back: `files` |
 //! | `POST check` | builds the site as it is published; `overview` has what that found |
+//! | `GET sessions` | on a server: the open `sessions` and what happened, the `log` |
+//! | `POST sessions` | ends the session `id`, or all without one |
+//! | `POST leave` | ends the session that asks |
 //! | `PUT preferences` | how the panel looks ([`crate::preferences`]) |
 //!
 //! An error is `{ "error": { "code", "message" } }`; the interface has its
@@ -62,7 +65,7 @@ use std::sync::Arc;
 use axum::body::Bytes;
 use axum::extract::rejection::{BytesRejection, JsonRejection};
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
@@ -78,6 +81,7 @@ use crate::data::{self, DataError, NewData};
 use crate::desk;
 use crate::edits::{self, Edit, EditError};
 use crate::files::{FileError, MAX_TEXT, SitePath};
+use crate::log::What;
 use crate::media::{self, MAX_PICTURE};
 use crate::menus::{self, NewMenu};
 use crate::overview::Overview;
@@ -86,7 +90,7 @@ use crate::panel::{Checked, News, Panel, Seen};
 use crate::preferences::Preferences;
 use crate::settings::{self, NewSettings};
 use crate::terms::NewTerm;
-use crate::{find, git, packages, panel, publish, theme, thumbnail, ui};
+use crate::{find, gate, git, login, packages, panel, publish, theme, thumbnail, ui};
 use typeset_site::output::DEFAULT_OUT_DIR;
 use typeset_site::preview::PreviewKind;
 use typeset_typst::Diagnostic;
@@ -172,12 +176,21 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         .route("/snippet", post(snippet))
         .route("/pictures", get(pictures))
         .route("/preferences", put(prefer))
+        .route("/sessions", get(sessions).post(end_sessions))
+        .route("/leave", post(leave))
         .fallback(|| async { ApiError::new(StatusCode::NOT_FOUND, "unknown", "no such request") })
         .layer(DefaultBodyLimit::max(MAX_BODY))
         .layer(from_fn_with_state(panel.clone(), only_the_interface));
     Router::new()
         .nest("/api/v1", api)
         .route("/assets/{*path}", get(ui::asset))
+        .route(
+            "/login",
+            post(gate::enter)
+                .get(page)
+                .layer(DefaultBodyLimit::max(16 * 1024)),
+        )
+        .route(gate::TO_SITE, get(gate::to_site))
         .fallback(get(page))
         .layer(from_fn_with_state(panel.clone(), at_this_address))
         .with_state(panel)
@@ -190,7 +203,11 @@ async fn at_this_address(
     request: Request,
     next: Next,
 ) -> Response {
+    let is_public = panel.access.login().is_some();
     let mut response = match panel.access.check_host(request.headers()) {
+        Ok(()) if is_public && gate::is_plain(request.headers()) => {
+            ui::not_https(panel.access.origin())
+        }
         Ok(()) => next.run(request).await,
         Err(refusal) => ApiError::from(refusal).into_response(),
     };
@@ -199,6 +216,10 @@ async fn at_this_address(
             .headers_mut()
             .entry(name)
             .or_insert(HeaderValue::from_static(value));
+    }
+    if is_public {
+        let headers = response.headers_mut();
+        headers.insert(header::STRICT_TRANSPORT_SECURITY, ui::HTTPS_ONLY);
     }
     response
 }
@@ -241,7 +262,13 @@ async fn page(
         };
     }
     match panel.access.session(request.headers()) {
+        Some(_) if request.uri().path() == "/login" => {
+            (StatusCode::SEE_OTHER, [(header::LOCATION, "/")]).into_response()
+        }
         Some(token) => ui::page(&panel, &token, request.headers()),
+        None if panel.access.login().is_some() => {
+            gate::ask(&panel, request.headers(), request.uri())
+        }
         None => ui::locked(),
     }
 }
@@ -258,10 +285,18 @@ async fn status(State(panel): State<Arc<Panel>>) -> Response {
 
 async fn events(
     State(panel): State<Arc<Panel>>,
+    headers: HeaderMap,
 ) -> Sse<impl tokio_stream::Stream<Item = Result<SseEvent, Infallible>>> {
     let news = BroadcastStream::new(panel.news.subscribe()).filter_map(Result::ok);
     let now = tokio_stream::iter([News::Build(panel.build())]);
-    let stream = now.chain(news).map(|news| {
+    // It goes on for long, but ends with the session.
+    let login = panel.access.login().cloned();
+    let session = login.zip(panel.access.session_hash(&headers));
+    let is_open = move |_: &News| {
+        let session = session.as_ref();
+        session.is_none_or(|(login, hash)| login.is_open(hash, login::now()))
+    };
+    let stream = now.chain(news).take_while(is_open).map(|news| {
         let (name, data) = match news {
             News::Build(build) => ("build", serde_json::to_string(&*build)),
             News::Changed(paths) => ("changed", serde_json::to_string(&*paths)),
@@ -673,6 +708,7 @@ async fn add_theme(
     it: Result<Json<theme::Add>, JsonRejection>,
 ) -> Result<Response, ApiError> {
     let Json(it) = it?;
+    needs_programs(&panel)?;
     install(move || theme::add(&panel, &it)).await
 }
 
@@ -689,6 +725,7 @@ async fn upgrade_theme(
     it: Result<Json<theme::Upgrade>, JsonRejection>,
 ) -> Result<Response, ApiError> {
     let Json(it) = it?;
+    needs_programs(&panel)?;
     install(move || theme::upgrade(&panel, &it)).await
 }
 
@@ -713,6 +750,7 @@ async fn change_packages(
     it: Result<Json<packages::Change>, JsonRejection>,
 ) -> Result<Response, ApiError> {
     let Json(it) = it?;
+    needs_programs(&panel)?;
     install(move || packages::change(&panel, &it)).await
 }
 
@@ -913,6 +951,10 @@ async fn report(State(panel): State<Arc<Panel>>) -> Response {
 /// Serves the output folder as the published site is served, on this
 /// computer. The one before ends: the redirects may be others.
 async fn preview(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    if panel.files.on_server.is_some() {
+        // It has no public address, and no gate.
+        return Err(locked("the built site is not shown on a server"));
+    }
     let failed =
         |message: String| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "preview", message);
     let app = typeset_server::preview_app(&panel.root.join(DEFAULT_OUT_DIR)).map_err(failed)?;
@@ -930,7 +972,16 @@ async fn preview(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> 
             .unwrap_or(0);
     }
     let here = std::net::Ipv4Addr::LOCALHOST;
-    let listener = match tokio::net::TcpListener::bind((here, port)).await {
+    let mut listener = tokio::net::TcpListener::bind((here, port)).await;
+    // A program that starts just now (git) holds on to the port for a moment.
+    for _ in 0..50 {
+        if listener.is_ok() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        listener = tokio::net::TcpListener::bind((here, port)).await;
+    }
+    let listener = match listener {
         Ok(listener) => Ok(listener),
         Err(_) => tokio::net::TcpListener::bind((here, 0)).await,
     };
@@ -997,7 +1048,14 @@ async fn start_publishing(
 }
 
 async fn pull(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
-    with_git(move || git::pull(&panel.root)).await
+    with_git(move || {
+        git::pull(&panel.root)?;
+        if let Some(server) = &panel.files.on_server {
+            server.log.note(What::Pulled, "");
+        }
+        Ok(())
+    })
+    .await
 }
 
 /// A file, and a commit it is compared to or taken from.
@@ -1092,6 +1150,7 @@ async fn keep_server(
     server: Result<Json<Option<publish::Server>>, JsonRejection>,
 ) -> Result<Response, ApiError> {
     let Json(server) = server?;
+    needs_programs(&panel)?;
     with_git(move || publish::keep_server(&panel.root, server)).await
 }
 
@@ -1107,6 +1166,81 @@ async fn prefer(
             ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "io", message)
         })?;
     Ok(Json(serde_json::json!({})).into_response())
+}
+
+/// The login, and the hash of the session that asks.
+fn session_of(panel: &Panel, headers: &HeaderMap) -> Result<(Arc<login::Login>, String), ApiError> {
+    let login = panel.access.login().cloned();
+    login
+        .zip(panel.access.session_hash(headers))
+        .ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "unknown", "no such request"))
+}
+
+async fn sessions(
+    State(panel): State<Arc<Panel>>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let (login, here) = session_of(&panel, &headers)?;
+    let found = blocking(move || {
+        let server = panel.files.on_server.as_ref();
+        serde_json::json!({
+            "sessions": login.list(&here, login::now()),
+            "log": server.map(|server| server.log.last()),
+        })
+    })
+    .await?;
+    Ok(Json(found).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WhichSession {
+    id: Option<String>,
+}
+
+async fn end_sessions(
+    State(panel): State<Arc<Panel>>,
+    headers: HeaderMap,
+    which: Result<Json<WhichSession>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(WhichSession { id }) = which?;
+    let (login, _) = session_of(&panel, &headers)?;
+    end(&panel, &login, id.as_deref(), What::Ended, &headers)
+}
+
+async fn leave(State(panel): State<Arc<Panel>>, headers: HeaderMap) -> Result<Response, ApiError> {
+    let (login, here) = session_of(&panel, &headers)?;
+    end(&panel, &login, Some(&here), What::Left, &headers)
+}
+
+fn end(
+    panel: &Panel,
+    login: &login::Login,
+    id: Option<&str>,
+    what: What,
+    headers: &HeaderMap,
+) -> Result<Response, ApiError> {
+    login
+        .end(id)
+        .map_err(|message| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "io", message))?;
+    if let Some(server) = &panel.files.on_server {
+        let browser = headers.get(header::USER_AGENT);
+        let browser = browser.and_then(|it| it.to_str().ok()).unwrap_or_default();
+        server.log.note(what, &login::browser_name(browser));
+    }
+    Ok(Json(serde_json::json!({})).into_response())
+}
+
+/// Refuses what could run a program on a server.
+fn needs_programs(panel: &Panel) -> Result<(), ApiError> {
+    if panel.runs_programs() {
+        return Ok(());
+    }
+    Err(locked("this is not done from a panel on a server"))
+}
+
+fn locked(message: &str) -> ApiError {
+    ApiError::new(StatusCode::FORBIDDEN, "locked", message)
 }
 
 /// Runs `f`, which waits for the disk, off the server's threads.
@@ -1153,6 +1287,7 @@ impl From<FileError> for ApiError {
     fn from(err: FileError) -> Self {
         let (status, code) = match &err {
             FileError::Closed(_) => (StatusCode::FORBIDDEN, "closed"),
+            FileError::Locked(_) => (StatusCode::FORBIDDEN, "locked"),
             FileError::Missing(_) => (StatusCode::NOT_FOUND, "missing"),
             FileError::NotText(_) => (StatusCode::UNSUPPORTED_MEDIA_TYPE, "not_text"),
             FileError::NotPicture(_) => (StatusCode::UNSUPPORTED_MEDIA_TYPE, "not_picture"),

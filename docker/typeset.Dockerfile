@@ -25,6 +25,11 @@ ARG TYPESCRIPT_VERSION
 COPY docker/context/${TARGETARCH}/typeset /usr/local/bin/
 COPY docker/context/${TARGETARCH}/typescript /usr/local/share/typeset/typescript/${TYPESCRIPT_VERSION}
 COPY deploy/Caddyfile /usr/share/typeset/Caddyfile
+# For the admin panel on a server: it takes the site from its repository and
+# publishes to it. `/data` is what is kept.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openssh-client \
+    && rm -rf /var/lib/apt/lists/* && install -d -o node -g node /data
+COPY docker/typeset-admin.sh /usr/local/bin/typeset-admin
 COPY README.md CHANGELOG.md licenses/THIRD-PARTY.md licenses/FONTS.md licenses/ADMIN.txt /usr/share/doc/typeset/
 WORKDIR /site
 ENTRYPOINT ["typeset"]

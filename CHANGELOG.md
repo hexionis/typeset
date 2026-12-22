@@ -6,11 +6,13 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 
 ### Eklenen
 
-- **Yönetim paneli:** `typeset admin` siteyi tarayıcıdan yönetir. Yazıları canlı önizlemeyle yazmak, görsel yüklemek, veri dosyaları, etiketler ve menüler, tema ve `site.toml` ayarları, tek düğmeyle yayımlamak, eski yayıma dönmek; Türkçe ve İngilizce. Yalnızca kendi bilgisayarınızda çalışır ve sitenin dosyalarını değiştirir, veritabanı yoktur. Ayrıntı: [docs/admin.md](docs/admin.md).
+- **Yönetim paneli:** `typeset admin` siteyi tarayıcıdan yönetir. Yazıları canlı önizlemeyle yazmak, görsel yüklemek, veri dosyaları, etiketler ve menüler, tema ve `site.toml` ayarları, tek düğmeyle yayımlamak, eski yayıma dönmek; Türkçe ve İngilizce. Sitenin dosyalarını değiştirir, veritabanı yoktur. Ayrıntı: [docs/admin.md](docs/admin.md).
+- **Panel sunucuda:** `typeset admin --address … --site-address …` paneli parola ve tek kullanımlık kodla açar; sitenizi telefondan da yönetirsiniz. Docker imajında `typeset-admin` komutu ve Coolify için hazır bir compose dosyası vardır. Ayrıntı: [docs/admin-server.md](docs/admin-server.md).
 - Bir etiketin adı değişince eski adresi yenisine yönlendirilebilir: `[taxonomies]` içinde `tags = { renamed = { eski = "yeni" } }`.
 
 ### Düzeltilen
 
+- **Güvenlik:** Bir betik `import` ya da `new URL(…, import.meta.url)` ile sitenin dışındaki veya gizli bir dosyayı yayımlanan siteye katabiliyordu; bir sayfa da `.git/config` dosyasını okuyabiliyordu. İkisi de artık derleme hatasıdır. Kendi yazdığınız sitelerde risk yoktu; güvenilmeyen bir tema bunu kullanabilirdi.
 - Başlıklar dilin alfabe sırasına göre dizilir; Ç, İ, Ö, Ş, Ü ile başlayanlar artık Z'den sonraya düşmez. Koleksiyonlarda (`sort_by = "title"`), menülerde, `pages(sort: "title")`'da ve şablonlardaki `sections`'ta geçerlidir; her dil kendi kuralını kullanır.
 - `typeset dev`, site bir tarayıcı sekmesinde açıkken de Ctrl+C ile kapanır; eskiden sekme kapanana kadar bekliyordu.
 - `typeset dev`, ilk derleme sürerken kaydedilen değişikliği kaçırmaz; `node_modules/` klasöründeki değişiklikler siteyi yeniden derletmez.

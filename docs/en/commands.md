@@ -49,6 +49,17 @@ Opens the [admin panel](admin.md) in the browser: pages, pictures, settings and 
 
 Build flags such as `--env`, `--offline`, `--no-hooks` and `-j` work here as well (not `--base-url`). Without `--env`, the preview uses the `development` profile; checks and publishing use `production`.
 
+[On a server](admin-server.md) the panel opens with a password and a one-time code:
+
+| Flag | Description |
+|---|---|
+| `--address <url>` | The panel's address in the browser, `https://panel.example.com`; turns the server mode on |
+| `--site-address <url>` | The preview's address; goes with `--address` |
+| `--host <ip>` | Where to listen (default `127.0.0.1`; `0.0.0.0` in a container) |
+| `--allow-programs` | Run hooks, and allow changes to hooks, npm packages and themes |
+
+`typeset admin password [--root <dir>]` sets the password and the codes for the panel on a server; open sessions end.
+
 ## `typeset build`
 
 Builds the site atomically into `dist/`. On errors, nothing is written and exit code is `1`.

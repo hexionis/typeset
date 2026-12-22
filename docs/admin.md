@@ -96,7 +96,7 @@ Harfler panelin diline göre değişir ve yazı alanında çalışmaz; `?` liste
 
 Paneli kullanabilen kişi sitenin dosyalarını değiştirebilir; kancalar yoluyla bilgisayarınızda program da çalıştırabilir. Bu yüzden:
 
-- **Yalnızca bu bilgisayardan açılır** (`127.0.0.1`). Aynı ağdaki başka bir cihaz ulaşamaz; bunu değiştiren bir seçenek yoktur. Paneli bir tünel ya da vekil sunucuyla dışarı açmayın: böyle bir kullanım için yapılmamıştır ve başka bir adla gelen istekleri reddeder.
+- **Yalnızca bu bilgisayardan açılır** (`127.0.0.1`). Aynı ağdaki başka bir cihaz ulaşamaz. Bu hâliyle bir tünel ya da vekil sunucuyla dışarı açmayın: başka bir adla gelen istekleri reddeder. Telefondan ya da başka yerden kullanmak için paneli parolayla açılan [sunucu kipinde](admin-server.md) çalıştırın.
 - **Anahtar ister.** Her açılışta rastgele üretilir, yalnızca terminalde yazar; tarayıcıyı açarken bir kez geçerli ayrı bir anahtar kullanılır. Bağlantıyı kimseyle paylaşmayın.
 - **Başka siteler paneli kullanamaz.** Değişiklik yapan her istek panelin kendi sayfasından gelmeli ve oturumun ayrı bir anahtarını taşımalıdır. Panel başka bir sitenin içinde gösterilemez.
 - **Sitenizin betikleri paneli göremez.** Önizleme başka bir adreste çalışır ve panelin sayfasına erişemez.

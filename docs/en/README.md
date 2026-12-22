@@ -11,7 +11,7 @@
 6. [Interactive Islands](islands.md): mounting interactive components (`island()` for TypeScript, Preact, React, Solid, Vue, Svelte, and Web Components) and loading strategies.
 7. [Deployment](deploy.md): `dist/`, Docker and Caddy, Coolify, offline builds (`typeset vendor`), and reproducible builds.
 8. [Commands](commands.md): every CLI command, flag, exit code, and environment variable.
-9. [Admin Panel](admin.md): managing the site from the browser: writing, pictures, settings, publishing, shortcuts, and security.
+9. [Admin Panel](admin.md): managing the site from the browser: writing, pictures, settings, publishing, shortcuts, and security. To use it from a phone or elsewhere: [The Panel on a Server](admin-server.md).
 10. [Extending Typeset](extending.md): build hooks (shell or TypeScript), template extension rules, and choosing the right tool.
 11. [Public Surface](reference/surface.md): the frozen 1.0 contract (`stable` vs `internal`).
 12. [Compatibility Policy](compatibility.md): SemVer 1.0+ guarantees, Typst upgrades, and supported platforms.

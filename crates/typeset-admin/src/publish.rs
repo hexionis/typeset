@@ -15,6 +15,7 @@ use typeset_site::config::DEPLOY_VAR;
 use typeset_typst::Diagnostic;
 
 use crate::git::{self, Git, Tree};
+use crate::log::What;
 use crate::panel::{News, Panel, millis, now};
 
 /// Where the panel keeps what is not for the repository.
@@ -156,6 +157,11 @@ pub(crate) fn start(panel: &Arc<Panel>, order: Order) -> Result<Publication, Str
             Ok(done) => done.err(),
             Err(crash) => Some(Failed::new("git", crash.message.clone())),
         };
+        // It is there, whether or not the server could be told.
+        let is_sent = failed.as_ref().is_none_or(|it| it.code == "told");
+        if let Some(server) = panel.files.on_server.as_ref().filter(|_| is_sent) {
+            server.log.note(What::Published, &text);
+        }
         note(&panel, |it| {
             it.running = false;
             it.at = now();

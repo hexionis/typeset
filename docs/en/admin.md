@@ -94,7 +94,7 @@ The letters depend on the panel's language and do nothing while you type; the `?
 
 Whoever can use the panel can change the site's files and, through hooks, run programs on your computer. So:
 
-- **It opens only on this computer** (`127.0.0.1`). Other devices on the network cannot reach it, and no flag changes that. Do not expose it with a tunnel or a reverse proxy: it is not made for that, and it refuses requests under another name.
+- **It opens only on this computer** (`127.0.0.1`). Other devices on the network cannot reach it, so do not expose it with a tunnel or a reverse proxy as it is: it refuses requests under another name. To use it from a phone or elsewhere, run it [on a server](admin-server.md), where it asks for a password.
 - **It needs a key**, random at each start and shown only in the terminal; the browser is started with a separate key that works once. Do not share the link.
 - **Other websites cannot use it.** Every request that changes something must come from the panel's own page and carry a second key of the session. The panel cannot be shown inside another site.
 - **Your site's scripts cannot see it.** The preview runs at another address and cannot reach the panel's page.

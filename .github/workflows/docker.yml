@@ -106,6 +106,10 @@ jobs:
             typeset:test build --root /site --out /work/dist --strict --offline --no-cache
           test -f "$RUNNER_TEMP/work/dist/index.html"
           docker run --rm --entrypoint cat typeset:test /usr/share/typeset/Caddyfile > /dev/null
+          # The panel on a server: it says what is missing, and has git and ssh.
+          (docker run --rm --user node --entrypoint typeset-admin typeset:test 2>&1 || true) \
+            | grep -F "set SITE_REPOSITORY"
+          docker run --rm --entrypoint sh typeset:test -c "git --version && command -v ssh-keygen"
           docker run --rm --entrypoint \
             "/usr/local/share/typeset/typescript/${{ steps.typescript.outputs.version }}/lib/tsc" \
             typeset:test --version

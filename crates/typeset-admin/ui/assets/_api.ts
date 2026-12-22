@@ -251,7 +251,18 @@ export class ApiError extends Error {
   }
 }
 
-const token = document.querySelector<HTMLMetaElement>('meta[name="typeset-token"]')?.content ?? "";
+const TOKEN = 'meta[name="typeset-token"]';
+let token = document.querySelector<HTMLMetaElement>(TOKEN)?.content ?? "";
+
+/** After the owner came in again in another tab, this page has the token of
+    a session that ended. Gives whether there is another one now. */
+async function renew(): Promise<boolean> {
+  const before = token;
+  const page = await (await fetch("/")).text();
+  const now = new DOMParser().parseFromString(page, "text/html");
+  token = now.querySelector<HTMLMetaElement>(TOKEN)?.content ?? before;
+  return token !== before;
+}
 
 type Method = "GET" | "PUT" | "POST" | "DELETE";
 
@@ -289,6 +300,9 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   }
   if (!response.ok) {
     const { code, message, current } = answer.error;
+    if (code === "forged" && (await renew().catch(() => false))) {
+      return request(method, path, body);
+    }
     throw new ApiError(code, message, current);
   }
   return answer as T;
@@ -296,6 +310,19 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
 
 /** A path as part of an address: a folder's name may hold anything but `/`. */
 const encoded = (path: string) => path.split("/").map(encodeURIComponent).join("/");
+
+/** Who is in the panel on a server, and what happened there. */
+export interface Sessions {
+  sessions: { id: string; browser: string; began: number; used: number; here: boolean }[];
+  log: { at: number; what: string; about: string }[];
+}
+
+export const sessions = () => request<Sessions>("GET", "sessions");
+
+/** Ends one session, or all. */
+export const endSessions = (id?: string) => request<unknown>("POST", "sessions", { id: id ?? null });
+
+export const leave = () => request<unknown>("POST", "leave");
 
 export const status = () => request<Status>("GET", "status");
 
@@ -788,14 +815,16 @@ export interface News {
 }
 
 /** Listens until the returned function is called; reconnects by itself. */
-export function listen(news: News): () => void {
+export function listen(news: News): void {
   const events = new EventSource("/api/v1/events");
   events.addEventListener("open", () => news.connected(true));
-  events.addEventListener("error", () =>
-    news.connected(false, events.readyState === EventSource.CLOSED),
-  );
+  events.addEventListener("error", () => {
+    const isGone = events.readyState === EventSource.CLOSED;
+    news.connected(false, isGone);
+    // The owner may have come in again, in another tab.
+    if (isGone) addEventListener("focus", () => listen(news), { once: true });
+  });
   events.addEventListener("build", (event) => news.build(JSON.parse(event.data)));
   events.addEventListener("changed", (event) => news.changed(JSON.parse(event.data)));
   events.addEventListener("published", (event) => news.published(JSON.parse(event.data)));
-  return () => events.close();
 }

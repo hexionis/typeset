@@ -1,4 +1,5 @@
-//! Who may use the panel.
+//! Who may use the panel: on the owner's computer, who has the link; on a
+//! server, who knows the password (`login.rs`).
 //!
 //! The panel changes the site's files, and `[hooks]` in `site.toml` run
 //! programs: whoever can use it can do what its owner can. So:
@@ -16,12 +17,17 @@
 //! - A request that changes something must also come from the panel's origin
 //!   (`Origin`) and carry the session's token, which only the panel's own
 //!   page can read.
+//! - On a server the same holds for the panel's public address, which is
+//!   HTTPS. The cookies are bound to it (`__Host-`), and are sent when a link
+//!   elsewhere leads to the panel (`SameSite=Lax`): looking changes nothing.
 
 use std::collections::HashSet;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use axum::http::{HeaderMap, HeaderName, Method, header};
 use url::{Position, Url};
+
+use crate::login::{self, Entered, Login};
 
 /// Carries the session's token in requests that change something.
 pub(crate) const TOKEN_HEADER: HeaderName = HeaderName::from_static("x-typeset-token");
@@ -45,15 +51,28 @@ pub(crate) struct Access {
     origin: String,
     /// `127.0.0.1:1112`.
     host: String,
-    /// The cookie's name, with the port: panels of two sites share cookies.
+    /// The cookie's name.
     cookie: String,
-    /// The hash of the link's key.
+    by: By,
+}
+
+/// How a session starts.
+enum By {
+    Link(Link),
+    Password(Arc<Login>),
+}
+
+struct Link {
+    /// The hash of its key.
     key: blake3::Hash,
     /// That of a key that works once.
     once: Mutex<Option<blake3::Hash>>,
     /// The hashes of the session ids.
     sessions: Mutex<HashSet<blake3::Hash>>,
 }
+
+/// The cookie of a browser that was let in once.
+const DEVICE: &str = "__Host-typeset-device";
 
 impl Access {
     /// Access to the panel at `url`, and the link's key.
@@ -62,35 +81,65 @@ impl Access {
         let access = Self {
             origin: url.origin().ascii_serialization(),
             host: url[Position::BeforeHost..Position::AfterPort].to_owned(),
+            // With the port: panels of two sites share cookies.
             cookie: format!("typeset_admin_{}", url.port_or_known_default().unwrap_or(0)),
-            key: blake3::hash(key.as_bytes()),
-            once: Mutex::default(),
-            sessions: Mutex::default(),
+            by: By::Link(Link {
+                key: blake3::hash(key.as_bytes()),
+                once: Mutex::default(),
+                sessions: Mutex::default(),
+            }),
         };
         (access, key)
+    }
+
+    /// Access to the panel on a server, at its public address.
+    pub(crate) fn by_password(url: &Url, login: Arc<Login>) -> Self {
+        Self {
+            origin: url.origin().ascii_serialization(),
+            host: url[Position::BeforeHost..Position::AfterPort].to_owned(),
+            cookie: "__Host-typeset".to_owned(),
+            by: By::Password(login),
+        }
+    }
+
+    /// The login, on a server.
+    pub(crate) fn login(&self) -> Option<&Arc<Login>> {
+        match &self.by {
+            By::Link(_) => None,
+            By::Password(login) => Some(login),
+        }
+    }
+
+    pub(crate) fn origin(&self) -> &str {
+        &self.origin
     }
 
     /// A key that works once, for starting the browser: others who use the
     /// computer can see what a program was started with.
     pub(crate) fn once(&self) -> String {
         let key = random_hex::<32>();
-        let hash = blake3::hash(key.as_bytes());
-        *self.once.lock().unwrap_or_else(PoisonError::into_inner) = Some(hash);
+        if let By::Link(link) = &self.by {
+            let hash = blake3::hash(key.as_bytes());
+            *link.once.lock().unwrap_or_else(PoisonError::into_inner) = Some(hash);
+        }
         key
     }
 
     /// Starts a session for a key: the `Set-Cookie` header.
     pub(crate) fn start(&self, key: &str) -> Option<String> {
+        let By::Link(link) = &self.by else {
+            return None;
+        };
         // Hashes compare in constant time.
         let key = blake3::hash(key.as_bytes());
         let is_once = |once: &mut blake3::Hash| *once == key;
-        let mut once = self.once.lock().unwrap_or_else(PoisonError::into_inner);
-        if once.take_if(is_once).is_none() && key != self.key {
+        let mut once = link.once.lock().unwrap_or_else(PoisonError::into_inner);
+        if once.take_if(is_once).is_none() && key != link.key {
             return None;
         }
         drop(once);
         let id = random_hex::<32>();
-        self.sessions
+        link.sessions
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .insert(blake3::hash(id.as_bytes()));
@@ -98,6 +147,29 @@ impl Access {
             "{}={id}; Path=/; HttpOnly; SameSite=Strict",
             self.cookie
         ))
+    }
+
+    /// The `Set-Cookie` headers of who was let in by the password.
+    pub(crate) fn cookies(&self, entered: &Entered) -> [String; 2] {
+        const YEAR: u64 = 365 * 24 * 60 * 60;
+        let kept = |name: &str, value: &str| {
+            format!("{name}={value}; Path=/; Max-Age={YEAR}; Secure; HttpOnly; SameSite=Lax")
+        };
+        [
+            kept(&self.cookie, &entered.session),
+            kept(DEVICE, &entered.device),
+        ]
+    }
+
+    /// The id of the browser, if it was let in before.
+    pub(crate) fn device<'a>(&self, headers: &'a HeaderMap) -> Option<&'a str> {
+        cookies(headers, DEVICE).next()
+    }
+
+    /// Whether the request comes from a page of the panel, by the browser's
+    /// word: for a form, which cannot send the token.
+    pub(crate) fn is_from_here(&self, headers: &HeaderMap) -> bool {
+        text(headers, &header::ORIGIN) == Some(self.origin.as_str())
     }
 
     /// Whether the request names the panel's address.
@@ -111,16 +183,21 @@ impl Access {
 
     /// The session of a request, as its token.
     pub(crate) fn session(&self, headers: &HeaderMap) -> Option<String> {
-        let sessions = self.sessions.lock().unwrap_or_else(PoisonError::into_inner);
-        headers
-            .get_all(header::COOKIE)
-            .iter()
-            .filter_map(|value| value.to_str().ok())
-            .flat_map(|value| value.split(';'))
-            .filter_map(|pair| pair.trim().split_once('='))
-            .filter(|(name, _)| *name == self.cookie)
-            .find(|(_, id)| sessions.contains(&blake3::hash(id.as_bytes())))
-            .map(|(_, id)| token(id))
+        let mut ids = cookies(headers, &self.cookie);
+        let id = match &self.by {
+            By::Link(link) => {
+                let sessions = link.sessions.lock().unwrap_or_else(PoisonError::into_inner);
+                ids.find(|id| sessions.contains(&blake3::hash(id.as_bytes())))
+            }
+            By::Password(login) => ids.find(|id| login.session(id, login::now()).is_some()),
+        };
+        id.map(token)
+    }
+
+    /// The hash of the session of a request, on a server.
+    pub(crate) fn session_hash(&self, headers: &HeaderMap) -> Option<String> {
+        let login = self.login()?;
+        cookies(headers, &self.cookie).find_map(|id| login.session(id, login::now()))
     }
 
     /// Whether the request may use the API.
@@ -151,12 +228,35 @@ fn token(id: &str) -> String {
     blake3::Hash::from_bytes(token).to_hex().to_string()
 }
 
-fn text<'a>(headers: &'a HeaderMap, name: &HeaderName) -> Option<&'a str> {
+/// The values of the cookies called `name`.
+pub(crate) fn cookies<'a>(
+    headers: &'a HeaderMap,
+    name: &'a str,
+) -> impl Iterator<Item = &'a str> + 'a {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(';'))
+        .filter_map(|pair| pair.trim().split_once('='))
+        .filter(move |(it, _)| *it == name)
+        .map(|(_, value)| value)
+}
+
+pub(crate) fn text<'a>(headers: &'a HeaderMap, name: &HeaderName) -> Option<&'a str> {
     headers.get(name)?.to_str().ok()
 }
 
 /// `N` random bytes from the system, in hexadecimal.
 pub(crate) fn random_hex<const N: usize>() -> String {
+    random::<N>()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+/// `N` random bytes from the system.
+pub(crate) fn random<const N: usize>() -> [u8; N] {
     let mut bytes = [0; N];
     let mut filled = 0;
     while filled < N {
@@ -164,7 +264,7 @@ pub(crate) fn random_hex<const N: usize>() -> String {
             rustix::rand::getrandom(&mut bytes[filled..], rustix::rand::GetRandomFlags::empty())
                 .unwrap_or(0);
     }
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    bytes
 }
 
 #[cfg(test)]

@@ -20,6 +20,7 @@ Details: [Commands](../commands.md).
 | `typeset build` | Build site into `dist/` | stable |
 | `typeset check` | Build and validate without writing output | stable |
 | `typeset admin [--port] [--site-port] [--no-open]` | The [admin panel](../admin.md) | stable |
+| `typeset admin [--address] [--site-address] [--host] [--allow-programs]`, `typeset admin password` | The panel [on a server](../admin-server.md) | stable |
 | Screens and API of the admin panel (`/api/v1/`) | The panel in the browser | internal |
 | `typeset preview` | Serve `dist/` with production-like rules | stable |
 | `typeset new page <path>`, `typeset new collection <path>` | Create a page or collection | stable |

@@ -4,7 +4,7 @@
 with the crates it applies to. The fonts built into `typeset` are listed in
 `FONTS.md`.
 
-- Apache License 2.0: 397 crates
+- Apache License 2.0: 409 crates
 - MIT License: 210 crates
 - Unicode License v3: 32 crates
 - ISC License: 29 crates
@@ -483,12 +483,15 @@ Used by:
 
 Used by:
 
+- [cmov 0.5.4](https://github.com/RustCrypto/utils)
+- [ctutils 0.4.9](https://github.com/RustCrypto/utils)
 - [encode_unicode 1.0.0](https://github.com/tormol/encode_unicode)
 - [encoding_rs 0.8.44](https://github.com/hsivonen/encoding_rs)
 - [halfbrown 0.4.0](https://github.com/Licenser/halfbrown)
 - [kurbo 0.13.1](https://github.com/linebender/kurbo)
 - [multiversion_no_op 1.0.0](https://github.com/hsivonen/multiversion_no_op)
 - [polycool 0.4.0](https://github.com/linebender/kurbo)
+- [qrcode 0.15.0](https://github.com/kennytm/qrcode-rust)
 - [simd-json 0.18.1](https://github.com/simd-lite/simd-json)
 - [siphasher 1.0.4](https://github.com/jedisct1/rust-siphash)
 - [static_assertions 1.1.0](https://github.com/nvzqz/static-assertions-rs)
@@ -7549,11 +7552,20 @@ limitations under the License.
 
 Used by:
 
+- [argon2 0.6.0](https://github.com/RustCrypto/password-hashes)
+- [base64ct 1.8.3](https://github.com/RustCrypto/formats)
+- [blake2 0.11.0](https://github.com/RustCrypto/hashes)
 - [block-buffer 0.10.4](https://github.com/RustCrypto/utils)
+- [block-buffer 0.12.3](https://github.com/RustCrypto/utils)
 - [cpufeatures 0.2.17](https://github.com/RustCrypto/utils)
 - [cpufeatures 0.3.1](https://github.com/RustCrypto/utils)
 - [crypto-common 0.1.7](https://github.com/RustCrypto/traits)
+- [crypto-common 0.2.2](https://github.com/RustCrypto/traits)
 - [digest 0.10.7](https://github.com/RustCrypto/traits)
+- [digest 0.11.3](https://github.com/RustCrypto/traits)
+- [hybrid-array 0.4.16](https://github.com/RustCrypto/hybrid-array)
+- [password-hash 0.6.1](https://github.com/RustCrypto/traits)
+- [phc 0.6.1](https://github.com/RustCrypto/formats)
 - [sha-1 0.10.1](https://github.com/RustCrypto/hashes)
 - [sha1 0.10.7](https://github.com/RustCrypto/hashes)
 - [sha2 0.10.9](https://github.com/RustCrypto/hashes)

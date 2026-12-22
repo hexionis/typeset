@@ -80,9 +80,10 @@ impl Panel {
             root: dir.path().to_owned(),
             site: options("development", true, &all),
             address: local,
+            url: None,
         })
         .unwrap();
-        let admin = Admin::bind(server, options("production", false, &[]), local).unwrap();
+        let admin = Admin::bind(server, options("production", false, &[]), local, None).unwrap();
         let link = admin.link().to_owned();
         let (send, listening) = mpsc::channel();
         std::thread::spawn(move || {

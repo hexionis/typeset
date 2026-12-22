@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.99
+- **Sürüm:** 1.00
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -386,6 +386,16 @@ flowchart TD
   - Derleme raporu `panel.rs`'te (`Written`), derlenen siteyi gösteren sunucu `typeset_server::preview_app`'tir.
   - `ui.rs`, `ui/`, `bundle/`: arayüz. `ui/` TypeScript + Preact'tir; `typeset-assets`'in hattı (tsc + rolldown + lightningcss) onu `bundle/`'a derler, `build.rs` `bundle/`'ı programa gömer. Derlenmiş paket depodadır: Typeset'i derlemek TypeScript ve npm istemez. `tests/bundle.rs` paketin kaynaklarıyla aynı olduğunu her CI'da denetler (`UPDATE_BUNDLE=1` yeniler).
 - **Bağımlılıklar:** `typeset-server`, `typeset-site`, `axum`, `rustix`, `ureq`, `unicode-normalization`.
+- **Sunucu kipi (19.12):** Aynı panel, sitenin deposunun bir kopyasının durduğu sunucuda.
+  - **Açmak:** `typeset admin --address https://panel.ornek.com --site-address https://onizleme.ornek.com [--host 0.0.0.0]`. İki adres birlikte verilir, farklı olmalıdır ve `https://` ile başlar (yalnızca `localhost` için `http://` olur: deneme). Önündeki vekil sunucu HTTPS'i sağlar; istek `X-Forwarded-Proto: http` ile gelirse reddedilir. İki adres aynı alan adının alt adları olmalıdır: önizleme panelin içinde bir çerçevedir ve tarayıcılar başka sitelerin çerçevelerine çerez vermez.
+  - **Parola ve kod:** Tek sahip. `typeset admin password` (sunucunun terminalinde) parolayı ve tek kullanımlık kodun (TOTP, RFC 6238) anahtarını belirler; `login.toml` (0600) parolanın argon2id özetini ve kodun anahtarını tutar. Giriş dosyaları sitenin dışındadır, çünkü sayfalar ve betikler sitenin dosyalarını okuyabilir: `$XDG_STATE_HOME/typeset/admin/<site yolunun özeti>/` (yoksa `~/.local/state`). İkisi birlikte sorulur, hangisinin yanlış olduğu söylenmez. Bir kod bir kez geçer. Dosya yokken panel kimseyi almaz. Geçiş anahtarı (WebAuthn) yapılmadı: tek sahip için kazancı küçük, bağımlılığı büyüktür. Kurtarma kodu yoktur: sunucuya ulaşan sahip komutu yeniden çalıştırır.
+  - **Yanlış denemeler:** Üç denemeden sonra bekleme her seferinde iki katına çıkar (en çok 15 dakika). Beklerken parola hiç denenmez. Vekilin arkasında istemcinin adresine güvenilmediği için sayaç geneldir; daha önce girilmiş tarayıcılar kendi sayacını kullanır (aygıt çerezi), yoksa saldıran biri sahibi dışarıda tutabilirdi. Aynı anda tek özet hesaplanır (bellek).
+  - **Oturumlar:** aynı klasörde `sessions.json`: kimliklerin özetleri, tarayıcının adı, ilk ve son kullanım. 3 gün kullanılmayan ya da 14 gün önce açılan oturum biter; parola değişince hepsi biter. Çerez `__Host-` önekli, `Secure`, `HttpOnly`, `SameSite=Lax` (Strict, başka siteden gelen bağlantıda girişi kaybettirirdi; değişiklik yapan istekleri `Origin` ve ayrı anahtar korur). Panelde liste, tek tek kapatma ve hepsinden çıkış vardır.
+  - **Önizleme:** Kendi adresinde ve kendi çereziyle. Oturumsuz istek panele yönlenir; panel oturumu varsa 30 saniyelik, bir kez geçen bir biletle geri döner (`/__typeset/enter`). Önizlemenin oturumu panelinkiyle birlikte biter. Derlenen siteyi ayrı kapıda açmak (19.9) sunucu kipinde yoktur.
+  - **Program çalıştırmak:** `--allow-programs` verilmedikçe çalınan bir oturum sunucuda program çalıştıramaz. Kancalar çalışmaz; `[hooks]` (seçtiği `runtime` da) değiştirilemez, kaydedilmemiş ayarların önizlemesinde de; npm paketleri, tema kurmak ve güncellemek, dağıtım adresini değiştirmek kapalıdır; yalnızca sitenin kaynak klasörlerine ve `site.toml`'a yazılır (`Dockerfile`, `package.json`, betikler değil). Sınırlar tek yerdedir: her yazma `SiteFiles`'tan geçer.
+  - **Olay kaydı:** aynı klasörde `log.jsonl` (dolunca `log.old.jsonl`): girişler, yanlış denemeler, çıkışlar, yazılan ve silinen dosyalar, yayımlar. Panelde görünür. Parola, kod ve dosya içeriği yazılmaz.
+  - **Git:** Sunucudaki kopya panelin git'iyle çekilir ve gönderilir (19.9). `ghcr.io/efe-clk/typeset` imajındaki `typeset-admin` komutu (`docker/typeset-admin.sh`; compose dosyası `deploy/admin/`) ilk açılışta bir SSH anahtarı üretir, açık yarısını yazar ve depoyu kopyalar; anahtar kalıcı klasörde (`/data`) durur.
+  - **Dosya okumak:** Panele giren biri sayfa ve betik yazabildiği için derleyicinin okuyabildikleri de sınırlıdır: sayfalar `.typeset/admin/` ve `.git/config`'i okuyamaz (`typeset-typst/src/sandbox.rs`); betikler sitenin dışındaki ve gizli dosyaları içe aktaramaz, npm paketleri hariç (`typeset-assets/src/scripts.rs`, `Inside`). Bu iki sınır her derlemede geçerlidir.
 
 ## 8. Veri
 
@@ -575,6 +585,8 @@ typeset create <klasör> [--lang tr]     Yeni site iskeleti (Türkçe ya da İng
 typeset build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [--no-cache] [-j N] [--strict] [--timings] [--format human|json]
 typeset dev [--port 1111] [--host 127.0.0.1] [--open] [--root] [--env] [--drafts] [--future] [--offline] [-j N]
 typeset admin [--port 1112] [--site-port 1111] [--no-open] [dev ile aynı seçenekler, --host hariç]   Yönetim paneli (KR-16, §7.8)
+typeset admin --address <url> --site-address <url> [--host] [--allow-programs]   Panel sunucuda, parolayla (§7.8)
+typeset admin password [--root]   Sunucudaki panelin parolasını ve kodunu belirler
 typeset check [build ile aynı seçenekler, --out hariç] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 typeset new page <yol> [--root]         Frontmatter'lı yeni sayfa (taslak)
 typeset new collection <yol> [--root]   Yeni koleksiyon (_collection.toml + listeleyen index.typ)
@@ -1541,3 +1553,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.97 | 22.12.2026 | 19.9: panelden derleme, denetim ve yayımlama (`publish.rs`, `git.rs`); `doctor` denetimleri `typeset-site`'ta; `TYPESET_DEPLOY_HOOK` |
 | 0.98 | 22.12.2026 | 19.10: panelde hızlı arama (`find.rs`), ekran kısayolları, son açılanlar, bildirimler |
 | 0.99 | 22.12.2026 | 19.11: `typeset admin` `--help`'te görünür, belgeleri yazıldı; tarayıcı tek kullanımlık anahtarla açılır; `difference` yalnızca git'in yayımlayacağı dosyaları gösterir |
+| 1.00 | 22.12.2026 | 19.12: panel sunucuda: parola ve kodla giriş, oturumlar, kendi adresinde önizleme, program çalıştırma sınırları, olay kaydı, `typeset-admin` komutu; betikler ve sayfalar sitenin dışını ve `.git/config`'i okuyamaz |

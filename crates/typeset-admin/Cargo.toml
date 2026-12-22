@@ -16,8 +16,13 @@ typeset-assets.workspace = true
 typeset-server.workspace = true
 typeset-site.workspace = true
 typeset-typst.workspace = true
+argon2.workspace = true
 axum = { workspace = true, features = ["json"] }
 blake3.workspace = true
+dirs.workspace = true
+flate2.workspace = true
+hmac-sha1-compact.workspace = true
+qrcode.workspace = true
 rustix = { workspace = true, features = ["fs", "rand"] }
 serde.workspace = true
 serde_json.workspace = true

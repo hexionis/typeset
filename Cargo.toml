@@ -60,6 +60,11 @@ icu_locale_core = "2"
 # General
 # Development server and admin panel (typeset-server and typeset-admin only,
 # KR-9, KR-16).
+# The admin panel on a server (19.12): its password and one-time codes. The
+# latter's HMAC-SHA1 is in the tree already (oxc).
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "getrandom", "password-hash"] }
+hmac-sha1-compact = "1"
+qrcode = { version = "0.15", default-features = false, features = ["std"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "signal", "fs"] }
 tokio-stream = { version = "0.1", features = ["sync"] }

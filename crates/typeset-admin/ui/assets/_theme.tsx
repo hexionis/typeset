@@ -22,7 +22,7 @@ import { PagePicker } from "./_pickers";
 import { type Follower, Preview } from "./_proof";
 import { Lines, useSettings, useSite, type Values, withValue } from "./_settings";
 import { type Facts, isPublic, newest, titleOf, useFacts } from "./_site";
-import { explain, say, t, useStore } from "./_store";
+import { explain, runsPrograms, say, t, useStore } from "./_store";
 
 export function Theme() {
   const facts = useFacts();
@@ -481,7 +481,7 @@ function Choose({
                   <span class="sr"> {it.name}</span>
                 </button>
               )}
-              {it.source && !it.missing && (
+              {it.source && !it.missing && runsPrograms && (
                 <button
                   type="button"
                   class="act"
@@ -552,7 +552,16 @@ function Choose({
           )}
         </div>
       )}
+      {!runsPrograms && (
+        <p class="hint">
+          {t(
+            "Tema kurmak ve güncellemek sunucudaki panelde kapalıdır; bilgisayarınızda yapıp yayımlayın.",
+            "Installing and updating themes is off in the panel on a server; do it on your computer and publish it.",
+          )}
+        </p>
+      )}
       <form
+        hidden={!runsPrograms}
         onSubmit={(event) => {
           event.preventDefault();
           if (!from.trim()) return;

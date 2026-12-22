@@ -291,6 +291,6 @@ Sahibin kararları (12.12.2026): panel hem bilgisayarda hem sunucuda çalışır
 - [x] 19.9 Derleme, denetim, git (fark, commit, gönder, sayfa geçmişi, geri dönme) ve tek düğmeyle yayımlama (isteğe bağlı dağıtım webhook'u)
 - [x] 19.10 Komut paleti, kısayollar, sekmeler, bildirimler, Türkçe/İngilizce arayüz, 5.000 sayfada hız
 - [x] 19.11 Belgeler (`docs/admin.md`), API ve Chromium uçtan uca testleri, güvenlik gözden geçirmesi
-- [ ] 19.12 Sunucu kipi: giriş (parola + ikinci adım), oturumlar, HTTPS, ayrı adresli önizleme, sunucuda git, Docker/Coolify kurulumu, telefonda kullanım
+- [x] 19.12 Sunucu kipi: giriş (parola + ikinci adım), oturumlar, HTTPS, ayrı adresli önizleme, sunucuda git, Docker/Coolify kurulumu, telefonda kullanım
 
 **Çıkış kriteri:** Sahibi terminal açmadan yazı oluşturup canlı önizlemeyle düzenleyebiliyor, görsel ekleyebiliyor, ayarları değiştirip siteyi denetleyip yayımlayabiliyor; panel yerelde ve sunucuda güvenli, hızlı ve erişilebilir; paneli kullanmayan sitenin çıktısı değişmiyor.

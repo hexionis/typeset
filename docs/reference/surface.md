@@ -18,6 +18,7 @@ Ayrıntı: [Komutlar](../commands.md).
 | `typeset create <klasör> [--lang] [--theme]` | Yeni site | kararlı |
 | `typeset dev` | Yerel sunucu, canlı yenileme | kararlı |
 | `typeset admin [--port] [--site-port] [--no-open]` | [Yönetim paneli](../admin.md) | kararlı |
+| `typeset admin [--address] [--site-address] [--host] [--allow-programs]`, `typeset admin password` | [Panel sunucuda](../admin-server.md) | kararlı |
 | `typeset build` | Siteyi `dist/`'e derler | kararlı |
 | `typeset check` | Derler, yazmaz | kararlı |
 | `typeset preview` | `dist/`'i yayındaki gibi sunar | kararlı |

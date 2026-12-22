@@ -5,6 +5,7 @@ expression: "rows.join(\"\\n\")"
 Komutlar: `typeset create <klasör> [--lang] [--theme]`
 Komutlar: `typeset dev`
 Komutlar: `typeset admin [--port] [--site-port] [--no-open]`
+Komutlar: `typeset admin [--address] [--site-address] [--host] [--allow-programs]`, `typeset admin password`
 Komutlar: `typeset build`
 Komutlar: `typeset check`
 Komutlar: `typeset preview`

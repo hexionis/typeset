@@ -43,6 +43,7 @@ pub(crate) fn run(args: &DevArgs) -> ExitCode {
     let open = args.open;
     let reporter: typeset_server::Reporter = Arc::new(move |event| show(event, open));
     let options = DevOptions {
+        url: None,
         root,
         site,
         address: SocketAddr::new(args.host, args.port),

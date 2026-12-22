@@ -32,7 +32,7 @@ import { Corrections } from "./_corrections";
 import { inWords } from "./_errors";
 import { Dialog, Said } from "./_parts";
 import { editing, type Facts, titleOf, useFacts } from "./_site";
-import { done, explain, inspect, refresh, say, set, t, useStore } from "./_store";
+import { done, explain, inspect, onServer, refresh, runsPrograms, say, set, t, useStore } from "./_store";
 import { ago, clock, digits, inClock, many, size, upper, word } from "./_text";
 
 const HISTORY = "/publish/history/";
@@ -465,7 +465,7 @@ function Steps({
               "Sunucunuz depoyu kendisi izliyorsa bir şey gerekmez.",
               "Nothing is needed if your server follows the repository by itself.",
             )}{" "}
-        {server && !server.fixed && (
+        {server && !server.fixed && runsPrograms && (
           <button type="button" class="act" onClick={change}>
             {server.host ? t("Değiştir", "Change") : t("Sunucuya haber ver", "Tell a server")}
           </button>
@@ -1094,7 +1094,7 @@ function Built({ facts, nav }: { facts: Facts; nav: ComponentChildren }) {
         <button type="button" class="btn" disabled={isBusy} onClick={() => void inspect()}>
           {isChecking ? t("Denetleniyor", "Checking") : t("Yalnızca denetle", "Only check")}
         </button>
-        <button type="button" class="btn" disabled={isBusy || !report} onClick={look}>
+        <button type="button" class="btn" hidden={onServer} disabled={isBusy || !report} onClick={look}>
           {t("Derlenen siteyi aç", "Open the built site")} <span aria-hidden="true">↗</span>
         </button>
       </div>

@@ -31,7 +31,9 @@ anstream.workspace = true
 anstyle.workspace = true
 clap.workspace = true
 dirs.workspace = true
+rustix = { workspace = true, features = ["stdio", "termios"] }
 serde_json.workspace = true
+url.workspace = true
 
 [dev-dependencies]
 base64.workspace = true

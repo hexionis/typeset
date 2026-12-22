@@ -7,11 +7,14 @@ mod cdp;
 mod common;
 
 use std::fs;
+use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
+use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use cdp::Page;
 use common::Server;
+use typeset_admin::NewLogin;
 
 /// A small site: path and text of each file.
 fn site(files: &[(&str, &str)]) -> tempfile::TempDir {
@@ -889,7 +892,7 @@ fn settings_and_the_theme_are_seen_before_they_are_saved() {
 
 /// `git <args>` in `dir`, with nobody's settings.
 fn git(dir: &Path, args: &[&str]) -> String {
-    let output = std::process::Command::new("git")
+    let output = Command::new("git")
         .args(args)
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -1080,5 +1083,134 @@ fn everything_is_found_from_one_field_and_by_keys() {
     page.wait("document.querySelector('.toast').textContent.includes('could not be built')");
     write(root, "content/light.typ", &page_of("Işık", "Fine"));
     page.wait("document.querySelector('.toast').textContent.includes('The error is gone')");
+    assert!(server.interrupt(Duration::from_secs(5)));
+}
+
+/// Runs `typeset admin password` as somebody at the terminal would: the key
+/// of the codes.
+fn set_password(root: &Path, state: &Path, password: &str) -> String {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_typeset"))
+        .args(["admin", "password", "--root"])
+        .arg(root)
+        .env("NO_COLOR", "1")
+        .env("XDG_STATE_HOME", state)
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut answers = child.stdin.take().unwrap();
+    write!(answers, "{password}\n{password}\n000\n").unwrap();
+    let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+    let mut lines = lines.by_ref().map(Result::unwrap);
+    let key = lines
+        .find_map(|line| Some(line.split_once("this key: ")?.1.to_owned()))
+        .unwrap();
+    assert!(lines.any(|line| line.contains("That is not the code")));
+    writeln!(answers, "{}", NewLogin::code_after(&key, 0)).unwrap();
+    assert!(lines.any(|line| line.contains("The password is set")));
+    assert!(child.wait().unwrap().success());
+    key
+}
+
+#[test]
+fn on_a_server_the_owner_comes_in_with_a_password() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let dir = site(&[
+        ("content/index.typ", "Home"),
+        (
+            "content/note.typ",
+            "#metadata((title: \"Note\", draft: true))<frontmatter>\nFirst",
+        ),
+    ]);
+    let (root, state) = (dir.path(), tempfile::tempdir().unwrap());
+    let password = "correct horse battery";
+    let key = set_password(root, state.path(), password);
+    let (mut server, url) = Server::admin_on_server(root, state.path());
+    let log_in = |page: &mut Page| {
+        page.wait("document.querySelector('#code')");
+        let code = NewLogin::code_after(&key, 0);
+        page.eval(&format!(
+            "document.querySelector('#password').value = '{password}';\
+             document.querySelector('#code').value = '{code}';\
+             document.querySelector('form').requestSubmit()"
+        ));
+    };
+
+    let mut page = Page::open(&browser);
+    page.resize(390, 844);
+    page.goto(&format!("{url}/edit/content/note.typ"));
+    page.wait("document.querySelector('#code')");
+    assert_eq!(page.eval("document.body.innerText.includes('Note')"), false);
+    log_in(&mut page);
+    // It goes on to where they wanted to be; scripts do not see the cookies.
+    page.wait(
+        "location.pathname === '/edit/content/note.typ' && document.querySelector('.cm-content')",
+    );
+    assert_eq!(page.eval("document.cookie"), "");
+
+    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+
+    // The preview comes through its own gate.
+    click(&mut page, "button, [role=tab]", "Preview");
+    page.wait("document.querySelector('iframe')?.src.includes('/_typeset/draft/')");
+    let wide = "document.documentElement.scrollWidth";
+    for path in [
+        "/",
+        "/content",
+        "/media",
+        "/publish",
+        "/settings",
+        "/settings/sessions",
+    ] {
+        page.goto(&format!("{url}{path}"));
+        page.wait(&format!(
+            "location.pathname === '{path}' && document.querySelector('main h1')"
+        ));
+        assert_eq!(page.eval(wide), 390, "{path}");
+    }
+    page.eval(
+        "window.heard = []; addEventListener('message', ({ data }) => window.heard.push(data.typeset))",
+    );
+    page.eval("document.querySelector('.margin a[href=\"/content\"]').click()");
+    click(&mut page, ".rows .name", "Note");
+    page.wait("window.heard.includes('ready')");
+    assert_eq!(page.problems, Vec::<String>::new());
+
+    // The session ends: what was being written is still there, and is saved
+    // after the owner came in again in another tab.
+    page.eval(
+        "fetch('/api/v1/leave', { method: 'POST', headers: { 'x-typeset-token': \
+         document.querySelector('meta[name=typeset-token]').content } }).then((it) => it.status)",
+    );
+    page.eval("document.querySelector('.cm-content').focus()");
+    press(&mut page, "End", "ctrlKey: true");
+    type_text(&mut page, " and more");
+    // The event stream is gone with the server's next word.
+    write(root, "content/index.typ", "Home again");
+    page.wait("document.querySelector('.lost a[href=\"/login\"]')");
+    let code = NewLogin::code_after(&key, 1);
+    let entered = page.eval(&format!(
+        "fetch('/login?to=/', {{ method: 'POST', body: new URLSearchParams({{ password: '{password}', code: '{code}' }}) }}).then((it) => it.status)"
+    ));
+    assert_eq!(entered, 200);
+    page.eval("dispatchEvent(new Event('focus'))");
+    page.wait("!document.querySelector('.lost')");
+    click(&mut page, "button", "Save");
+    let note = root.join("content/note.typ");
+    let start = std::time::Instant::now();
+    while !fs::read_to_string(&note)
+        .unwrap()
+        .contains("First and more")
+    {
+        assert!(start.elapsed() < Duration::from_secs(20));
+        std::thread::sleep(Duration::from_millis(50));
+    }
+
+    page.goto(&format!("{url}/settings/sessions"));
+    page.wait("document.querySelectorAll('.rows-of li').length > 3");
+    click(&mut page, ".rows-of button", "Leave");
+    page.wait("document.querySelector('#code')");
     assert!(server.interrupt(Duration::from_secs(5)));
 }

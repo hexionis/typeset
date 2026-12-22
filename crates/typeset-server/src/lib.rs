@@ -75,12 +75,17 @@ pub struct DevOptions {
     pub site: SiteOptions,
     /// Where to listen; port 0 picks a free port.
     pub address: SocketAddr,
+    /// The site's URL (`https://preview.example.com/`), if browsers reach it
+    /// at another one than the address: behind a proxy.
+    pub url: Option<String>,
 }
 
 /// Another app to serve (the admin panel), at an address of its own.
 pub struct Companion {
     pub listener: TcpListener,
     pub app: Router,
+    /// What it puts before the site: who may see that.
+    pub guard: Box<dyn FnOnce(Router) -> Router + Send>,
 }
 
 /// What the names of files start with that are being written and then renamed
@@ -193,7 +198,7 @@ impl DevServer {
         let address = listener
             .local_addr()
             .map_err(|err| format!("cannot read the server address: {err}"))?;
-        let url = format!("http://{address}/");
+        let url = options.url.unwrap_or_else(|| format!("http://{address}/"));
         let mut site = options.site;
         site.config
             .overrides
@@ -241,7 +246,10 @@ impl DevServer {
             .enable_all()
             .build()
             .map_err(|err| format!("cannot start the server: {err}"))?;
-        let companion = companion.map(|it| runtime.spawn(listen(it.listener, it.app)));
+        let (companion, guard) = companion.map_or((None, None), |it| {
+            let task = runtime.spawn(listen(it.listener, it.app));
+            (Some(task), Some(it.guard))
+        });
         let state = AppState {
             files: Arc::new(RwLock::new(None)),
             errors: Arc::new(RwLock::new(None)),
@@ -273,6 +281,10 @@ impl DevServer {
                 .route(EVENTS_PATH, get(events))
                 .fallback(get(file))
                 .with_state(state);
+            let app = match guard {
+                Some(guard) => guard(app),
+                None => app,
+            };
             report(Event::Listening(&self.url));
             let companion = async {
                 match companion {
@@ -286,8 +298,21 @@ impl DevServer {
                 stopped = listen(self.listener, app) => stopped,
                 stopped = companion => stopped,
                 _ = tokio::signal::ctrl_c() => Ok(()),
+                () = terminated() => Ok(()),
             }
         })
+    }
+}
+
+/// Once the program is told to end (`docker stop`): the first process of a
+/// container does not end by itself.
+async fn terminated() {
+    use tokio::signal::unix::{SignalKind, signal};
+    match signal(SignalKind::terminate()) {
+        Ok(mut told) => {
+            told.recv().await;
+        }
+        Err(_) => std::future::pending().await,
     }
 }
 

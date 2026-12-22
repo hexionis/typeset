@@ -1,0 +1,22 @@
+# The admin panel of one site on a server. See docs/admin-server.md.
+# A proxy in front of it (Coolify's, Caddy, Cloudflare Tunnel) has the
+# certificates and sends PANEL_ADDRESS to port 1112, PREVIEW_ADDRESS to 1111.
+services:
+  panel:
+    image: ghcr.io/efe-clk/typeset:1
+    entrypoint: typeset-admin
+    user: node
+    environment:
+      SITE_REPOSITORY: ${SITE_REPOSITORY:?}
+      PANEL_ADDRESS: ${PANEL_ADDRESS:?}
+      PREVIEW_ADDRESS: ${PREVIEW_ADDRESS:?}
+      GIT_NAME: ${GIT_NAME:?}
+      GIT_EMAIL: ${GIT_EMAIL:?}
+    volumes:
+      - panel:/data
+    expose: ["1111", "1112"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+volumes:
+  panel:

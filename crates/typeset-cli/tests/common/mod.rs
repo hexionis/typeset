@@ -46,6 +46,32 @@ impl Server {
         (server, link)
     }
 
+    /// `typeset admin` as on a server, at two addresses of this computer;
+    /// its login is in `state`.
+    pub fn admin_on_server(root: &Path, state: &Path) -> (Self, String) {
+        let free = || {
+            let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            listener.local_addr().unwrap().port().to_string()
+        };
+        let (panel, site) = (free(), free());
+        let (panel_url, site_url) = (
+            format!("http://localhost:{panel}"),
+            format!("http://localhost:{site}"),
+        );
+        let args = ["admin", "--offline", "--port", &panel, "--site-port", &site];
+        let args = [
+            &args[..],
+            &["--address", &panel_url, "--site-address", &site_url],
+            &["--root"],
+        ]
+        .concat();
+        let state = state.to_str().unwrap();
+        let env = [("XDG_STATE_HOME", state)];
+        let server = Self::spawn_with(&args, root, &env, "the panel is at");
+        server.wait_for("serving the site at");
+        (server, panel_url)
+    }
+
     /// `typeset preview` of the built site at `root`.
     pub fn preview(root: &Path) -> Self {
         Self::spawn(&["preview", "--port", "0", "--root"], root, "serving")
@@ -54,10 +80,15 @@ impl Server {
     /// Runs `typeset <args> <root>` and waits for the line with `ready` and the
     /// server's URL.
     fn spawn(args: &[&str], root: &Path, ready: &str) -> Self {
+        Self::spawn_with(args, root, &[], ready)
+    }
+
+    fn spawn_with(args: &[&str], root: &Path, env: &[(&str, &str)], ready: &str) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_typeset"))
             .args(args)
             .arg(root)
             .env("NO_COLOR", "1")
+            .envs(env.iter().copied())
             .env_remove("TYPESET_ENV")
             .env_remove("TYPESET_ENV")
             .stderr(Stdio::piped())

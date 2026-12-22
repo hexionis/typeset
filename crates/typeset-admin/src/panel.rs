@@ -231,6 +231,12 @@ impl Panel {
         }
     }
 
+    /// Whether the panel may do what can run programs: not on a server,
+    /// unless that was allowed.
+    pub(crate) fn runs_programs(&self) -> bool {
+        self.files.on_server.as_ref().is_none_or(|it| it.programs)
+    }
+
     pub(crate) fn build(&self) -> Arc<BuildStatus> {
         self.build
             .read()

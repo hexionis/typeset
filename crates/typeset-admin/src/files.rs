@@ -21,7 +21,10 @@ use rustix::fs::{AtFlags, FileType, Mode, OFlags, RenameFlags, ResolveFlags};
 use rustix::io::Errno;
 use serde::Serialize;
 use typeset_server::TEMPORARY_PREFIX;
+use typeset_site::config::CONFIG_FILE;
 use typeset_site::output::DEFAULT_OUT_DIR;
+
+use crate::limits::OnServer;
 
 /// The largest text file the panel opens or saves.
 pub(crate) const MAX_TEXT: usize = 8 * 1024 * 1024;
@@ -99,6 +102,9 @@ pub(crate) enum FileError {
         /// What is there now; none if the file is gone.
         current: Option<TextFile>,
     },
+    /// It could run a program on the server.
+    #[error("`{0}` is not changed from a panel on a server")]
+    Locked(String),
     #[error("cannot {what} `{path}`: {source}")]
     Io {
         what: &'static str,
@@ -112,6 +118,8 @@ pub(crate) struct SiteFiles {
     dir: OwnedFd,
     /// One save at a time: each compares the file first.
     saving: Mutex<()>,
+    /// On a server, what is written has limits and is noted.
+    pub(crate) on_server: Option<OnServer>,
 }
 
 impl SiteFiles {
@@ -120,7 +128,25 @@ impl SiteFiles {
         Ok(Self {
             dir: rustix::fs::open(root, flags, Mode::empty())?,
             saving: Mutex::new(()),
+            on_server: None,
         })
+    }
+
+    /// Whether the panel may give the file the contents `new`, or delete it.
+    fn may_change(&self, path: &SitePath, new: Option<&[u8]>) -> Result<(), FileError> {
+        let Some(server) = &self.on_server else {
+            return Ok(());
+        };
+        let settings = match self.read_text(&SitePath(CONFIG_FILE.into())) {
+            Ok(file) => Some(file.text),
+            Err(FileError::Missing(_)) => None,
+            Err(err) => return Err(err),
+        };
+        if server.allows(path.as_str(), new, settings.as_deref()) {
+            Ok(())
+        } else {
+            Err(FileError::Locked(path.0.clone()))
+        }
     }
 
     /// Opens a text file.
@@ -176,6 +202,7 @@ impl SiteFiles {
         if current.is_some_and(|file| file.text == text) {
             return Ok(hash(text.as_bytes()));
         }
+        self.may_change(path, Some(text.as_bytes()))?;
         let (folder, name) = path.split();
         if base.is_none() && folder != "." {
             self.make_folder(folder).map_err(failed)?;
@@ -193,12 +220,16 @@ impl SiteFiles {
             None => RenameFlags::NOREPLACE,
         };
         new.rename(name, flags).map_err(failed)?;
+        if let Some(server) = &self.on_server {
+            server.wrote(path.as_str());
+        }
         Ok(hash(text.as_bytes()))
     }
 
     /// Writes a new file of any kind; its folders are made too.
     pub(crate) fn create(&self, path: &SitePath, data: &[u8]) -> Result<(), FileError> {
         let _one = self.saving.lock().unwrap_or_else(PoisonError::into_inner);
+        self.may_change(path, Some(data))?;
         let failed = |errno: Errno| refused("save", path, errno);
         let (folder, name) = path.split();
         if folder != "." {
@@ -209,7 +240,11 @@ impl SiteFiles {
             .map_err(failed)?;
         let new = Temporary::write(&folder, data, None)
             .map_err(|source| io_error("save", path, source))?;
-        new.rename(name, RenameFlags::NOREPLACE).map_err(failed)
+        new.rename(name, RenameFlags::NOREPLACE).map_err(failed)?;
+        if let Some(server) = &self.on_server {
+            server.wrote(path.as_str());
+        }
+        Ok(())
     }
 
     /// Deletes a file of any kind.
@@ -226,10 +261,15 @@ impl SiteFiles {
     }
 
     fn unlink(&self, path: &SitePath) -> Result<(), FileError> {
+        self.may_change(path, None)?;
         let (folder, name) = path.split();
         self.below(folder, OFlags::PATH | OFlags::DIRECTORY)
             .and_then(|folder| rustix::fs::unlinkat(&folder, name, AtFlags::empty()))
-            .map_err(|errno| refused("delete", path, errno))
+            .map_err(|errno| refused("delete", path, errno))?;
+        if let Some(server) = &self.on_server {
+            server.deleted(path.as_str());
+        }
+        Ok(())
     }
 
     /// The file, if it is still the version `base` (or still not there).

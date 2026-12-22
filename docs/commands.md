@@ -53,6 +53,17 @@ Derleme seçeneklerinin çoğu (`--drafts`, `--future`, `--env`, `--offline`, `-
 
 `--env`, `--offline`, `--no-hooks`, `-j` gibi derleme seçenekleri burada da geçerlidir (`--base-url` hariç). `--env` verilmezse önizleme `development`, denetim ve yayımlama `production` profilini kullanır.
 
+[Sunucuda](admin-server.md) panel parola ve tek kullanımlık kodla açılır:
+
+| Seçenek | Ne yapar |
+|---|---|
+| `--address https://panel.ornek.com` | Panelin tarayıcıdaki adresi; sunucu kipini açar |
+| `--site-address https://onizleme.ornek.com` | Önizlemenin adresi; `--address` ile birlikte verilir |
+| `--host 0.0.0.0` | Dinlenecek IP (varsayılan `127.0.0.1`; konteynerde `0.0.0.0`) |
+| `--allow-programs` | Kancaları çalıştırır; kanca, npm paketi ve tema değişikliğini açar |
+
+`typeset admin password [--root <klasör>]` sunucudaki panelin parolasını ve kodunu belirler; açık oturumlar kapanır.
+
 ## `typeset build`
 
 Siteyi `dist/` klasörüne derler. Hata varsa hiçbir şey yazmaz ve çıkış kodu `1` olur.

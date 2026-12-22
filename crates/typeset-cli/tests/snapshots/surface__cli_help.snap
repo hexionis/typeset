@@ -72,6 +72,11 @@ Options:
 Open the admin panel: the site's pages, files and settings in the web browser, with a live preview
 
 Usage: typeset admin [OPTIONS]
+       typeset admin <COMMAND>
+
+Commands:
+  password  Set the password and the one-time codes for the panel on a server. Everybody who is in must then come in again
+  help      Print this message or the help of the given subcommand(s)
 
 Options:
       --root <ROOT>            The site folder (with `site.toml`). Defaults to the current directory
@@ -91,6 +96,10 @@ Options:
       --port <PORT>            The port of the panel [default: 1112, or a free one if it is taken]
       --site-port <SITE_PORT>  The port of the site, which the panel shows as a preview [default: 1111, or a free one if it is taken]
       --no-open                Do not open the panel in the web browser
+      --address <URL>          On a server: the panel's public address, `https://panel.example.com`. A proxy in front of it has the certificate. The owner comes in with the password that `typeset admin password` sets
+      --site-address <URL>     On a server: the public address of the preview, another subdomain of the same domain. It asks for the panel's session too
+      --host <IP>              On a server: where to listen; `0.0.0.0` in a container [default: 127.0.0.1]
+      --allow-programs         On a server: run `[hooks]`, and let the panel change them, npm packages and themes. A stolen session can then run programs there
   -h, --help                   Print help
 
 === typeset build --help ===

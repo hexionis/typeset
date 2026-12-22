@@ -6,13 +6,17 @@ import { useEffect, useState } from "preact/hooks";
 
 import {
   changePackages,
+  endSessions,
   type FormField,
   type HookRun,
   latestPackages,
+  leave,
   type Package,
   type Packages,
   packages,
   type Rewrite,
+  type Sessions,
+  sessions,
   type Settings as Opened,
   settings,
   writeSettings,
@@ -21,7 +25,7 @@ import { Field, isObject, plain, TextOf } from "./_data";
 import { useWriting } from "./_draft";
 import { dated } from "./_form";
 import { type Facts, SECTIONS, useFacts } from "./_site";
-import { explain, inspect, say, set as arrive, t, useStore } from "./_store";
+import { explain, inspect, onServer, runsPrograms, say, set as arrive, t, useStore } from "./_store";
 import { ago, digits } from "./_text";
 
 export type Values = Record<string, unknown>;
@@ -90,6 +94,7 @@ export function Settings() {
     ["/settings/packages", t("Paketler", "Packages")],
     ["/settings/hooks", t("Kancalar", "Hooks")],
   ];
+  if (onServer) tabs.push(["/settings/sessions", t("Oturumlar", "Sessions")]);
   const nav = (
     <nav class="order tabs" aria-label={t("Ayarlar", "Settings")}>
       {tabs.map(([href, name]) => (
@@ -99,6 +104,13 @@ export function Settings() {
       ))}
     </nav>
   );
+  if (at === "/settings/sessions" && onServer) {
+    return (
+      <Page nav={nav}>
+        <SessionList />
+      </Page>
+    );
+  }
   if (!facts || !opened) {
     return (
       <Page nav={nav}>{wrong && <p class="none">{wrong}</p>}</Page>
@@ -200,6 +212,7 @@ function Site({
   const top = opened.fields.filter(({ name, type }) => type !== "object" && type !== "map" && name);
   sections.push({ name: "", title: t(...(SECTIONS[""] as [string, string])), fields: top });
   for (const field of opened.fields) {
+    if (field.name === "hooks" && !runsPrograms) continue;
     if (field.type === "object" && SECTIONS[field.name]) {
       const title = t(...(SECTIONS[field.name] as [string, string]));
       sections.push({ name: field.name, title, fields: field.fields });
@@ -367,7 +380,7 @@ function PackageList() {
     latest?.[it.name] && latest[it.name] !== it.version ? latest[it.name] : undefined;
   const list = found?.packages ?? [];
   const old = list.filter(newer);
-  const canChange = found?.manager === null;
+  const canChange = found?.manager === null && runsPrograms;
   const update = (all: Package[]) =>
     run("update", async () => {
       for (const dev of [false, true]) {
@@ -384,7 +397,8 @@ function PackageList() {
           "The npm packages the site's scripts use. It works without Node.js.",
         )}
       </p>
-      {found?.manager && (
+      {!runsPrograms && <NotHere />}
+      {found?.manager && runsPrograms && (
         <p class="hint">
           {t(
             `Paketleri ${found.manager} yönetiyor; eklemek ve kaldırmak için onu kullanın.`,
@@ -502,6 +516,123 @@ function PackageList() {
   );
 }
 
+/** Said where a panel on a server only shows. */
+const NotHere = () => (
+  <p class="hint">
+    {t(
+      "Sunucudaki panel bunları gösterir ama değiştirmez ve çalıştırmaz: oturumunuzu ele geçiren biri sunucuda program çalıştıramasın diye. Bilgisayarınızda değiştirip yayımlayın.",
+      "The panel on a server shows these, but does not change or run them, so that nobody who gets into your session can run a program there. Change them on your computer and publish that.",
+    )}
+  </p>
+);
+
+/** What the log says of a line, and whether that is a warning. */
+function said(what: string): [text: string, isBad?: boolean] {
+  switch (what) {
+    case "entered":
+      return [t("Giriş yapıldı", "Came in")];
+    case "refused":
+      return [t("Yanlış parola ya da kod", "Wrong password or code"), true];
+    case "left":
+      return [t("Çıkış yapıldı", "Left")];
+    case "ended":
+      return [t("Oturum kapatıldı", "Session ended")];
+    case "wrote":
+      return [t("Yazıldı", "Written")];
+    case "deleted":
+      return [t("Silindi", "Deleted")];
+    case "published":
+      return [t("Yayımlandı", "Published")];
+    case "pulled":
+      return [t("Depodan alındı", "Taken from the repository")];
+    default:
+      return [what];
+  }
+}
+
+function SessionList() {
+  const [found, setFound] = useState<Sessions>();
+  const [wrong, setWrong] = useState("");
+  const load = () =>
+    sessions().then(setFound, (error: unknown) => setWrong(explain(error)));
+  useEffect(() => void load(), []);
+  /** Ends a session; without the one that asks, there is only the login. */
+  const end = async (f: () => Promise<unknown>, isHere: boolean) => {
+    try {
+      await f();
+      if (isHere) return location.assign("/login");
+      say(t("Oturum kapatıldı.", "The session was ended."));
+      await load();
+    } catch (error) {
+      setWrong(explain(error));
+    }
+  };
+  const unknown = t("bilinmeyen tarayıcı", "unknown browser");
+  return (
+    <div class="narrow">
+      <p class="soft">
+        {t(
+          "Panele girilmiş tarayıcılar. Üç gün kullanılmayan oturum kapanır; her oturum en çok 14 gün sürer.",
+          "The browsers that are in the panel. A session ends after three days without use, and after 14 days at the latest.",
+        )}
+      </p>
+      {wrong && (
+        <p class="hint bad" role="alert">
+          {wrong}
+        </p>
+      )}
+      <ul class="rows-of">
+        {found?.sessions.map((it) => (
+          <li key={it.id}>
+            <b>{it.browser || unknown}</b>
+            <span class="soft">
+              {it.here
+                ? t("bu tarayıcı", "this browser")
+                : t(`son kullanım ${ago(it.used * 1000)}`, `last used ${ago(it.used * 1000)}`)}
+            </span>
+            <span class="end">
+              <button
+                type="button"
+                class="act"
+                onClick={() => void end(it.here ? leave : () => endSessions(it.id), it.here)}
+              >
+                {it.here ? t("Çık", "Leave") : t("Kapat", "End")}
+                {!it.here && <span class="sr"> {it.browser || unknown}</span>}
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p class="row wraps">
+        <button type="button" class="btn" onClick={() => void end(() => endSessions(), true)}>
+          {t("Her yerden çık", "Leave everywhere")}
+        </button>
+      </p>
+      <section class="of-list">
+        <h2>{t("Son olanlar", "What happened")}</h2>
+        <p class="hint">
+          {t(
+            "Tanımadığınız bir giriş görürseniz her yerden çıkın ve sunucuda `typeset admin password` ile parolayı değiştirin.",
+            "If you see somebody come in who was not you, leave everywhere and change the password with `typeset admin password` on the server.",
+          ).replaceAll("`", "")}
+        </p>
+        <ul class="rows-of">
+          {found?.log.map((line, i) => {
+            const [text, isBad] = said(line.what);
+            return (
+              <li key={i}>
+                <span class={isBad ? "is-red" : undefined}>{text}</span>
+                <span class="mono faint">{line.about}</span>
+                <span class="end soft">{ago(line.at * 1000)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 function HookList({ facts: { seen }, opened }: { facts: Facts; opened: Opened }) {
   const [isBusy, setBusy] = useState(false);
   const written = isObject(opened.value?.hooks) ? opened.value.hooks : {};
@@ -520,10 +651,13 @@ function HookList({ facts: { seen }, opened }: { facts: Facts; opened: Opened })
           "Kanca, site derlenirken çalışan kendi programınızdır: veri çeken ya da derlenen siteyi denetleyen bir betik gibi. ",
           "A hook is a program of your own that runs with the build, such as a script that fetches data or checks the built site. ",
         )}
-        <a class="act" href="/settings">
-          {t("Formdan ekleyin", "Add them in the form")}
-        </a>
+        {runsPrograms && (
+          <a class="act" href="/settings">
+            {t("Formdan ekleyin", "Add them in the form")}
+          </a>
+        )}
       </p>
+      {!runsPrograms && <NotHere />}
       {isNone && <p>{t("Sitenin kancası yok.", "The site has no hooks.")}</p>}
       {stages.map(
         ([stage, all]) =>
@@ -555,7 +689,7 @@ function HookList({ facts: { seen }, opened }: { facts: Facts; opened: Opened })
             </section>
           ),
       )}
-      {!isNone && (
+      {!isNone && runsPrograms && (
         <>
           <p class="row wraps">
             <button
