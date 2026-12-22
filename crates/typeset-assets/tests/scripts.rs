@@ -231,6 +231,34 @@ fn unresolved_import_is_an_error() {
 }
 
 #[test]
+fn a_file_outside_the_site_is_not_published() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path().join("site");
+    let key = dir.path().join("key.json");
+    write(dir.path(), &[("key.json", "{ \"k\": \"SECRET\" }")]);
+    let key = key.display();
+    for script in [
+        format!("// @ts-ignore\nimport k from \"{key}\";\nconsole.log(k);\n"),
+        format!("// @ts-ignore\nconsole.log(await import(\"{key}\"));\n"),
+        "console.log(new URL(\"../../../../../key.json\", import.meta.url).href);\n".into(),
+        "console.log(new URL(\"../../../../../../key.json\", import.meta.url).href);\n".into(),
+        "console.log(new URL(\"../../../../../../../key.json\", import.meta.url).href);\n".into(),
+    ] {
+        write(&root, &[("assets/js/main.ts", &script)]);
+        let (assets, errors) = run(&root, false);
+        let files = assets.files.values().map(|file| &file.data);
+        let parts = assets.parts.iter().map(|part| &part.data);
+        for data in files.chain(parts) {
+            assert!(
+                !String::from_utf8_lossy(data).contains("SECRET"),
+                "{script}"
+            );
+        }
+        assert_eq!(errors.len(), 1, "{script}: {errors:#?}");
+    }
+}
+
+#[test]
 fn without_typescript_nothing_runs() {
     let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let root = dir.path();

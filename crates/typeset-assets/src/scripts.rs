@@ -1081,6 +1081,95 @@ impl Plugin for TypesetModule {
     }
 }
 
+/// Keeps the site's scripts in the site: an import, or a `new URL(…,
+/// import.meta.url)`, that leads out of its folder would publish any file of
+/// the computer, a key for one, by the script of a theme. What is hidden in
+/// it (`.env`, `.git/`, `.typeset/admin/`) is no part of the site either.
+/// npm packages may be anywhere: a package manager can link them.
+#[derive(Debug)]
+struct Inside {
+    /// The site's folder, as it is called and as it is.
+    roots: Vec<PathBuf>,
+    /// Where the scripts are compiled to, below it.
+    work: PathBuf,
+}
+
+impl Inside {
+    fn new(root: &Path, work: &Path) -> Self {
+        let mut roots = vec![normalize(root)];
+        roots.extend(fs::canonicalize(root));
+        Self {
+            roots,
+            work: work.to_owned(),
+        }
+    }
+
+    /// `path` from the site's folder, if it is in that.
+    fn below<'a>(&self, path: &'a Path) -> Option<&'a Path> {
+        self.roots
+            .iter()
+            .find_map(|root| path.strip_prefix(root).ok())
+    }
+
+    /// Whether the script `importer` may ask for `specifier`.
+    fn allows(&self, importer: &str, specifier: &str) -> bool {
+        let is_package = |path: &Path| path.iter().any(|part| part == "node_modules");
+        let Some(from) = self.below(Path::new(importer)) else {
+            return true;
+        };
+        if is_package(from) {
+            return true;
+        }
+        // `./a.svg?x`, `file:///etc/passwd`.
+        let asked = specifier.split(['?', '#']).next().unwrap_or_default();
+        let asked = asked.strip_prefix("file://").unwrap_or(asked);
+        if !asked.starts_with(['.', '/']) {
+            // A package; not a way out of its folder.
+            return !asked.split(['/', '\\']).any(|part| part == "..");
+        }
+        let folder = Path::new(importer).parent().unwrap_or(Path::new("/"));
+        let path = normalize(&folder.join(asked));
+        let is_hidden = |below: &Path| {
+            let first = below.iter().next();
+            first.is_some_and(|name| name.as_encoded_bytes().starts_with(b"."))
+        };
+        path.starts_with(&self.work)
+            || self
+                .below(&path)
+                .is_some_and(|below| !is_hidden(below) || self.is_work(below))
+    }
+
+    /// Whether this is where the scripts are compiled to.
+    fn is_work(&self, below: &Path) -> bool {
+        self.below(&self.work)
+            .is_some_and(|work| below.starts_with(work))
+    }
+}
+
+impl Plugin for Inside {
+    fn name(&self) -> Cow<'static, str> {
+        Cow::Borrowed("typeset:inside")
+    }
+
+    fn register_hook_usage(&self) -> HookUsage {
+        HookUsage::ResolveId
+    }
+
+    async fn resolve_id(
+        &self,
+        _ctx: &PluginContext,
+        args: &HookResolveIdArgs<'_>,
+    ) -> HookResolveIdReturn {
+        if args
+            .importer
+            .is_some_and(|importer| !self.allows(importer, args.specifier))
+        {
+            anyhow::bail!("`{}` leads out of the site", args.specifier);
+        }
+        Ok(None)
+    }
+}
+
 /// Reads `tsc`'s messages (`--pretty false`):
 /// `src/js/main.ts(4,7): error TS2322: Type …`, continued on indented lines,
 /// or `error TS5023: …` for the whole project.
@@ -1186,6 +1275,7 @@ fn bundle(
         problems: problems.clone(),
     };
     let minify = settings.minify;
+    let inside = Inside::new(&root, &work);
     let module = TypesetModule {
         code: format!("{TYPESET_MODULE}export const theme = {};\n", settings.theme),
         root: settings.root.to_owned(),
@@ -1238,7 +1328,7 @@ fn bundle(
                 .build()
                 .map_err(|err| format!("cannot start the bundler: {err}"))?;
             runtime.block_on(generate(
-                (module, components),
+                (inside, module, components),
                 &work,
                 &names,
                 minify,
@@ -1253,7 +1343,7 @@ fn bundle(
 }
 
 async fn generate(
-    (module, components): (TypesetModule, Components),
+    (inside, module, components): (Inside, TypesetModule, Components),
     work: &Path,
     names: &BTreeMap<String, String>,
     minify: bool,
@@ -1261,6 +1351,7 @@ async fn generate(
     source_maps: Option<SourceNames>,
 ) -> Result<Compiled, String> {
     let mut plugins = vec![
+        Arc::new(Pluginable::new(inside)),
         Arc::new(Pluginable::new(Workers {
             out: work.join("out"),
         })),
@@ -1707,6 +1798,40 @@ mod tests {
             Some(PathBuf::from("/s/node_modules/a/node_modules/@b/c"))
         );
         assert_eq!(package_dir("/s/.typeset/scripts/out/js/main.js"), None);
+    }
+
+    #[test]
+    fn scripts_stay_in_the_site() {
+        let root = Path::new("/no/site");
+        let inside = Inside::new(root, &root.join(".typeset/scripts/main"));
+        let script = "/no/site/.typeset/scripts/main/out/js/main.js";
+        let may = |specifier: &str| inside.allows(script, specifier);
+        for specifier in [
+            "./other.js",
+            "../lib/a.js",
+            "react",
+            "@scope/package/part.js",
+            "/no/site/data/a.json",
+            "../../../../../static/a.svg",
+        ] {
+            assert!(may(specifier), "{specifier}");
+        }
+        for specifier in [
+            "/etc/hostname",
+            "file:///etc/hostname",
+            "../../../../../../../etc/hostname",
+            "../../../../../../../etc/hostname?raw",
+            "react/../../../../etc/hostname",
+            "../../../../admin/secrets.toml",
+            "/no/site/.typeset/admin/secrets.toml",
+            "/no/site/.env",
+            "/no/site-two/a.json",
+        ] {
+            assert!(!may(specifier), "{specifier}");
+        }
+        // Packages find their parts, wherever they are.
+        assert!(inside.allows("/no/site/node_modules/a/b.js", "../../../x.js"));
+        assert!(inside.allows("/store/a/b.js", "../c/d.js"));
     }
 
     #[test]

@@ -12,6 +12,13 @@ use typst_library::diag::{FileError, FileResult};
 use typst_library::foundations::Bytes;
 use typst_syntax::VirtualPath;
 
+/// Where the admin panel keeps what is no part of the site, secrets too: a
+/// page, or a theme somebody else wrote, must not put them on the site.
+const PANEL: &str = ".typeset/admin";
+
+/// Git's settings can hold a password, in the repository's address.
+const GIT_CONFIG: &str = ".git/config";
+
 /// A directory from which files are served, sandboxed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct SandboxRoot {
@@ -36,7 +43,8 @@ impl SandboxRoot {
     pub(crate) fn load(&self, vpath: &VirtualPath) -> FileResult<Bytes> {
         let path = vpath.realize(&self.root).map_err(FileError::from)?;
         let real = fs::canonicalize(&path).map_err(|e| FileError::from_io(e, &path))?;
-        if !real.starts_with(&self.root) {
+        let is_secret = |path: &&str| real.starts_with(self.root.join(path));
+        if !real.starts_with(&self.root) || [PANEL, GIT_CONFIG].iter().any(is_secret) {
             return Err(FileError::AccessDenied);
         }
         if fs::metadata(&real)
@@ -75,6 +83,23 @@ mod tests {
             root.load(&vpath("nope.typ")),
             Err(FileError::NotFound(_))
         ));
+    }
+
+    #[test]
+    fn what_the_panel_keeps_is_denied() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join(PANEL)).unwrap();
+        fs::write(dir.path().join(".typeset/admin/secrets.toml"), "s").unwrap();
+        fs::write(dir.path().join(".typeset/other"), "o").unwrap();
+        let root = SandboxRoot::new(dir.path()).unwrap();
+        let secret = vpath(".typeset/admin/secrets.toml");
+        assert_eq!(root.load(&secret), Err(FileError::AccessDenied));
+        fs::create_dir(dir.path().join(".git")).unwrap();
+        fs::write(dir.path().join(GIT_CONFIG), "s").unwrap();
+        fs::write(dir.path().join(".git/HEAD"), "h").unwrap();
+        assert_eq!(root.load(&vpath(GIT_CONFIG)), Err(FileError::AccessDenied));
+        assert!(root.load(&vpath(".git/HEAD")).is_ok());
+        assert!(root.load(&vpath(".typeset/other")).is_ok());
     }
 
     #[test]
