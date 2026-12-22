@@ -21,6 +21,7 @@ mod rules;
 mod sandbox;
 mod typeset_pkg;
 mod world;
+pub mod writing;
 
 pub use collation::Collation;
 pub use convert::{DATA_ID_PREFIX, LINE_ATTR, MISSING_ALT, SCRIPT_ATTR, script_json};

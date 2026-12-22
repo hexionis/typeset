@@ -17,7 +17,7 @@ Sahibin isteği (22.12.2026): panel sıfırdan tasarlanır, ağırlık düzenley
 
 ### 21.1 Tasarım onayı
 
-- [ ] Sahibi taslağı dener ve onaylar.
+- [x] Sahibi taslağı dener ve onaylar (22.12.2026).
 - [ ] Onaylanan tasarım `docs/decisions/` altına yazılır, [19-admin-design.md](../decisions/19-admin-design.md)'nin yerini alır.
 
 ### 21.2 Typeset'in düşürdüğü biçimler
@@ -36,6 +36,12 @@ Denendi (1.1.0, 22.12.2026): aşağıdakiler derlemede uyarı vermeden kayboluyo
 - [ ] Typst metni ile sayfadaki parçalar arasında kayıpsız gidiş dönüş. Düzenlenmeyen parçanın baytları değişmez; rastgele girdi testi bunu denetler.
 - [ ] Sayfadaki sonucu asıl derleyici üretir, taslaktaki taklit kullanılmaz.
 - [ ] Yazma, seçme, geri alma, yapıştırma (Word ve web sayfası), Türkçe klavye ve telefon klavyesi.
+
+Kararlar (22.12.2026):
+
+- Metin tek kaynaktır (CodeMirror belgesi, geri alma da onun geçmişidir). Sayfada yapılan her iş `typeset_typst::writing::change` ile tek bir aralığın değişmesine çevrilir; yazılan geri okunup karşılaştırılmadan verilmez.
+- Yazma, önizleme çerçevesindeki gerçek sayfada olur (`crates/typeset-server/src/client/`); parçaların yeri dönüştürücünün kaydedilmemiş sayfaya yazdığı satır işaretinden bulunur, buna bayt yeri eklenir.
+- Yeni düzenleyici hazır olana kadar ayrı bir adreste durur, menüde görünmez.
 
 ### 21.4 Biçim ve ekleme düğmeleri
 
