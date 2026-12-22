@@ -129,7 +129,7 @@ Create one of these when you need it:
 | `templates/` | your own page layouts ([Templates](templates.md)) |
 | `themes/<name>/` | a theme ([Themes](themes.md)) |
 | `assets/` | CSS, scripts and design pictures; processed and given names that can be cached |
-| `data/` | tables and lists that pages read: TOML, JSON, YAML, CSV ([Data files](content.md#data-files-data-file)) |
+| `data/` | tables and lists that pages read: TOML, JSON, YAML, CSV ([Data files](data.md#data-files)) |
 | `i18n/` | the interface's words, one file for each language ([Interface words](templates.md#interface-words-i18n)) |
 | `static/` | files copied as they are: `favicon.ico`, downloads |
 | `fonts/` | more fonts for Typst's drawings and formulas |

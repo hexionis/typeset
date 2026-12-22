@@ -9,7 +9,7 @@ You do not need to know Typst well: a heading is `= Heading`, a list item is `- 
 ## Read these first
 
 1. **[Getting started](getting-started.md)**: install Typeset, make a site, see it change as you write. Ten minutes.
-2. **[Writing content](content.md)**: everything that goes into a page, and how pages become a blog.
+2. **[Writing content](content.md)**: everything that goes into a page. Then [Collections](collections.md), if you want a blog.
 3. **[Deployment](deploy.md)**: put it online.
 
 That is enough for a whole site. Everything below is for when you need it.
@@ -25,6 +25,8 @@ That is enough for a whole site. Everything below is for when you need it.
 - [Templates and styling](templates.md): the HTML around your pages, CSS, sharing pictures, PDFs.
 
 **You want it to do more**
+- [Data](data.md): tables that pages read, and pages made from tables.
+- [`@typeset/web`](web-package.md): pages that know the rest of the site.
 - [Scripts](scripts.md): TypeScript in your pages, npm packages.
 - [Islands](islands.md): interactive parts, in the framework you like or in none.
 - [Extending Typeset](extending.md): your own programs, before and after a build.

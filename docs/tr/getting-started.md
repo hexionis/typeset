@@ -126,7 +126,7 @@ Bunları gerektiğinde kendin oluştur:
 | `templates/` | kendi sayfa düzenlerin ([Şablonlar](templates.md)) |
 | `themes/<ad>/` | bir tema ([Temalar](themes.md)) |
 | `assets/` | CSS, betikler ve tasarım görselleri; işlenir ve önbelleğe uygun adlar alır |
-| `data/` | sayfaların okuduğu tablolar ve listeler: TOML, JSON, YAML, CSV ([Veri dosyaları](content.md#veri-dosyaları-data-file)) |
+| `data/` | sayfaların okuduğu tablolar ve listeler: TOML, JSON, YAML, CSV ([Veri dosyaları](data.md#veri-dosyaları)) |
 | `i18n/` | arayüz sözcükleri, her dil için bir dosya ([Arayüz sözcükleri](templates.md#arayüz-sözcükleri-i18n)) |
 | `static/` | olduğu gibi kopyalanan dosyalar: `favicon.ico`, indirilecekler |
 | `fonts/` | Typst'in çizimleri ve formülleri için ek yazı tipleri |
