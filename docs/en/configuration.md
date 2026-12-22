@@ -251,7 +251,7 @@ Each hook entry is either a program string (`"scripts/build.sh"`) or a program-a
 
 ### TypeScript and JavaScript Hooks
 
-A hook ending in `.ts` or `.mts` is bundled and typechecked by Typeset, then executed with the installed Node.js, Bun, or Deno runtime (`runtime`). `.js`, `.mjs`, and `.cjs` hooks run directly without bundling. The Docker image (`ghcr.io/efe-clk/typeset`) ships with Node.js preinstalled.
+A hook ending in `.ts` or `.mts` is bundled and typechecked by Typeset, then executed with the installed Node.js, Bun, or Deno runtime (`runtime`). `.js`, `.mjs`, and `.cjs` hooks run directly without bundling. The Docker image (`ghcr.io/hexionis/typeset`) ships with Node.js preinstalled.
 
 ```ts
 // hooks/stats.ts

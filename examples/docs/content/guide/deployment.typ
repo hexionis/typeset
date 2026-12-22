@@ -19,7 +19,7 @@ base_url = "https://example.com/docs/"
 
 = Docker and Caddy
 
-The official Docker image `ghcr.io/efe-clk/typeset:1` ships with Typeset, TypeScript, and Node.js preinstalled. A multi-stage `Dockerfile` builds the site and serves it with Caddy, applying immutable caching for `/assets/`, HTTP 301 redirects from `_redirects.caddy`, and strict security headers (`Content-Security-Policy`).
+The official Docker image `ghcr.io/hexionis/typeset:1` ships with Typeset, TypeScript, and Node.js preinstalled. A multi-stage `Dockerfile` builds the site and serves it with Caddy, applying immutable caching for `/assets/`, HTTP 301 redirects from `_redirects.caddy`, and strict security headers (`Content-Security-Policy`).
 
 ```sh
 docker build --build-arg SITE=examples/docs -t typeset-docs .

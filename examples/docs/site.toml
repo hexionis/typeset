@@ -14,8 +14,8 @@ accent = "#0f6b63"
 accent_dark = "#5fd6c6"
 sections = ["guide", "reference", "kilavuz", "basvuru"]
 toc = true
-repository = "https://github.com/efe-clk/typeset"
-edit_url = "https://github.com/efe-clk/typeset/edit/main/examples/docs"
+repository = "https://github.com/hexionis/typeset"
+edit_url = "https://github.com/hexionis/typeset/edit/main/examples/docs"
 
 [menu]
 main = [

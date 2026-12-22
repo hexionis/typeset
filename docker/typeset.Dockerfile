@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# The `typeset` image (ghcr.io/efe-clk/typeset): the released Linux binary
+# The `typeset` image (ghcr.io/hexionis/typeset): the released Linux binary
 # on a small Debian with Node.js, for building sites in Docker without compiling typeset. Built by
 # .github/workflows/docker.yml from the binaries of a release, which it puts
 # in docker/context/<arch>/ (`typeset`), with
@@ -9,7 +9,7 @@
 # build without emulation.
 #
 # A site's Dockerfile builds with it and serves the result with Caddy:
-#   FROM ghcr.io/efe-clk/typeset:0.8 AS site
+#   FROM ghcr.io/hexionis/typeset:0.8 AS site
 #   COPY . /site
 #   RUN typeset build --root /site --out /dist --env production
 # The Caddyfile typeset's sites use is in /usr/share/typeset/Caddyfile.

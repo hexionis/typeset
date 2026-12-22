@@ -1,4 +1,4 @@
-# The `typeset` Docker image, ghcr.io/efe-clk/typeset, for both x86_64 and ARM64.
+# The `typeset` Docker image, ghcr.io/hexionis/typeset, for both x86_64 and ARM64.
 #
 # Called by release.yml (cargo-dist's `publish-jobs`) with the release plan,
 # once the binaries are built and the GitHub release is created. The image

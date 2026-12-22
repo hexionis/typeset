@@ -5,13 +5,13 @@
 Hazır programlar Linux (x86_64, ARM64) içindir. Kurmak için terminalde:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/typeset-cli-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
 Betik makinenize uygun programı indirir, `~/.typeset/bin` klasörüne koyar ve bu klasörü yola ekler. Yeni bir terminal açıp `typeset --version` ile denetleyin.
 
 - **Güncellemek:** aynı komutu yeniden çalıştırın; en son sürüm kurulur.
-- **Elle kurmak:** [Sürümler](https://github.com/efe-clk/typeset/releases) sayfasındaki arşivden `typeset` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.
+- **Elle kurmak:** [Sürümler](https://github.com/hexionis/typeset/releases) sayfasındaki arşivden `typeset` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.
 - **Lisanslar:** Arşivlerdeki `THIRD-PARTY.md`, `FONTS.md` ve `ADMIN.txt`, `typeset`'in içindeki kütüphanelerin, fontların ve yönetim panelinin npm paketlerinin lisanslarıdır.
 - **Neyin değiştiği:** [CHANGELOG.md](../CHANGELOG.md).
 
@@ -23,7 +23,7 @@ Henüz yayınlanmamış değişiklikleri denemek için:
 2. Depoyu indirip `typeset`'i kurun:
 
    ```sh
-   git clone https://github.com/efe-clk/typeset
+   git clone https://github.com/hexionis/typeset
    cd typeset
    cargo install --path crates/typeset-cli --locked
    ```

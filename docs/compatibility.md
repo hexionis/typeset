@@ -29,7 +29,7 @@ Bir tema `theme.toml` içinde `typeset = ">=1.0, <2.0"` aralığını belirtir. 
 - **Linux `x86_64` (`x86_64-unknown-linux-gnu`)**
 - **Linux `ARM64` (`aarch64-unknown-linux-gnu`)**
 
-Hazır ikililer ve `ghcr.io/efe-clk/typeset` Docker imajı bu iki mimari için derlenir ve CI'da denenir. macOS ve Windows kapsam dışıdır.
+Hazır ikililer ve `ghcr.io/hexionis/typeset` Docker imajı bu iki mimari için derlenir ve CI'da denenir. macOS ve Windows kapsam dışıdır.
 
 ## Değişiklik günlüğü biçimi
 

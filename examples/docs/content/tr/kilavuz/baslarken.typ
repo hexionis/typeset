@@ -14,7 +14,7 @@ Linux (`x86_64` veya `ARM64`) için en son sürümü kurun:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf \
-  https://github.com/efe-clk/typeset/releases/latest/download/typeset-cli-installer.sh | sh
+  https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
 Yeni bir terminalde kurulumu doğrulayın:

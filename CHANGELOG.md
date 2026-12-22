@@ -2,13 +2,20 @@
 
 Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'dan sonraki uyumluluk kuralları [docs/compatibility.md](docs/compatibility.md)'dedir. Bölümler standarttır: **Eklenen**, **Değişen**, **Kullanımdan kalkan**, **Kaldırılan**, **Düzeltilen** (ve gerektiğinde **Geçiş**).
 
-## Yayımlanmadı
+## 1.1.0 - 2026-12-22
+
+Yönetim paneli: siteyi tarayıcıdan, isterseniz sunucudan ve telefondan yönetmek. Güvenlik düzeltmesi de içerir; yükseltmeniz önerilir.
 
 ### Eklenen
 
 - **Yönetim paneli:** `typeset admin` siteyi tarayıcıdan yönetir. Yazıları canlı önizlemeyle yazmak, görsel yüklemek, veri dosyaları, etiketler ve menüler, tema ve `site.toml` ayarları, tek düğmeyle yayımlamak, eski yayıma dönmek; Türkçe ve İngilizce. Sitenin dosyalarını değiştirir, veritabanı yoktur. Ayrıntı: [docs/admin.md](docs/admin.md).
 - **Panel sunucuda:** `typeset admin --address … --site-address …` paneli parola ve tek kullanımlık kodla açar; sitenizi telefondan da yönetirsiniz. Docker imajında `typeset-admin` komutu ve Coolify için hazır bir compose dosyası vardır. Ayrıntı: [docs/admin-server.md](docs/admin-server.md).
 - Bir etiketin adı değişince eski adresi yenisine yönlendirilebilir: `[taxonomies]` içinde `tags = { renamed = { eski = "yeni" } }`.
+
+### Değişen
+
+- Depo `github.com/hexionis/typeset` adresine, Docker imajı `ghcr.io/hexionis/typeset` adresine taşındı. **Dockerfile'ınızda `ghcr.io/efe-clk/typeset` yazıyorsa değiştirin:** eski adres artık çalışmıyor.
+- Docker imajına `git` ve `openssh-client` eklendi (panelin sunucuda siteyi alıp yayımlaması için).
 
 ### Düzeltilen
 

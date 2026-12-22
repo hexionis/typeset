@@ -75,7 +75,7 @@ limit = 20
 image = "/images/card.png"
 
 [extra]
-repository = "https://github.com/efe-clk/typeset"
+repository = "https://github.com/hexionis/typeset"
 
 [env.development]
 base_url = "http://localhost:1111"
@@ -91,7 +91,7 @@ build = { drafts = true, minify = false }
 # menu for documentation) and `--env guide` (a theme that extends `default`).
 [env.docs.theme]
 name = "docs"
-options = { sections = ["rehber", "guide", "haberler", "news"], repository = "https://github.com/efe-clk/typeset", edit_url = "https://github.com/efe-clk/typeset/edit/main/examples/showcase" }
+options = { sections = ["rehber", "guide", "haberler", "news"], repository = "https://github.com/hexionis/typeset", edit_url = "https://github.com/hexionis/typeset/edit/main/examples/showcase" }
 
 [env.guide]
 theme = "guide"

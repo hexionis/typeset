@@ -22,11 +22,11 @@
 
 ## Docker and Caddy
 
-For a standalone site repository, use the prebuilt multi-arch image `ghcr.io/efe-clk/typeset:1` (Linux `x86_64` and `ARM64`). It ships with `typeset`, `/usr/share/typeset/Caddyfile`, `tsc`, and Node.js (for TypeScript hooks and Vue/Svelte/Solid islands):
+For a standalone site repository, use the prebuilt multi-arch image `ghcr.io/hexionis/typeset:1` (Linux `x86_64` and `ARM64`). It ships with `typeset`, `/usr/share/typeset/Caddyfile`, `tsc`, and Node.js (for TypeScript hooks and Vue/Svelte/Solid islands):
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM ghcr.io/efe-clk/typeset:1 AS typeset
+FROM ghcr.io/hexionis/typeset:1 AS typeset
 
 FROM typeset AS site
 ARG TYPESET_BASE_URL

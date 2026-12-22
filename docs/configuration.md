@@ -254,7 +254,7 @@ Her kanca ya bir program (`"scripts/build.sh"`) ya da program ve argümanlarıd�
 
 ### TypeScript ve JavaScript kancaları
 
-Programı `.ts` (ya da `.mts`) ile biten bir kanca TypeScript'tir: Typeset onu derler, türlerini denetler ve sistemde kurulu Node.js, Bun ya da Deno ile çalıştırır (`runtime`). `.js`, `.mjs` ve `.cjs` kancaları derlenmeden çalıştırılır. Docker imajında (`ghcr.io/efe-clk/typeset`) Node.js hazırdır.
+Programı `.ts` (ya da `.mts`) ile biten bir kanca TypeScript'tir: Typeset onu derler, türlerini denetler ve sistemde kurulu Node.js, Bun ya da Deno ile çalıştırır (`runtime`). `.js`, `.mjs` ve `.cjs` kancaları derlenmeden çalıştırılır. Docker imajında (`ghcr.io/hexionis/typeset`) Node.js hazırdır.
 
 ```ts
 // hooks/stats.ts

@@ -3,7 +3,7 @@
 # certificates and sends PANEL_ADDRESS to port 1112, PREVIEW_ADDRESS to 1111.
 services:
   panel:
-    image: ghcr.io/efe-clk/typeset:1
+    image: ghcr.io/hexionis/typeset:1
     entrypoint: typeset-admin
     user: node
     environment:

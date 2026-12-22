@@ -14,7 +14,7 @@ Install the latest release binary on Linux (`x86_64` or `ARM64`):
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf \
-  https://github.com/efe-clk/typeset/releases/latest/download/typeset-cli-installer.sh | sh
+  https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
 Verify the installation in a new terminal:

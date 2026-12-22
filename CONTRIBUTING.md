@@ -8,7 +8,7 @@ Typeset'e katkı vermeden önce mimari sınırları ve geliştirme kurallarını
 2. Depoyu klonlayın ve derleyin:
 
    ```sh
-   git clone https://github.com/efe-clk/typeset
+   git clone https://github.com/hexionis/typeset
    cd typeset
    cargo build -j 4
    ```

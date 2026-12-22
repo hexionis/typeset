@@ -98,8 +98,8 @@ fn the_docs_site_builds_cleanly() {
     let started = read(root, "guide/getting-started/index.html");
     for part in [
         "<h1>Getting Started</h1>",
-        "https://github.com/efe-clk/typeset",
-        "https://github.com/efe-clk/typeset/edit/main/examples/docs/content/guide/getting-started.typ",
+        "https://github.com/hexionis/typeset",
+        "https://github.com/hexionis/typeset/edit/main/examples/docs/content/guide/getting-started.typ",
         "hreflang=\"tr\"",
         "/tr/kilavuz/baslarken/",
         "Drafts in development",

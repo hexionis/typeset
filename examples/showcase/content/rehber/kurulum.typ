@@ -19,10 +19,10 @@
 Linux'ta:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/typeset-cli-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
-Program `~/.typeset/bin` klasörüne kurulur. Docker kullanıyorsanız kurmanız gerekmez: `ghcr.io/efe-clk/typeset` imajı hazırdır (#link("/rehber/yayin/")[Yayına almak]).
+Program `~/.typeset/bin` klasörüne kurulur. Docker kullanıyorsanız kurmanız gerekmez: `ghcr.io/hexionis/typeset` imajı hazırdır (#link("/rehber/yayin/")[Yayına almak]).
 
 = İlk site
 

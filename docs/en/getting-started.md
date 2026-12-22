@@ -5,14 +5,14 @@
 Prebuilt binaries are provided for Linux (`x86_64` and `ARM64`). Install with:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/typeset-cli-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
 The installer places `typeset` in `~/.typeset/bin` and adds it to your `PATH`. Open a new terminal and verify with `typeset --version`.
 
 - **Updating:** run the same command again to install the latest release.
-- **Manual install:** download an archive from [GitHub Releases](https://github.com/efe-clk/typeset/releases), verify it with its `.sha256` file, and place `typeset` on your `PATH`.
-- **Docker:** ready-to-use multi-architecture images live at `ghcr.io/efe-clk/typeset:1` ([Deployment](deploy.md)).
+- **Manual install:** download an archive from [GitHub Releases](https://github.com/hexionis/typeset/releases), verify it with its `.sha256` file, and place `typeset` on your `PATH`.
+- **Docker:** ready-to-use multi-architecture images live at `ghcr.io/hexionis/typeset:1` ([Deployment](deploy.md)).
 - **Changelog:** see [CHANGELOG.md](../../CHANGELOG.md).
 
 ### Building from source
@@ -21,7 +21,7 @@ The installer places `typeset` in `~/.typeset/bin` and adds it to your `PATH`. O
 2. Clone and install:
 
    ```sh
-   git clone https://github.com/efe-clk/typeset
+   git clone https://github.com/hexionis/typeset
    cd typeset
    cargo install --path crates/typeset-cli --locked
    ```

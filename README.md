@@ -37,10 +37,10 @@ Her özelliği bir arada gösteren örnek site [`examples/showcase/`](examples/s
 Linux (x86_64, ARM64):
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/typeset-cli-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
-`typeset` `~/.typeset/bin` klasörüne kurulur ve yola eklenir; yeni bir terminalde `typeset --version` ile denetleyin. Programlar tek tek de indirilebilir: [Sürümler](https://github.com/efe-clk/typeset/releases). Docker için hazır imaj `ghcr.io/efe-clk/typeset` ([Yayına almak](docs/deploy.md)). Kaynaktan kurmak: [Başlarken](docs/getting-started.md#kaynaktan-kurmak).
+`typeset` `~/.typeset/bin` klasörüne kurulur ve yola eklenir; yeni bir terminalde `typeset --version` ile denetleyin. Programlar tek tek de indirilebilir: [Sürümler](https://github.com/hexionis/typeset/releases). Docker için hazır imaj `ghcr.io/hexionis/typeset` ([Yayına almak](docs/deploy.md)). Kaynaktan kurmak: [Başlarken](docs/getting-started.md#kaynaktan-kurmak).
 
 ## Kullanım kılavuzu
 

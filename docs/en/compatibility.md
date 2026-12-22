@@ -25,4 +25,4 @@ Items marked `internal` (exact prose of human-facing diagnostics, `.typeset/` ca
 - **Linux `x86_64` (`x86_64-unknown-linux-gnu`)**
 - **Linux `ARM64` (`aarch64-unknown-linux-gnu`)**
 
-Prebuilt binaries and `ghcr.io/efe-clk/typeset` Docker images are built and tested for these two Linux targets. macOS and Windows are out of scope.
+Prebuilt binaries and `ghcr.io/hexionis/typeset` Docker images are built and tested for these two Linux targets. macOS and Windows are out of scope.

@@ -1,10 +1,10 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 1.00
+- **Sürüm:** 1.01
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
-- **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
+- **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/hexionis/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
 
 ## 1. Özet
 
@@ -111,7 +111,7 @@
 - [V-4] Derleme ortamında paket indirmek için internet vardır; Docker derlemesi `typeset vendor` ile çevrimdışı da yapılabilir.
 - [V-5] Çok dillilik baştan URL tasarımına dahil edilir (KS-8), uygulaması Faz 6'da. → Erken gerekirse Faz 6'dan öne alınır; mimari değişmez.
 - [V-6] Bağımlılıkların lisansları (Typst: Apache-2.0) izin verici türdendir; `cargo-deny` denetler. Dağıtılan her arşivde ve imajda lisans bildirimleri vardır: `licenses/THIRD-PARTY.md` (`cargo-about` ile Cargo.lock'tan; CI güncel olduğunu denetler) ve `licenses/FONTS.md` (gömülü fontlar, `typst-assets`'in NOTICE'i).
-- [V-7] Kod GitHub'da (`efe-clk/typeset`, herkese açık; eski adı `typst-for-web`) barındırılır; CI GitHub Actions'tır (public depoda dakika sınırı yok, KS-6). Siteler `typeset`'i `ghcr.io/efe-clk/typeset` imajından alır; Coolify'da ek erişim ayarı gerekmez.
+- [V-7] Kod GitHub'da (`hexionis/typeset`, herkese açık; eski adı `typst-for-web`) barındırılır; CI GitHub Actions'tır (public depoda dakika sınırı yok, KS-6). Siteler `typeset`'i `ghcr.io/hexionis/typeset` imajından alır; Coolify'da ek erişim ayarı gerekmez.
 
 ## 6. Mimariye genel bakış
 
@@ -394,7 +394,7 @@ flowchart TD
   - **Önizleme:** Kendi adresinde ve kendi çereziyle. Oturumsuz istek panele yönlenir; panel oturumu varsa 30 saniyelik, bir kez geçen bir biletle geri döner (`/__typeset/enter`). Önizlemenin oturumu panelinkiyle birlikte biter. Derlenen siteyi ayrı kapıda açmak (19.9) sunucu kipinde yoktur.
   - **Program çalıştırmak:** `--allow-programs` verilmedikçe çalınan bir oturum sunucuda program çalıştıramaz. Kancalar çalışmaz; `[hooks]` (seçtiği `runtime` da) değiştirilemez, kaydedilmemiş ayarların önizlemesinde de; npm paketleri, tema kurmak ve güncellemek, dağıtım adresini değiştirmek kapalıdır; yalnızca sitenin kaynak klasörlerine ve `site.toml`'a yazılır (`Dockerfile`, `package.json`, betikler değil). Sınırlar tek yerdedir: her yazma `SiteFiles`'tan geçer.
   - **Olay kaydı:** aynı klasörde `log.jsonl` (dolunca `log.old.jsonl`): girişler, yanlış denemeler, çıkışlar, yazılan ve silinen dosyalar, yayımlar. Panelde görünür. Parola, kod ve dosya içeriği yazılmaz.
-  - **Git:** Sunucudaki kopya panelin git'iyle çekilir ve gönderilir (19.9). `ghcr.io/efe-clk/typeset` imajındaki `typeset-admin` komutu (`docker/typeset-admin.sh`; compose dosyası `deploy/admin/`) ilk açılışta bir SSH anahtarı üretir, açık yarısını yazar ve depoyu kopyalar; anahtar kalıcı klasörde (`/data`) durur.
+  - **Git:** Sunucudaki kopya panelin git'iyle çekilir ve gönderilir (19.9). `ghcr.io/hexionis/typeset` imajındaki `typeset-admin` komutu (`docker/typeset-admin.sh`; compose dosyası `deploy/admin/`) ilk açılışta bir SSH anahtarı üretir, açık yarısını yazar ve depoyu kopyalar; anahtar kalıcı klasörde (`/data`) durur.
   - **Dosya okumak:** Panele giren biri sayfa ve betik yazabildiği için derleyicinin okuyabildikleri de sınırlıdır: sayfalar `.typeset/admin/` ve `.git/config`'i okuyamaz (`typeset-typst/src/sandbox.rs`); betikler sitenin dışındaki ve gizli dosyaları içe aktaramaz, npm paketleri hariç (`typeset-assets/src/scripts.rs`, `Inside`). Bu iki sınır her derlemede geçerlidir.
 
 ## 8. Veri
@@ -1057,7 +1057,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Yayın (6.6):** `Cargo.toml`'daki sürüm yükseltilir, `CHANGELOG.md`'ye `## x.y.z - tarih` bölümü yazılır, `vx.y.z` etiketi push edilir. `release.yml` (`cargo-dist` 0.34, `dist-workspace.toml`'dan üretilir) şunları yapar:
   - Linux x86_64 ve ARM64 için programları derler (Ubuntu 22.04: glibc ≥ 2.35);
   - kurulum betiğini (`sh`; `~/.typeset/bin`) üretir ve GitHub Release'i CHANGELOG notlarıyla oluşturur;
-  - `docker.yml` ile `ghcr.io/efe-clk/typeset` imajını yayınlar: aynı Linux programlarından, derleme yapmadan, iki mimari; önce x86_64 imajı örnek siteyi `--strict` derler. Etiketler `x.y.z`, `x.y`, `latest`.
+  - `docker.yml` ile `ghcr.io/hexionis/typeset` imajını yayınlar: aynı Linux programlarından, derleme yapmadan, iki mimari; önce x86_64 imajı örnek siteyi `--strict` derler. Etiketler `x.y.z`, `x.y`, `latest`.
   - dist 0.34.0'ın şablon hatası (`uses: $/…`) her `dist generate`'ten sonra elle düzeltilir (`dist-workspace.toml`'da yazılı).
 - `site.toml`: `schema_version` + `typeset migrate`.
 - `@typeset/web`: SemVer; eski sürümler en az bir büyük `typeset` sürümü boyunca sunulur.
@@ -1267,7 +1267,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
   - Çalıştırıcı: `[hooks] runtime = "auto"` (varsayılan) `PATH`'te sırayla `node`, `bun`, `deno` arar; `"node"`/`"bun"`/`"deno"` birini zorunlu kılar. Deno `run --allow-all` ile çalışır: kanca site sahibinin kendi kodudur.
   - `import { write } from "typeset/hooks"`: yalnızca `node:` modülleriyle yazılmış, üç çalıştırıcıda da aynı çalışan küçük yardımcı modül (`write`, `distFiles`, `readDist`, `changed`, `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev`). Türleri `.typeset/cache/hooks/typeset-hooks.d.ts`'e yazılır.
 - **Neden tür silme için `tsc` değil `rolldown`:** Kanca tek bir dosyaya birleştirilmelidir; `rolldown`'un TypeScript dönüştürücüsü (`oxc`) `enum` dahil kancaların kullandığı her şeyi işler. Dosyalar arası `namespace` birleştirme ve `const enum` gibi tek dosyada çözülemeyenler kancalarda gerekmez.
-- **Sonuçlar:** Docker imajı (`ghcr.io/efe-clk/typeset`) `debian:trixie-slim` yerine aynı Debian'ın üstündeki `node:26-trixie-slim`'den yapılır (imaj ~150 MB büyür; Node.js'in `libatomic` gereksinimi yüzünden yalnızca `node` dosyasını kopyalamak yetmedi ve imaj emülasyonsuz yapıldığı için paket kurulamaz). Site betikleri için "Node.js gerekmez" sözü değişmez: Node.js yalnızca TypeScript/JavaScript kancası olan sitede gerekir.
+- **Sonuçlar:** Docker imajı (`ghcr.io/hexionis/typeset`) `debian:trixie-slim` yerine aynı Debian'ın üstündeki `node:26-trixie-slim`'den yapılır (imaj ~150 MB büyür; Node.js'in `libatomic` gereksinimi yüzünden yalnızca `node` dosyasını kopyalamak yetmedi ve imaj emülasyonsuz yapıldığı için paket kurulamaz). Site betikleri için "Node.js gerekmez" sözü değişmez: Node.js yalnızca TypeScript/JavaScript kancası olan sitede gerekir.
 - **Yeniden değerlendirme:** Olgun, küçük ve gömülebilir bir JavaScript motoru çıkarsa ya da sahibi Docker imajının boyutunu sorun ederse.
 
 ### KR-15: Vue, Svelte ve Solid bileşenleri — çerçevenin kendi derleyicisi
@@ -1379,7 +1379,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
     - `deny`: `cargo deny check` (`deny.toml`): yalnızca izin verilen açık lisanslar, RustSec güvenlik bildirimleri ve geri çekilmiş sürümler hata, yalnızca crates.io. Bilinçli istisnalar gerekçesiyle `deny.toml`'da: `quick-xml` 0.38 (Typst'in kaynakça stilleri; yalnızca sitenin kendi dosyalarını okur, Typst yükseltmesiyle düzelir) ve `rkyv` 0.7 (lightningcss'in kaynak haritası bağımlılığı; Typeset rkyv arşivi okumaz).
     - `docker`: imaj derlenir (GitHub Actions katman önbelleği), çalıştırılır ve denenir: 200, 404, takma ad 301'i, `_redirects.caddy`'nin yayımlanmadığı, CSP ve önbellek başlıkları.
   - Yollar: hata ve uyarılarda sitenin içindeki yollar her sistemde `/` ile gösterilir (`typeset_site::site::slash_path`); sitenin dışındaki mutlak yollar sistemin biçimiyle kalır. `.gitattributes` metin dosyalarını her sistemde LF tutar; böylece Windows'ta da aynı baytlar derlenir ve karşılaştırılır.
-  - Sürüm: etiket (`v0.x.y`) → `cargo-dist` ile hazır ikili dosyalar (private GitHub Releases) + private `ghcr.io/efe-clk/typeset` Docker imajı. Coolify private imajı kayıt defteri kimlik bilgisiyle çeker, ya da site Dockerfile'ı `typeset`'i kaynaktan derler (varsayılan, ek ayar gerektirmez).
+  - Sürüm: etiket (`v0.x.y`) → `cargo-dist` ile hazır ikili dosyalar (private GitHub Releases) + private `ghcr.io/hexionis/typeset` Docker imajı. Coolify private imajı kayıt defteri kimlik bilgisiyle çeker, ya da site Dockerfile'ı `typeset`'i kaynaktan derler (varsayılan, ek ayar gerektirmez).
   - Site yayını: kökteki `Dockerfile` çok aşamalı: (1) `rust` imajında `typeset` derlenir (ya da hazır `typeset` imajı kullanılır), (2) `typeset build --env production`, (3) `caddy:2-alpine` imajına yalnızca `dist/` + `Caddyfile` kopyalanır. Coolify bu Dockerfile'ı doğrudan kullanır.
   - Uygulama (5.8): kökteki `Dockerfile` örnek siteyi derler (`--build-arg SITE=...` ile depodaki başka bir siteyi). Aşamalar: (1) `rust:1.99.1-slim-trixie` (sürüm `rust-toolchain.toml` ile aynı; BuildKit önbellek bağlamalarıyla `cargo build --release --locked -j 4`, `JOBS` ile değişir; önbellekteki `target/` kopyalanan kaynaklardan yeni olabileceği için `crates/` altındaki `.rs` dosyalarına önce `touch` yapılır, yoksa Cargo eski ikiliyi kullanır), (2) `typeset build --env production --out /dist`; `_redirects.caddy` yayın klasöründen çıkarılır (yoksa boş dosya), (3) `caddy:2.10-alpine`'a `dist/` → `/srv`, `deploy/Caddyfile`, yönlendirmeler `/etc/caddy/redirects.caddy`. `HEALTHCHECK` ana sayfayı ister.
   - `deploy/Caddyfile`: düz HTTP, port 80 (HTTPS'i Coolify'ın vekil sunucusu yapar); `admin off`; zstd/gzip; `import` ile takma adların gerçek 301'leri; güvenlik başlıkları (`nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS, CSP, `Server` başlığı atılır); önbellek: adında 10 haneli içerik özeti olan dosyalar 1 yıl `immutable`, sayfalar/beslemeler/metin dosyaları (`/`, `.html`, `.xml`, `.json`, `.txt`) `no-cache`, diğerleri (görseller) 1 gün; 404'te önce ilk yol parçasının klasöründeki `404.html` (`/en/404.html`), yoksa kökteki, 404 durum koduyla.
@@ -1554,3 +1554,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.98 | 22.12.2026 | 19.10: panelde hızlı arama (`find.rs`), ekran kısayolları, son açılanlar, bildirimler |
 | 0.99 | 22.12.2026 | 19.11: `typeset admin` `--help`'te görünür, belgeleri yazıldı; tarayıcı tek kullanımlık anahtarla açılır; `difference` yalnızca git'in yayımlayacağı dosyaları gösterir |
 | 1.00 | 22.12.2026 | 19.12: panel sunucuda: parola ve kodla giriş, oturumlar, kendi adresinde önizleme, program çalıştırma sınırları, olay kaydı, `typeset-admin` komutu; betikler ve sayfalar sitenin dışını ve `.git/config`'i okuyamaz |
+| 1.01 | 22.12.2026 | Sürüm 1.1.0; hesabın yeni adıyla depo `hexionis/typeset`, imaj `ghcr.io/hexionis/typeset` |

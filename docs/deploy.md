@@ -62,13 +62,13 @@ Sitenize `raw-html` ile başka sitelerden içerik (ör. YouTube videosu) gömüy
 
 ### Ayrı depodaki bir site
 
-Gerçek siteler kendi depolarında durur. Onlar `typeset`'i derlemez, hazır imajı kullanır: `ghcr.io/efe-clk/typeset` (x86_64 ve ARM64, herkese açık). İmajda `typeset` programı, sitelerin Caddy ayarı (`/usr/share/typeset/Caddyfile`) ve TypeScript/JavaScript kancaları için Node.js vardır.
+Gerçek siteler kendi depolarında durur. Onlar `typeset`'i derlemez, hazır imajı kullanır: `ghcr.io/hexionis/typeset` (x86_64 ve ARM64, herkese açık). İmajda `typeset` programı, sitelerin Caddy ayarı (`/usr/share/typeset/Caddyfile`) ve TypeScript/JavaScript kancaları için Node.js vardır.
 
 Sitenin kökündeki `Dockerfile`:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM ghcr.io/efe-clk/typeset:1 AS typeset
+FROM ghcr.io/hexionis/typeset:1 AS typeset
 
 FROM typeset AS site
 # Sitenin yayın adresi site.toml'dakinden farklıysa (ör. Coolify derleme değişkeni).

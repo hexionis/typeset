@@ -19,7 +19,7 @@ base_url = "https://example.com/docs/"
 
 = Docker ve Caddy
 
-Resmî `ghcr.io/efe-clk/typeset:1` imajı Typeset, TypeScript ve Node.js hazır yüklü gelir. Çok aşamalı `Dockerfile` siteyi derler ve Caddy ile sunar: `/assets/` için uzun ömürlü önbellek, `_redirects.caddy` üzerinden 301 yönlendirmeleri ve katı güvenlik başlıkları (`Content-Security-Policy`).
+Resmî `ghcr.io/hexionis/typeset:1` imajı Typeset, TypeScript ve Node.js hazır yüklü gelir. Çok aşamalı `Dockerfile` siteyi derler ve Caddy ile sunar: `/assets/` için uzun ömürlü önbellek, `_redirects.caddy` üzerinden 301 yönlendirmeleri ve katı güvenlik başlıkları (`Content-Security-Policy`).
 
 ```sh
 docker build --build-arg SITE=examples/docs -t typeset-docs .

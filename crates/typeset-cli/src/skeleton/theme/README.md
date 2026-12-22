@@ -1,6 +1,6 @@
 # {name}
 
-A theme for [typeset](https://github.com/efe-clk/typeset) sites.
+A theme for [typeset](https://github.com/hexionis/typeset) sites.
 
 ## Install
 

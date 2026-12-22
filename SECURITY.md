@@ -4,7 +4,7 @@
 
 Bir güvenlik açığı bulursanız herkese açık bir issue **açmayın**. Bunun yerine GitHub üzerinden özel bildirim gönderin:
 
-- Depodaki **Security → Advisories → Report a vulnerability** bağlantısını kullanın (<https://github.com/efe-clk/typeset/security/advisories/new>).
+- Depodaki **Security → Advisories → Report a vulnerability** bağlantısını kullanın (<https://github.com/hexionis/typeset/security/advisories/new>).
 
 Bildiriminizde mümkünse şunları ekleyin:
 
