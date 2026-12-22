@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 1.01
+- **Sürüm:** 1.02
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/hexionis/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -1449,6 +1449,7 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 17. **Faz 17 — Kararlılık ve 1.0:** yeni parçalara çökme yalıtımı ve rastgele testler, public yüzeyin dondurulması, uyumluluk politikası, 1.0.0.
 18. **Faz 18 — (İsteğe bağlı) İngilizce belgeler ve belge sitesi.**
 19. **Faz 19 — Yönetim paneli:** `typeset admin`; önce yerel panel, sonra sunucu kipi (KR-16).
+20. **Faz 20 — Gerçek site:** romlab.dev, kendi deposunda; aracın ve panelin gerçek kullanımda denenmesi.
 
 ## Revizyon geçmişi
 
@@ -1555,3 +1556,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.99 | 22.12.2026 | 19.11: `typeset admin` `--help`'te görünür, belgeleri yazıldı; tarayıcı tek kullanımlık anahtarla açılır; `difference` yalnızca git'in yayımlayacağı dosyaları gösterir |
 | 1.00 | 22.12.2026 | 19.12: panel sunucuda: parola ve kodla giriş, oturumlar, kendi adresinde önizleme, program çalıştırma sınırları, olay kaydı, `typeset-admin` komutu; betikler ve sayfalar sitenin dışını ve `.git/config`'i okuyamaz |
 | 1.01 | 22.12.2026 | Sürüm 1.1.0; hesabın yeni adıyla depo `hexionis/typeset`, imaj `ghcr.io/hexionis/typeset` |
+| 1.02 | 22.12.2026 | Faz 20 plana girdi: ilk gerçek site romlab.dev, ayrı depoda |

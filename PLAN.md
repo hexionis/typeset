@@ -139,7 +139,7 @@ Hedef FOG-2: 1.000 sayfalık sitede tek sayfa değişince tarayıcı 300 ms içi
 - [x] 10.4 Yalnızca CSS değişince: sayfalar derlenmez, tarayıcı sayfayı yenilemeden yeni stil dosyasını yükler (kaydırma yeri korunur)
   - Ayrıca bulunan hata: SSE olayları verisiz gidiyordu, tarayıcılar yok sayıyordu; `tfw dev` hiç kendiliğinden yenilemiyordu. Düzeltildi, test yardımcısı artık veri ister.
 - [x] 10.5 Hız ölçümü yeniden (`speed.rs`), sınırlar ve belgeler güncellenir; FOG-2'nin karşılandığı 1.000 sayfada gösterilir; yeni sürüm (yayınlamadan önce sorulur). Faz 11'den sonra 0.4.0 olarak yayınlandı
-- [ ] 10.6 Gerçek site ayrı depoda (hangi site ve içerik, başlarken sahibine sorulur)
+- [x] 10.6 Gerçek site ayrı depoda — Faz 20 oldu (romlab.dev)
 
 ## Faz 11 — Kararlılık (yeniden)
 
@@ -294,3 +294,17 @@ Sahibin kararları (12.12.2026): panel hem bilgisayarda hem sunucuda çalışır
 - [x] 19.12 Sunucu kipi: giriş (parola + ikinci adım), oturumlar, HTTPS, ayrı adresli önizleme, sunucuda git, Docker/Coolify kurulumu, telefonda kullanım — 1.1.0 ile yayımlandı (22.12.2026)
 
 **Çıkış kriteri:** Sahibi terminal açmadan yazı oluşturup canlı önizlemeyle düzenleyebiliyor, görsel ekleyebiliyor, ayarları değiştirip siteyi denetleyip yayımlayabiliyor; panel yerelde ve sunucuda güvenli, hızlı ve erişilebilir; paneli kullanmayan sitenin çıktısı değişmiyor.
+
+## Faz 20 — Gerçek site: romlab.dev
+
+Sahibin kararı (22.12.2026): ilk gerçek site romlab.dev. Site kendi deposunda yapılır; bu depoya yalnızca yolda bulunan eksikler ve hatalar girer. Ayrıntı: [docs/tasks/phase-20.md](docs/tasks/phase-20.md).
+
+- [ ] 20.1 İçerik ve tasarım kararı (sahibiyle)
+- [ ] 20.2 Depo, tema ve temel sayfalar
+- [ ] 20.3 İlk içerik, panelden yazılarak
+- [ ] 20.4 Yayın: Coolify, ana adresin DNS kaydı, ölçümler
+- [ ] 20.5 Panel sunucuda: gerçek Coolify, GitHub, HTTPS ve telefonla; silinip yeniden kurulma denemesi
+- [ ] 20.6 Kullanım dönemi: takılınan yerler ve düzeltmeleri
+- [ ] 20.7 Düzeltmelerle yeni sürüm (yayımlamadan önce sorulur)
+
+**Çıkış kriteri:** romlab.dev yayımlanmış bir Typeset sürümüyle yayında; sahibi telefondan yazı yazıp yayımlayabiliyor; kullanımda çıkan hatalar düzeltilmiş.

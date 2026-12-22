@@ -11,6 +11,7 @@ Bu klasör, `PLAN.md`'deki Faz 12–17 ve 19'un Claude Code için adım adım g�
 | 5 | [phase-16.md](phase-16.md) | İçerik katmanı: veri, şemalar, veriden sayfa, sorgular | Faz 14 (ortak şema motoru) |
 | 6 | [phase-17.md](phase-17.md) | Kararlılık ve 1.0 | Faz 16 |
 | 7 | [phase-19.md](phase-19.md) | Yönetim paneli (`typeset admin`) | Faz 16 (1.0'dan sonra, 1.x) |
+| 8 | [phase-20.md](phase-20.md) | Gerçek site: romlab.dev | Faz 19, 1.1.0 |
 
 Faz 18 (İngilizce belgeler, belge sitesi) isteğe bağlıdır; ihtiyaç doğunca görev tanımı yazılır.
 
