@@ -1,3 +1,5 @@
+**English** · [Türkçe](../templates.md)
+
 # Templates and Themes
 
 Typst produces the page **content**; templates wrap it in an HTML shell (header, navigation, footer); CSS defines the visual style. A site works even without custom templates because `typeset` ships with clean, accessible built-in templates.

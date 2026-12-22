@@ -1,3 +1,5 @@
+[English](../en/reference/surface.md) · **Türkçe**
+
 # Açık yüzey: neye güvenilir?
 
 Bu sayfa, Typeset'in dışarıya açtığı her şeyi listeler: siteler, temalar ve kancalar bunlara dayanır. Ayrıntılar bağlantı verilen belgelerdedir; burası tam listedir.

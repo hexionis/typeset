@@ -1,3 +1,5 @@
+[English](en/islands.md) · **Türkçe**
+
 # Etkileşimli parçalar
 
 Bir Typeset sayfası düz HTML'dir: hızlı açılır, betik olmadan da okunur. Bazı yerler ise bir şey yapmalıdır: bir sayaç, bir sınav, bir hesap makinesi, bir sepet. `island()` bir TypeScript betiğini ya da bir Preact, React, Solid, Vue, Svelte bileşenini sayfanın o yerine bağlar ve betiğini ancak gerektiğinde yükletir. Sayfanın geri kalanı düz HTML kalır.

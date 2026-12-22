@@ -1,3 +1,5 @@
+**English** · [Türkçe](../commands.md)
+
 # Commands
 
 Every command runs in the site folder (where `site.toml` lives); pass `--root <path>` to target another directory. Every command supports `--help`.

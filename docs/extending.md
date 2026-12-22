@@ -1,3 +1,5 @@
+[English](en/extending.md) · **Türkçe**
+
 # Typeset'i genişletmek
 
 Typeset tek parça bir programdır: eklenti yüklemez, içine dışarıdan kod almaz. Her özellik içindedir ve `site.toml`'dan açılıp kapanır. Bu, her sürümün aynı testlerden geçmesini ve sitenizin yıllarca aynı şekilde derlenmesini sağlar.

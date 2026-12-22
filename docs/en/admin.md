@@ -1,3 +1,5 @@
+**English** · [Türkçe](../admin.md)
+
 # The admin panel
 
 The panel manages your site from the browser: write pages with a live preview, add pictures, change menus and settings, publish. It does what you would do in a terminal: it changes the site's own files (`.typ`, `site.toml`, `data/`) and has no database. You can use the panel today and your own editor tomorrow.

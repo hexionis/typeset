@@ -1,3 +1,5 @@
+**English** · [Türkçe](../islands.md)
+
 # Interactive Islands
 
 A Typeset page is plain HTML: it loads fast and reads cleanly without JavaScript. When a specific part of a page needs interactivity—a counter, a quiz, a calculator, a shopping cart—`island()` mounts a TypeScript module or a Preact, React, Solid, Vue, or Svelte component into that slot and downloads its code only when needed. The rest of the page stays static HTML.

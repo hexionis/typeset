@@ -1,74 +1,85 @@
+**English** · [Türkçe](README.tr.md)
+
 # Typeset
 
-Typst (`.typ`) ile yazılmış sayfalardan hızlı, erişilebilir ve arama motorlarına hazır statik web siteleri üreten, tek dosyalık bir komut satırı aracı.
+**Write in Typst. Publish a website.**
 
-```sh
-typeset create sitem --lang tr  # yeni site
-cd sitem
-typeset dev --open              # yazarken tarayıcıda canlı önizleme
-typeset admin                   # ya da her şeyi tarayıcıdan yönetin
-typeset build                   # yayına hazır site: dist/
+Typst is a small language for beautiful documents. Typeset takes the same files and gives you a website instead of a stack of paper: headings stay headings, tables stay tables, formulas stay formulas. It is one program, with no database and nothing else to install.
+
+```typst
+#metadata((
+  title: "Soldering, slowly",
+  date: datetime(year: 2026, month: 12, day: 22),
+)) <frontmatter>
+
+Heat the *board* first, then bring the solder.
+
+$ P = I^2 R $
 ```
 
-## Ne yapar?
+Save that as `content/blog/soldering.typ`, and it is a page at `/blog/soldering/`. It is in the blog's list, the feed, the site map and the search too.
 
-- **Typst'ten anlamlı HTML:** başlıklar, listeler, tablolar, şekiller, dipnotlar, alıntılar, kaynakça ve içindekiler HTML'in kendi öğelerine çevrilir. Matematik MathML olarak yazılır (Typst'in matematik fontuyla); çizimler sayfaya SVG olarak gömülür.
-- **Site düzeni klasörlerden gelir:** `content/yazilar/ilk.typ` → `/yazilar/ilk/`. Koleksiyonlar (blog, haberler) sıralanır ve sayfalanır; etiketler, kategoriler ve kendi taksonomileriniz kendi sayfalarını alır.
-- **Yayına hazır çıktı:**
-  - Atom, RSS ve JSON beslemeleri; `sitemap.xml`, `robots.txt`.
-  - Open Graph, Twitter kartları ve JSON-LD.
-  - 404 sayfası; eski adreslerden yönlendirme.
-  - Görsellerin küçük sürümleri ve AVIF'i; küçültülmüş HTML ve CSS; içerik özetli dosya adları.
-  - Her sayfanın PDF sürümü, Typst'in kendi dizgisiyle; paylaşım görselleri bir Typst şablonundan; site içi arama.
-- **Yazarken rahatlık:**
-  - `typeset dev`: kaydettiğiniz anda tarayıcı yenilenir (yalnızca CSS değiştiyse sayfa yenilenmeden stil değişir), hatalar sayfanın üstünde gösterilir.
-  - Kırık bağlantılar ve erişilebilirlik sorunları (eksik `alt`, atlanan başlık düzeyi) her derlemede raporlanır.
-- **Yönetim paneli:** `typeset admin` siteyi tarayıcıdan yönetir: yazıları canlı önizlemeyle yazmak, görseller, menüler, tema ve ayarlar, tek düğmeyle yayımlamak. Sitenin dosyalarını değiştirir; hesap, veritabanı ya da internet bağlantısı istemez. Ayrıntı: [Yönetim paneli](docs/admin.md).
-- **Temalar:** iki hazır tema (blog ve belge sitesi), ayarlarıyla; git'ten kurulan ve güncellenen, kendi yazdığınız ya da genişlettiğiniz temalar.
-- **Typst'in tamamı:** Typst Universe paketleri (`#import "@preview/..."`), kendi Typst yardımcılarınız, `@typeset/web` ile site verisine erişim (sayfa listeleri, terimler, sayfalar arası bağlantılar).
-- **Yayın:** Hazır `Dockerfile` ve Caddy ayarı ile Coolify gibi Docker tabanlı ortamlara tek adımda yayın.
-
-![Yönetim panelinin düzenleyicisi: solda yazı, sağda canlı önizleme](docs/images/admin-editor.png)
-
-Her özelliği bir arada gösteren örnek site [`examples/showcase/`](examples/showcase/), Typeset'in kendi `docs` temasıyla üretilmiş iki dilli belge sitesi ise [`examples/docs/`](examples/docs/) klasöründedir.
-
-## Kurulum
-
-Linux (x86_64, ARM64):
+## Five minutes
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/hexionis/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
-`typeset` `~/.typeset/bin` klasörüne kurulur ve yola eklenir; yeni bir terminalde `typeset --version` ile denetleyin. Programlar tek tek de indirilebilir: [Sürümler](https://github.com/hexionis/typeset/releases). Docker için hazır imaj `ghcr.io/hexionis/typeset` ([Yayına almak](docs/deploy.md)). Kaynaktan kurmak: [Başlarken](docs/getting-started.md#kaynaktan-kurmak).
+Open a new terminal, then:
 
-## Kullanım kılavuzu
+```sh
+typeset create my-site
+cd my-site
+typeset dev --open
+```
 
-Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir ([English documentation](docs/en/README.md)):
+Change a file in `content/` and watch the browser follow. When you like what you see, `typeset build` writes the finished site to `dist/`, ready for any web server.
 
-| Konu | Belge |
+Ready-made programs are for Linux (x86_64 and ARM64). There is a Docker image, `ghcr.io/hexionis/typeset`, and you can [build from source](docs/en/getting-started.md).
+
+## Rather not use a terminal?
+
+```sh
+typeset admin
+```
+
+![The panel's editor: the text on the left, the live page on the right](docs/images/admin-editor.png)
+
+The panel opens in your browser. Write with the real page beside you, add pictures, arrange menus, change colours, and publish with one button. It works on the site's own files, so you can move between the panel and your text editor whenever you like. [Tour of the panel](docs/en/admin.md)
+
+## What you get
+
+| | |
 |---|---|
-| Kurulum, ilk site, günlük çalışma | [Başlarken](docs/getting-started.md) |
-| Sayfalar, frontmatter, koleksiyonlar, etiketler, görseller, diller | [İçerik yazmak](docs/content.md) |
-| `site.toml`'un bütün ayarları, profiller | [Yapılandırma](docs/configuration.md) |
-| Temaları kurmak, ayarlamak, güncellemek, yazmak ve yayımlamak | [Temalar](docs/themes.md) |
-| Şablonlar, CSS ve varlıklar | [Şablonlar ve temalar](docs/templates.md) |
-| TypeScript betikleri, npm paketleri | [TypeScript betikleri](docs/scripts.md) |
-| Etkileşimli parçalar: Preact, React, Solid, Vue, Svelte, Web Components | [Etkileşimli parçalar](docs/islands.md) |
-| Siteyi tarayıcıdan yönetmek: `typeset admin` | [Yönetim paneli](docs/admin.md) |
-| Derleme kancaları ve genişletme | [Typeset'i genişletmek](docs/extending.md) |
-| Açık yüzey ve uyumluluk politikası | [Açık yüzey](docs/reference/surface.md), [Uyumluluk](docs/compatibility.md) |
-| Docker, Caddy, Coolify, çevrimdışı derleme | [Yayına almak](docs/deploy.md) |
-| Bütün komutlar ve seçenekleri | [Komutlar](docs/commands.md) |
+| **Pages people can read** | Real HTML elements, MathML formulas, drawings as SVG. Missing picture descriptions and skipped heading levels are reported on every build. |
+| **Pages that load fast** | Smaller copies of pictures, AVIF, minified HTML and CSS, file names that can be cached for good. |
+| **Everything around the page** | Atom, RSS and JSON feeds, site map, sharing pictures, redirects from old addresses, search without a server. |
+| **A PDF of any page** | Set by Typst itself, from the same file. |
+| **No broken links** | Every build checks the links inside the site. |
+| **A look of your own** | Two themes included; adjust them, extend them, or write one. |
+| **Room to grow** | TypeScript, npm packages without Node.js, and components in Preact, React, Solid, Vue or Svelte. |
 
-## Proje
+Typeset suits blogs, documentation, project pages and course notes. It does not do memberships, shopping carts or forums: the result is plain files.
 
-- Yol haritası ve ilerleme: [PLAN.md](PLAN.md)
-- Mimari ve kararlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Uyumluluk politikası: [docs/compatibility.md](docs/compatibility.md)
-- Katkı ve güvenlik: [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md)
-- Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
+## Find your way
 
-## Lisans
+| I want to… | Read |
+|---|---|
+| make my first site | [Getting started](docs/en/getting-started.md) |
+| write pages, blogs, tags, several languages | [Writing content](docs/en/content.md) |
+| change a setting | [Configuration](docs/en/configuration.md) |
+| manage the site from the browser | [The panel](docs/en/admin.md), also [on a server](docs/en/admin-server.md) |
+| change how it looks | [Themes](docs/en/themes.md), [Templates](docs/en/templates.md) |
+| add scripts or interactive parts | [Scripts](docs/en/scripts.md), [Islands](docs/en/islands.md) |
+| run my own program during a build | [Extending Typeset](docs/en/extending.md) |
+| put it online | [Deployment](docs/en/deploy.md) |
+| look up a command | [Commands](docs/en/commands.md) |
+| know what will not change under me | [Public surface](docs/en/reference/surface.md), [Compatibility](docs/en/compatibility.md) |
 
-`typeset`, [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisanslarından birini seçerek kullanılabilir. `default` teması ve `@typeset/web` paketi de bu lisanslarla gelir; `typeset` ile üretilen siteler ise tamamen sahiplerinindir. Kullanılan üçüncü taraf yazılımların lisansları [`licenses/`](licenses/) klasöründedir.
+Two sites to take apart: [`examples/showcase/`](examples/showcase/) uses every feature, and [`examples/docs/`](examples/docs/) is a documentation site in two languages.
+
+## The project
+
+[Changes](CHANGELOG.md) · [Roadmap](PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) (these are in Turkish for now)
+
+Typeset is free under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), whichever you prefer. Sites made with it belong entirely to their owners. Licences of the software inside it are in [`licenses/`](licenses/).

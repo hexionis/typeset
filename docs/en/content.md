@@ -1,3 +1,5 @@
+**English** · [Türkçe](../content.md)
+
 # Writing Content
 
 Every page is a Typst file. Everything you know in Typst works; `typeset` converts the result into semantic HTML instead of PDF. The site's overall appearance (fonts, spacing, heading sizes) comes from the theme's CSS; Typst's own defaults and page layout settings (`#set page(...)`) do not carry over to the web page, though they do apply in the page's [PDF version](templates.md#pdf-versions-pdftyp). Formatting you apply directly to text (weight, color, size, alignment) does appear on the web page; see the [table below](#typst-elements-in-html).

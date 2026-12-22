@@ -1,3 +1,5 @@
+[English](en/configuration.md) · **Türkçe**
+
 # Yapılandırma: `site.toml`
 
 Sitenin bütün ayarları kök klasördeki `site.toml` dosyasındadır. Yazım biçimi [TOML](https://toml.io)'dur. Bilinmeyen ya da yanlış yazılmış bir anahtar hata verir; yazım hatası sessizce yok sayılmaz.

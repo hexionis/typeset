@@ -1,3 +1,5 @@
+**English** · [Türkçe](../README.md)
+
 # Typeset User Guide
 
 `typeset` turns pages written in Typst (`.typ`) into a fast, accessible, search-ready static website. This guide is written for site authors and theme authors; basic familiarity with Typst is enough.

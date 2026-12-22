@@ -1,3 +1,5 @@
+**English** · [Türkçe](../deploy.md)
+
 # Deployment
 
 `typeset build` writes the complete static site to `dist/`, which any static host can serve. The recommended setup is Docker with Caddy using the provided `Dockerfile` and [`deploy/Caddyfile`](../../deploy/Caddyfile).

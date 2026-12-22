@@ -1,3 +1,5 @@
+[English](en/templates.md) · **Türkçe**
+
 # Şablonlar ve temalar
 
 Typst sayfanın **içeriğini** üretir; şablonlar onu bir sayfa iskeletinin (üst bilgi, menü, alt bilgi) içine koyar; CSS de görünüşü belirler. Şablon yazmadan da site çalışır: `typeset`'in içinde sade, erişilebilir şablonlar vardır.

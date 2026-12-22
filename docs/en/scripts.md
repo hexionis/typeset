@@ -1,3 +1,5 @@
+**English** · [Türkçe](../scripts.md)
+
 # TypeScript Scripts
 
 Client-side browser code (copy buttons, charts, maps) is written in TypeScript. Typeset typechecks scripts with the official TypeScript compiler (`tsc` 7), compiles and bundles imports, tree-shakes unused code, and minifies when enabled—without requiring Node.js.

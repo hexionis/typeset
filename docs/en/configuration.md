@@ -1,3 +1,5 @@
+**English** · [Türkçe](../configuration.md)
+
 # Configuration: `site.toml`
 
 All site settings live in `site.toml` at the site root, written in [TOML](https://toml.io). Unknown or misspelled keys fail the build immediately rather than being silently ignored.

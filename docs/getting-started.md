@@ -1,3 +1,5 @@
+[English](en/getting-started.md) · **Türkçe**
+
 # Başlarken
 
 ## Kurulum

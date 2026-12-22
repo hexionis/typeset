@@ -1,3 +1,5 @@
+[English](en/scripts.md) · **Türkçe**
+
 # TypeScript betikleri
 
 Sitenin tarayıcıda çalışan kodu (bir düğme, bir grafik, bir harita) TypeScript ile yazılır. Typeset betikleri TypeScript'in kendi derleyicisiyle (`tsc` 7) denetler, JavaScript'e çevirir, içe aktardıklarını (`import`) birleştirir, kullanılmayan kodu atar ve `minify` açıksa küçültür. Node.js gerekmez.

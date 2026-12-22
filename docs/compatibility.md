@@ -1,3 +1,5 @@
+[English](en/compatibility.md) · **Türkçe**
+
 # Uyumluluk politikası
 
 Typeset, **1.0.0** sürümünden itibaren [SemVer 2.0.0](https://semver.org/lang/tr/) sürümleme kurallarına uyar. Bu belge, sitelerin, temaların ve derleme kancalarının yeni sürümlerden ne bekleyebileceğini tanımlar.

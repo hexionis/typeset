@@ -1,3 +1,5 @@
+[English](en/themes.md) · **Türkçe**
+
 # Temalar
 
 Tema, bir sitenin görünümünü veren hazır klasördür: şablonlar, CSS ve TypeScript, arayüz sözcükleri. Site `themes/<ad>/` altındaki temayı `site.toml`'da adıyla seçer:

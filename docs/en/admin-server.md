@@ -1,3 +1,5 @@
+**English** · [Türkçe](../admin-server.md)
+
 # The Panel on a Server
 
 *[Türkçe →](../admin-server.md)*

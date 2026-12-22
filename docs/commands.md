@@ -1,3 +1,5 @@
+[English](en/commands.md) · **Türkçe**
+
 # Komutlar
 
 Her komut sitenin klasöründe (`site.toml`'un olduğu yerde) çalıştırılır; başka bir klasör için `--root yol`. Her komutun kendi yardımı vardır: `typeset build --help`.

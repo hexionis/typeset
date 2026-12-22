@@ -1,3 +1,5 @@
+**English** · [Türkçe](../extending.md)
+
 # Extending Typeset
 
 Typeset is a single self-contained binary: it never loads external Rust, WASM, or script plugins into its process. Every built-in capability is toggled via `site.toml`. When a site needs custom steps outside Typeset's built-in pipeline, there are two extension points:

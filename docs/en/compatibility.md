@@ -1,3 +1,5 @@
+**English** · [Türkçe](../compatibility.md)
+
 # Compatibility Policy
 
 Starting with **1.0.0**, Typeset follows [Semantic Versioning 2.0.0](https://semver.org/).

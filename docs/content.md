@@ -1,3 +1,5 @@
+[English](en/content.md) · **Türkçe**
+
 # İçerik yazmak
 
 Her sayfa bir Typst dosyasıdır. Typst'te bildiğiniz her şey çalışır; `typeset` sonucu PDF yerine anlamlı HTML'e çevirir. Sitenin genel görünüşü (yazı tipi, boşluklar, başlık boyutları) temanın CSS'inden gelir; Typst'in kendi varsayılanları ve sayfa düzeni ayarları (`#set page(...)`) web sayfasına taşınmaz, sayfanın [PDF sürümünde](templates.md#pdf-sürümleri-pdftyp) ise geçerlidir. Metne kendiniz verdiğiniz biçimler (kalınlık, renk, boyut, hizalama) ise web sayfasında da görünür; ayrıntısı [aşağıdaki tabloda](#typst-öğeleri-htmlde).

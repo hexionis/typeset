@@ -1,3 +1,5 @@
+[English](en/admin-server.md) · **Türkçe**
+
 # Paneli sunucuda kullanmak
 
 *[English →](en/admin-server.md)*

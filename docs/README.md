@@ -1,3 +1,5 @@
+[English](en/README.md) · **Türkçe**
+
 # Typeset kullanım kılavuzu
 
 *[English documentation →](en/README.md)*

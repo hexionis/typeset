@@ -1,3 +1,5 @@
+**English** · [Türkçe](../themes.md)
+
 # Themes
 
 A theme is a self-contained directory under `themes/<name>/` that gives a site its look and feel: templates, CSS and TypeScript, and interface strings. Select a theme in `site.toml`:

@@ -1,3 +1,5 @@
+[English](en/admin.md) · **Türkçe**
+
 # Yönetim paneli
 
 *[English →](en/admin.md)*

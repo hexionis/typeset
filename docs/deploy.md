@@ -1,3 +1,5 @@
+[English](en/deploy.md) · **Türkçe**
+
 # Yayına almak
 
 `typeset build` sitenin bütününü `dist/` klasörüne yazar. Bu klasör herhangi bir statik dosya sunucusuyla yayınlanabilir. Önerilen yol Docker ve Caddy'dir: depodaki hazır `Dockerfile` ve [`deploy/Caddyfile`](../deploy/Caddyfile) siteyi tek bir imajda derler ve sunar; Coolify bunu doğrudan kullanır.
