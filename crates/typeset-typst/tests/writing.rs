@@ -294,6 +294,31 @@ fn signs_stay_as_they_were_written() {
     four.text = four.text.replace("four", "for");
     let after = with(text, &change(text, &replace(0, vec![next(runs)])).unwrap());
     assert_eq!(after, text.replace("four", "for"));
+
+    // A word more, right before a sign.
+    let mut runs = blocks(text)[0].fields[0].runs.clone();
+    runs[0].text = runs[0].text.replacen("One ", "One more ", 1);
+    let after = with(text, &change(text, &replace(0, vec![next(runs)])).unwrap());
+    assert_eq!(after, text.replace("One ", "One more "));
+
+    // No space is left behind in an item that had no text.
+    let text = "- a\n- \n\nb\n";
+    let field = blocks(text)[0].fields[1].start;
+    let runs = vec![Run {
+        text: "x".into(),
+        ..Run::default()
+    }];
+    let after = with(
+        text,
+        &change(text, &replace(field, vec![next(runs)])).unwrap(),
+    );
+    assert_eq!(after, "- a\n- x\n\nb\n");
+    // Such an item ends the list.
+    let done = change(text, &Edit::Back { field }).unwrap();
+    assert_eq!(
+        (with(text, &done).as_str(), done.fields),
+        ("- a\n\nb\n", vec![])
+    );
 }
 
 proptest! {

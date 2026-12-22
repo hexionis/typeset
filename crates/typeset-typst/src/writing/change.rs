@@ -284,6 +284,12 @@ impl<'a> Page<'a> {
         } else {
             field_end..field_end
         };
+        // An item without a text: the space after its marker is written again.
+        let until = if field.start == tail.end {
+            blank_end(self.text, tail.end)
+        } else {
+            tail.end
+        };
         self.checked(from, to + 1 - from, &said, |way| {
             let old = &self.text[field.start..field.end];
             let old_end = if at == end {
@@ -310,7 +316,7 @@ impl<'a> Page<'a> {
             if !rest.is_empty() && has_tail {
                 text.push_str(self.gap_after(at.0));
             }
-            (field.start..tail.end, text)
+            (field.start..until, text)
         })
     }
 
@@ -435,6 +441,19 @@ impl<'a> Page<'a> {
         if let Some(item) = field.item {
             if item.depth > 0 {
                 return self.shift(at, false).map(at_start);
+            }
+            if field.runs.is_empty() {
+                // An empty paragraph is none: the item ends the list.
+                if block.fields.len() == 1 {
+                    return self.remove(block.start);
+                }
+                if at.1 + 1 < block.fields.len() {
+                    return Err(Refused::Nothing);
+                }
+                return self.checked(from, 1, &[], |_| {
+                    let start = self.text[..item.start].trim_end().len();
+                    (start..blank_end(self.text, block.end), String::new())
+                });
             }
             let change = self.checked(from, 1, &[runs], |way| {
                 let before = if item.start == block.start {
@@ -635,6 +654,17 @@ fn indent(text: &str, place: usize) -> &str {
     }
 }
 
+/// The end of the line `place` is in, if only space is before it.
+fn blank_end(text: &str, place: usize) -> usize {
+    let after = &text[place..];
+    let end = after.find(['\n', '\r']).unwrap_or(after.len());
+    if after[..end].trim().is_empty() {
+        place + end
+    } else {
+        place
+    }
+}
+
 /// `runs` with the bytes of `old`, the text they come from, as far as both
 /// ends of them say the same: where lines were broken, and which of several
 /// signs were used. `old` is what is before a change and what is after it.
@@ -652,8 +682,14 @@ fn kept(old: (&str, &str), runs: &[Run]) -> Option<String> {
     let (last, end) = after.common(least, new[start..].iter().rev(), true);
     let end = new.len() - end;
     let prefix = &old.0[..before.place(first)];
-    let mut text = write_after(prefix, &tidy(&new[start..end]));
-    text.push_str(&old.1[after.place(last)..]);
+    let written = &new[start..end];
+    let mut text = write_after(prefix, &tidy(written));
+    let rest = &old.1[after.place(last)..];
+    // The space before `rest` belongs to what is new.
+    if written.last().is_some_and(Run::is_space) && !text.ends_with(' ') && !rest.is_empty() {
+        text.push(' ');
+    }
+    text.push_str(rest);
     Some(text)
 }
 
@@ -730,7 +766,8 @@ impl Old {
                 }
                 letters += 1;
             }
-            if new.peek().is_none() || piece.iter().all(Run::is_space) {
+            let is_after_space = is_backwards && new.peek().is_some_and(|it| it.is_space());
+            if new.peek().is_none() || is_after_space || piece.iter().all(Run::is_space) {
                 found = (next, letters);
             }
         }
