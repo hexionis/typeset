@@ -273,8 +273,19 @@ let writing = 0;
 /** Whether what changed just now can be the panel's own doing. */
 export const isOurs = () => writing > 0 || Date.now() - wrote < 3000;
 
-/** `body` is sent as JSON, a file as it is. */
-async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * `body` is sent as JSON, a file as it is. A question (`isQuestion`) changes
+ * nothing, so it is asked again if the browser gets no answer.
+ */
+async function request<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  isQuestion = method === "GET",
+  tries = 2,
+): Promise<T> {
   const headers: Record<string, string> = { "x-typeset-token": token };
   const isFile = body instanceof Blob;
   if (body !== undefined) {
@@ -291,6 +302,10 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
     });
     answer = await response.json();
   } catch (error) {
+    if (isQuestion && tries > 0) {
+      await pause(400);
+      return request(method, path, body, isQuestion, tries - 1);
+    }
     throw new ApiError("offline", String(error));
   } finally {
     if (method !== "GET") {
@@ -301,7 +316,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   if (!response.ok) {
     const { code, message, current } = answer.error;
     if (code === "forged" && (await renew().catch(() => false))) {
-      return request(method, path, body);
+      return request(method, path, body, isQuestion);
     }
     throw new ApiError(code, message, current);
   }
@@ -340,8 +355,16 @@ export const openFile = (path: string) => request<TextFile>("GET", `files/${enco
  * another version by now.
  */
 export async function saveFile(path: string, text: string, base: string | null): Promise<string> {
-  const saved = await request<{ hash: string }>("PUT", `files/${encoded(path)}`, { text, base });
-  return saved.hash;
+  try {
+    const saved = await request<{ hash: string }>("PUT", `files/${encoded(path)}`, { text, base });
+    return saved.hash;
+  } catch (error) {
+    // It was written before, and only the answer got lost.
+    if (error instanceof ApiError && error.code === "conflict" && error.current?.text === text) {
+      return error.current.hash;
+    }
+    throw error;
+  }
 }
 
 /** Deletes the version `base` of the file. */
@@ -379,7 +402,13 @@ export interface Block {
   kind: string;
   start: number;
   end: number;
-  fields: { start: number; end: number }[];
+  fields: { start: number; end: number; runs: Letters[] }[];
+}
+/** Letters with the same looks, or Typst among them (`atom`). */
+export interface Letters {
+  text?: string;
+  atom?: string;
+  marks?: Record<string, unknown>;
 }
 
 /** One range of a text that says something else, and where the new text can
@@ -395,7 +424,7 @@ export interface Change {
 /** What `edit`, done on the page itself, changes in `text`; without it, only
     what the text is made of. */
 export const writeOn = (text: string, edit?: object) =>
-  request<{ change?: Change; refused?: string; blocks: Block[] }>("POST", "write", { text, edit });
+  request<{ change?: Change; refused?: string; blocks: Block[] }>("POST", "write", { text, edit }, true);
 
 /** A field of a page's frontmatter; texts by language, `""` for any. */
 export type FormField = {
@@ -421,7 +450,7 @@ export type Input =
 
 /** Shows the page with `text` as the draft `name`. */
 export const proof = (path: string, text: string, name: string, pdf = false) =>
-  request<Proof>("POST", "proof", { path, text, name, pdf });
+  request<Proof>("POST", "proof", { path, text, name, pdf }, true);
 
 export const formOf = async (path: string) =>
   (await request<{ fields: FormField[] }>("GET", `form/${encoded(path)}`)).fields;
@@ -432,7 +461,7 @@ export const withField = async (text: string, name: string, value: unknown) =>
 
 /** Markup as HTML. */
 export const snippet = async (markup: string) =>
-  (await request<{ html: string }>("POST", "snippet", { markup })).html;
+  (await request<{ html: string }>("POST", "snippet", { markup }, true)).html;
 
 /** The paths of the site's pictures. */
 export const pictures = async () =>

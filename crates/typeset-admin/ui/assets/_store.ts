@@ -369,6 +369,13 @@ let hasFailed = false;
 /** Follows the panel's program for as long as the page is open. */
 export function follow() {
   const quietly = () => {};
+  /** An answer that does not come is asked for again. */
+  const renew = () => {
+    refresh().catch(() => {
+      const question = asked;
+      setTimeout(() => question === asked && renew(), 2000);
+    });
+  };
   listen({
     build(builds) {
       const before = state.builds?.state;
@@ -383,7 +390,7 @@ export function follow() {
           mention(t("Hata giderildi, site yeniden derlendi.", "The error is gone; the site was built again."));
         }
       } else if (builds.state !== "building") hasFailed = builds.state === "failed";
-      if (builds.state !== "building") refresh().catch(quietly);
+      if (builds.state !== "building") renew();
       else if (state.seen === undefined) set({ seen: null });
     },
     changed(paths) {

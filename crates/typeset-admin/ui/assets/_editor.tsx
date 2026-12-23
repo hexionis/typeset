@@ -284,6 +284,7 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
   const view = useRef<EditorView>(null);
   const follower = useRef<Follower>(null);
   const [draft] = useState(() => crypto.randomUUID().replaceAll("-", ""));
+  const [tries, setTries] = useState(0);
   const isDirty = text !== saved.text;
   const hasErrors = remarks.some((it) => it.isError) || others.length > 0;
   const live = useRef({
@@ -315,7 +316,10 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
       keep();
     } catch (error) {
       if (error instanceof ApiError && error.code === "conflict") setConflict(error.current);
-      else say(explain(error));
+      else {
+        say(explain(error));
+        setTries((tries) => tries + 1);
+      }
     } finally {
       live.current.saving = false;
     }
@@ -331,15 +335,20 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
     if (!isAuto || !isDirty || hasErrors || conflict !== undefined) return;
     const timer = setTimeout(() => void save(), 1500);
     return () => clearTimeout(timer);
-  }, [text, isAuto, isDirty, hasErrors, conflict]);
+    // `saved`: what was typed during a slow save is saved after it; `tries`:
+    // a save that did not work is tried again.
+  }, [text, saved, tries, isAuto, isDirty, hasErrors, conflict]);
   // Somebody else changed the file: without changes of one's own, that is it.
   const built = builds?.builds[0]?.at;
   useEffect(() => {
     if (!built) return;
+    const { base } = live.current;
     openFile(path).then(
       (there) => {
         const now = view.current?.state.doc.toString();
-        if (there.hash === live.current.base || live.current.saving || now === undefined) return;
+        // Saved meanwhile: what was read may be from before that.
+        if (live.current.base !== base || live.current.saving) return;
+        if (there.hash === base || now === undefined) return;
         if (now === live.current.saved) take(there);
         else if (now === there.text) {
           live.current.base = there.hash;

@@ -12,6 +12,10 @@
 // `{ typeset: "save" }`, `{ typeset: "caret", place }`, `{ typeset: "refused" }`
 // and `{ typeset: "flushed", n }`.
 //
+// The buttons are the editor's: it sends `{ typeset: "do", name, value }` for
+// one that is pressed, and gets `{ typeset: "looks", looks, version }` about what is
+// selected, `{ typeset: "ask", name }` when a key asks for one of its menus.
+//
 // Three things keep the page and the compiler's next version apart: what is
 // here only until the compiler shows it (`extras`), what is deleted and still
 // shown by it (`gone`), and the fields, which stand for the nodes they hide
@@ -25,6 +29,8 @@
   /** What the text is made of, in its last version. */
   let blocks = [];
   let version = 0;
+  /** The version whose blocks these are; until they come they are a guess. */
+  let blocksOf = 0;
   /** The version the page shows, and the changes since. */
   let shown = 0;
   let log = [];
@@ -69,7 +75,29 @@
     link();
   };
 
-  const TAGS = { heading: /^H[1-6]$/, text: /^P$/, list: /^(LI|P)$/, terms: /^(DT|DD|P)$/, quote: /^(BLOCKQUOTE|P)$/ };
+  const TAGS = {
+    heading: /^H[1-6]$/, text: /^P$/, list: /^(LI|P)$/, terms: /^(DT|DD|P)$/,
+    quote: /^(BLOCKQUOTE|P)$/, box: /^P$/,
+  };
+  const isTable = (block) => block?.kind === "table" || block?.kind === "grid";
+  /** The element of some blocks is where their command is, not their text. */
+  const isAhead = (block) => block.kind === "heading" || block.align === "justify";
+  const isOwn = (place, { block, field }) =>
+    isAhead(block) ? place >= block.start && place <= field.start : place === field.start;
+  /** The outermost elements of a block. */
+  const outerOf = (block) => {
+    const inner = [...places].filter(([it, at]) => it.isConnected && at >= block.start && at < block.end).map(([it]) => it);
+    return inner.filter((it) => !inner.some((other) => other !== it && other.contains(it)));
+  };
+  /** The cells of a table or grid in their order, which is the text's. */
+  const cellsOf = (block) => {
+    const name = block.kind === "table" ? "table" : ".grid";
+    const root = outerOf(block)[0];
+    const it = root?.matches(name) ? root : root?.querySelector(name);
+    const cells = block.kind === "table" ? [...(it?.rows ?? [])].flatMap((row) => [...row.cells]) : [...(it?.children ?? [])];
+    // Its only paragraph is where its text is.
+    return cells.map((cell) => (cell.children.length === 1 && cell.firstElementChild.nodeName === "P" ? cell.firstElementChild : cell));
+  };
   /** Finds the element of each field. */
   const link = () => {
     const found = [...places].filter(([it]) => it.isConnected).sort((a, b) => a[1] - b[1]);
@@ -78,11 +106,16 @@
     let first = 0;
     for (const block of blocks) {
       const tag = TAGS[block.kind];
+      if (isTable(block)) {
+        const cells = cellsOf(block);
+        for (const field of block.fields) if (cells[field.cell]) hosts.set(cells[field.cell], { block, field });
+        continue;
+      }
       while (first < found.length && found[first][1] < block.start) first += 1;
       if (!tag) continue;
       let at = first;
       for (const field of block.fields) {
-        const start = block.kind === "heading" ? block.start : field.start;
+        const start = isAhead(block) ? block.start : field.start;
         while (at < found.length && found[at][1] < start) at += 1;
         let host;
         for (let i = at; i < found.length && (found[i][1] < field.end || found[i][1] === start); i += 1) {
@@ -168,10 +201,8 @@
   };
 
   /** `runs` as nodes that `read` reads. */
-  const draw = (runs, under = []) => {
-    const atoms = atomsUnder(runs, under);
-    const quotes = quotesUnder(runs, under, atoms);
-    return runs.map(({ text = "", atom, marks = {} }, i) => {
+  const draw = (runs, under = [], atoms = atomsUnder(runs, under), quotes = quotesUnder(runs, under, atoms)) =>
+    runs.map(({ text = "", atom, marks = {} }, i) => {
       const inner = document.createDocumentFragment();
       if (atom === BREAK) inner.append(element("br"));
       else if (atom) {
@@ -201,7 +232,6 @@
           return outer;
         }, inner);
     });
-  };
 
   const NAMES = {
     STRONG: "strong", B: "strong", EM: "emph", I: "emph", CODE: "code", TT: "code", KBD: "code",
@@ -252,20 +282,21 @@
     root.childNodes.forEach((child) => walk(child, {}));
     return runs;
   };
+  const isLook = (marks, name) => Boolean(marks[name]) || marks[name] === "";
+  const looksAsText = (marks = {}) =>
+    Object.keys(LOOKS)
+      .filter((name) => isLook(marks, name))
+      .map((name) => `${name}=${marks[name]}`)
+      .join();
   const isEmpty = (runs) => !runs.some(({ text, atom, marks }) => (atom && atom !== BREAK) || text?.trim() || (text && marks?.code));
   /** For comparing: the letters with their looks, with one space between
       words. */
   const keysOf = (runs) => {
-    const looks = (marks = {}) =>
-      Object.keys(LOOKS)
-        .filter((name) => marks[name] || marks[name] === "")
-        .map((name) => `${name}=${marks[name]}`)
-        .join();
     const keys = [];
     for (const { text, atom, marks } of runs) {
-      if (atom) keys.push(atom === BREAK ? atom : `${atom}\0${looks(marks)}`);
+      if (atom) keys.push(atom === BREAK ? atom : `${atom}\0${looksAsText(marks)}`);
       for (const c of atom ? "" : text) {
-        if (!/[^\S\u00a0]/.test(c)) keys.push(`${c}\0${looks(marks)}`);
+        if (!/[^\S\u00a0]/.test(c)) keys.push(`${c}\0${looksAsText(marks)}`);
         else if (keys.length && keys.at(-1) !== " ") keys.push(" ");
       }
     }
@@ -371,10 +402,12 @@
       if (extras.delete(field.host)) field.host.remove();
       return;
     }
-    if (field.edited > shown || extras.has(field.host) || isBusyWith(field)) return;
+    if (field.edited > shown || extras.has(field.host) || isBusyWith(field) || isHeld(field)) return;
     field.el.replaceWith(...field.under);
     fields.delete(field.host);
   };
+  /** Something in it is selected, and it would not be afterwards. */
+  const isHeld = (field) => !selection().isCollapsed && selection().getRangeAt(0).intersectsNode(field.el);
   const forget = (field) => {
     if (fields.get(field.host) === field) fields.delete(field.host);
     field.isDead = true;
@@ -441,6 +474,8 @@
     return range ? [range.startContainer, range.startOffset] : undefined;
   };
   const enter = (field, spot) => {
+    wanted = undefined;
+    unpick();
     if (open !== field) {
       leave();
       open = field;
@@ -508,7 +543,7 @@
 
   /** `field` and what comes after it are written; `last` is the end of what
       they take the place of. */
-  const write = (field, more = [], last = undefined) => {
+  const write = (field, more = [], last = undefined, isLook = false) => {
     const isTyping = !more.length && !last;
     field.edited = Infinity;
     for (const it of more) it.edited = Infinity;
@@ -534,12 +569,12 @@
           sent = sent.filter(isKept);
           if (!sent.length) return undefined;
           const parts = sent.map(part);
-          return { typeset: "edit", edit: { do: "insert", after: first.after, parts } };
+          return { typeset: "edit", isLook, edit: { do: "insert", after: first.after, parts } };
         }
         before = blockBefore(first.start);
         const parts = [{ runs: sent[0].runs }, ...sent.slice(1).filter(isKept).map(part)];
         sent = sent.filter((it, i) => !i || isKept(it));
-        return { typeset: "edit", edit: { do: "replace", first: first.start, last: (last ?? first).start, parts } };
+        return { typeset: "edit", isLook, edit: { do: "replace", first: first.start, last: (last ?? first).start, parts } };
       },
       done(change) {
         // A paragraph without a text is none.
@@ -598,6 +633,7 @@
   const apply = (change, now) => {
     if (change) {
       for (const [it, place] of places) places.set(it, moved(place, change));
+      if (picked) picked.start = moved(picked.start, change);
       const all = new Set([...fields.values(), ...[busy, ...waiting].flatMap((op) => op?.fields ?? [])]);
       for (const field of [...all]) if (field.of) all.add(field.of);
       for (const field of all) {
@@ -615,7 +651,7 @@
   /** The text changed in the editor: fields that say something else follow. */
   const follow = (caret) => {
     for (const field of [...fields.values()]) {
-      if (field.start === null || waiting.some((op) => op.fields.includes(field))) continue;
+      if (field.start === null || isBusyWith(field)) continue;
       const source = fieldAt(field.start)?.field;
       if (!source) {
         // It is another text now; the compiler shows it soon.
@@ -640,11 +676,12 @@
     }
     if (caret !== undefined && !open) wanted = caret;
   };
-  /** Where the cursor goes as soon as there is something. */
+  /** Where the cursor goes as soon as there is something; null while that is
+      not known. */
   let wanted;
   let typedMeanwhile = "";
   const goWanted = () => {
-    if (wanted === undefined || open) return;
+    if (typeof wanted !== "number" || open) return;
     const found = blocks.flatMap((block) => block.fields).findLast((field) => field.start <= wanted);
     const host = found && hostAt(found.start);
     if (!host || (log.length && !fields.has(host))) return;
@@ -708,10 +745,8 @@
           if (!extras.has(host) || host.parentNode !== parent || field.start === null) continue;
           if (host.nodeName !== node.nodeName) continue;
           const nodes = [...node.childNodes];
-          const own = marked(node).find((it) => it === node);
-          const start = own && placeOf(own);
-          const { block } = fieldAt(field.start) ?? {};
-          if (start !== field.start && !(block?.kind === "heading" && start === block.start)) continue;
+          const source = fieldAt(field.start);
+          if (!node.hasAttribute(PLACE) || !source || !isOwn(placeOf(node), source)) continue;
           keepCaret(field, () => place(host, parent, before));
           for (const { name, value } of node.attributes) host.setAttribute(name, value);
           const [from, to] = wordsIn(nodes);
@@ -730,6 +765,14 @@
         for (const field of [...fields.values()]) unwrap(field);
         link();
         goWanted();
+        markPicked();
+        if (again && !isRough()) {
+          const { x, y } = again;
+          again = undefined;
+          press = undefined;
+          clickAt(document.elementFromPoint(x, y), x, y);
+        }
+        sayLooks();
       },
       hear,
     },
@@ -780,7 +823,8 @@
     const at = field === open ? caretIn(field) : undefined;
     move();
     if (field !== open || (document.activeElement === field.el && caretIn(field) === at)) return;
-    field.el.focus({ preventScroll: true });
+    // Not while somebody writes in one of the editor's own fields.
+    if (document.hasFocus()) field.el.focus({ preventScroll: true });
     setCaret(field, at ?? sizeOf(field));
   };
 
@@ -788,7 +832,7 @@
 
   function hear(data) {
     if (data.typeset === "write") {
-      ({ version, blocks, words } = data);
+      ({ version, blocks, blocksOf, words } = data);
       shown = data.shown;
       log = data.log.map((it) => ({ ...it }));
       isOn = true;
@@ -803,7 +847,7 @@
     if (data.typeset === "written" && data.n === busy?.n) {
       const op = busy;
       apply(data.change, data.version);
-      ({ blocks } = data);
+      ({ blocks, version: blocksOf } = data);
       busy = undefined;
       if (data.change) op.done(data.change);
       else if (data.refused === "later") waiting.unshift(op);
@@ -813,14 +857,17 @@
       typeMeanwhile();
       next();
       for (const field of [...fields.values()]) unwrap(field);
+      sayLooks();
     }
     if (data.typeset === "changed") {
       apply(data.change, data.version);
       if (!data.blocks) return;
-      ({ blocks } = data);
+      ({ blocks, version: blocksOf } = data);
       link();
       follow(data.caret);
+      sayLooks();
     }
+    if (data.typeset === "do" && isOn) act(data.name, data.value);
     if (data.typeset === "flush") {
       flushes.push(data.n);
       next();
@@ -853,7 +900,23 @@
   const blockOf = (field) => (field.start === null ? field.after : (fieldAt(field.start)?.block.start ?? null));
 
   const split = (field) => {
-    if (field.start === null && !isBusyWith(field) && isEmpty(read(field.el))) return;
+    if (field.start === null && !isBusyWith(field) && isEmpty(read(field.el))) {
+      // An empty paragraph at the end of a quotation or a box goes out of it,
+      // as soon as the one before it is written.
+      push({
+        fields: [],
+        message() {
+          const block = field.of?.start == null ? undefined : fieldAt(field.of.start)?.block;
+          if (!block || !(block.kind === "quote" || block.kind === "box" || block.align)) return;
+          Object.assign(field, { of: undefined, after: block.start, kind: "text" });
+          const outer = outerOf(block).at(-1) ?? field.host.parentElement?.closest("blockquote, div");
+          if (outer?.contains(field.host)) keepCaret(field, () => outer.after(field.host));
+        },
+        done() {},
+        refused() {},
+      });
+      return;
+    }
     const tail = cutTail(field);
     // No line starts with a space.
     const [first] = leaves([...tail.childNodes]);
@@ -920,15 +983,20 @@
       return;
     }
     const { block } = fieldAt(field.start) ?? {};
-    if (field.item || block?.kind === "heading") return shift(field, "back");
+    if (isTable(block)) return;
     const i = block?.fields.findIndex((it) => it.start === field.start);
-    const before = i > 0 ? block.fields[i - 1] : blocks[blocks.indexOf(block) - 1]?.fields.at(-1);
+    const isIn = block?.kind === "quote" || block?.kind === "box" || block?.align;
+    if (field.item || block?.kind === "heading" || (isIn && i === 0)) return shift(field, "back");
+    const last = blocks[blocks.indexOf(block) - 1];
+    const before = i > 0 ? block.fields[i - 1] : last?.fields.at(-1);
+    if (i === 0 && last && !last.fields.length) return pick(last.start);
     const host = before && hostAt(before.start);
     const above = field.host.previousElementSibling;
     if (extras.has(above) && fields.get(above)?.start === null) {
       forget(fields.get(above));
       hide(above);
-    } else if (host) join(wrap(host), field);
+    } else if (host && i === 0 && isTable(last)) enterHost(host, Infinity);
+    else if (host) join(wrap(host), field);
   };
   const joinNext = (field) => {
     if (field.start === null) return;
@@ -939,6 +1007,7 @@
     const { block } = fieldAt(field.start) ?? {};
     const other = hosts.get(host);
     if (!other) return hide(host);
+    if (isTable(block) || isTable(other.block)) return;
     if (other.block !== block && blocks.indexOf(other.block) !== blocks.indexOf(block) + 1) return;
     join(field, wrap(host));
   };
@@ -986,25 +1055,38 @@
     return true;
   };
 
+  const hostOf = (node) => {
+    let up = node;
+    while (up && !hosts.has(up)) up = up.parentNode;
+    return up;
+  };
+  const offsetIn = (host, node, offset) => {
+    const field = fields.get(host);
+    if (field) return offsetOf(leaves([...field.el.childNodes]), node, offset);
+    const nodes = [...host.childNodes];
+    const under = nodes.slice(...wordsIn(nodes));
+    const atoms = atomsUnder(hosts.get(host).field.runs, under);
+    return offsetOf(leaves(under, new Set(atoms.filter(Boolean))), node, offset);
+  };
   /** Deletes what is selected across several texts. Returns whether it did. */
   const cross = () => {
     const it = range();
     if (!it || it.collapsed) return false;
-    const hostOf = (node) => {
-      let up = node;
-      while (up && !hosts.has(up)) up = up.parentNode;
-      return up;
-    };
     const [a, b] = [hostOf(it.startContainer), hostOf(it.endContainer)];
     if (!a || !b || (a === b && fields.get(a) === open && open)) return false;
-    const offsetIn = (host, node, offset) => {
-      const field = fields.get(host);
-      if (field) return offsetOf(leaves([...field.el.childNodes]), node, offset);
-      const nodes = [...host.childNodes];
-      const under = nodes.slice(...wordsIn(nodes));
-      const atoms = atomsUnder(hosts.get(host).field.runs, under);
-      return offsetOf(leaves(under, new Set(atoms.filter(Boolean))), node, offset);
-    };
+    if (a !== b && (isTable(hosts.get(a).block) || isTable(hosts.get(b).block))) {
+      // Cells stay: only what is in them goes.
+      if (hosts.get(a).block !== hosts.get(b).block) return false;
+      const spots = spotsNow();
+      const first = spots.map(({ host, from, to }) => {
+        const field = wrap(host);
+        show(field, unitsOf(field).toSpliced(from, to - from));
+        write(field);
+        return field;
+      })[0];
+      enter(first, spots[0].from);
+      return true;
+    }
     const from = offsetIn(a, it.startContainer, it.startOffset);
     const to = offsetIn(b, it.endContainer, it.endOffset);
     leave();
@@ -1044,11 +1126,20 @@
       const { key, shiftKey, altKey } = event;
       const isCommand = event.ctrlKey || event.metaKey;
       const letter = key.toLowerCase();
-      const stop = () => event.preventDefault();
+      // The site's own shortcuts, such as Ctrl K for its search, stay out.
+      if (open) event.stopImmediatePropagation();
+      const stop = () => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      };
       if (isCommand && !altKey) {
         if (letter === "z" || letter === "y") {
           stop();
           travel(letter === "y" || shiftKey ? "redo" : "undo");
+        } else if (/^[biuk]$/.test(letter) && !shiftKey) {
+          stop();
+          if (letter === "k") tell({ typeset: "ask", name: "link" });
+          else act({ b: "strong", i: "emph", u: "underline" }[letter]);
         } else if (letter === "s") {
           stop();
           push({ fields: [], message: () => void tell({ typeset: "save" }), done() {}, refused() {} });
@@ -1063,10 +1154,23 @@
       if (key === "Escape") {
         wanted = undefined;
         leave();
+        unpick();
         selection().removeAllRanges();
         return stop();
       }
       const isIn = open?.el.contains(selection().focusNode);
+      if (picked && !open) {
+        if (key === "Backspace" || key === "Delete") act("remove");
+        else if (key === "Enter") act("start", "text");
+        else if (key === "ArrowUp" || key === "ArrowDown") {
+          const at = blocks.findIndex((block) => block.start === picked.start);
+          const isUp = key === "ArrowUp";
+          const other = isUp ? blocks.slice(0, at).findLast((it) => it.fields.length) : blocks.slice(at + 1).find((it) => it.fields.length);
+          const host = other && hostAt(other.fields.at(isUp ? -1 : 0).start);
+          if (host) enterHost(host, isUp ? Infinity : 0);
+        } else return;
+        return stop();
+      }
       if (!isIn) {
         if (wanted !== undefined && key.length === 1) {
           stop();
@@ -1078,7 +1182,14 @@
         return;
       }
       const field = open;
-      if (key === "Tab" && field.item) {
+      const { block, field: source } = (field.start !== null && fieldAt(field.start)) || {};
+      if (key === "Tab" && isTable(block)) {
+        stop();
+        const cell = block.fields[block.fields.indexOf(source) + (shiftKey ? -1 : 1)];
+        const host = cell && hostAt(cell.start);
+        if (host) enterHost(host, Infinity);
+        else if (!shiftKey && block.kind === "table") act("cells", "row-after");
+      } else if (key === "Tab" && field.item) {
         stop();
         if (!shiftKey) shift(field, "indent");
         else if (field.item.depth) shift(field, "back");
@@ -1102,8 +1213,13 @@
       const field = open;
       const { inputType } = event;
       const stop = () => event.preventDefault();
-      // What a term means is one text.
-      const isWhole = /^D[TD]$/.test(field.host.nodeName);
+      // What a term means is one text, and so is a cell.
+      const isWhole = /^D[TD]$/.test(field.host.nodeName) || isTable(hosts.get(field.host)?.block);
+      if (inputType === "insertText" && event.data === "/" && field.start === null && !field.el.textContent) {
+        stop();
+        tell({ typeset: "ask", name: "add" });
+        return;
+      }
       if (inputType === "insertParagraph" && !isWhole) {
         stop();
         split(field);
@@ -1146,9 +1262,18 @@
   // ---- The pointer. ----
 
   let press;
+  /** A button of the mouse is down: what is selected still changes. */
+  let isDown = false;
+  for (const name of ["pointerup", "pointercancel"]) {
+    addEventListener(name, () => {
+      isDown = false;
+      sayLooks();
+    });
+  }
   addEventListener(
     "pointerdown",
     (event) => {
+      isDown = true;
       press = isOn && event.button === 0 && open?.el.contains(event.target) ? { x: event.clientX, y: event.clientY } : undefined;
     },
     true,
@@ -1175,19 +1300,47 @@
       if (!isOn || event.button !== 0) return;
       const wasDragged = !selection().isCollapsed && !open?.el.contains(selection().anchorNode);
       press = undefined;
-      if (wasDragged || open?.el.contains(event.target)) return;
-      let host = event.target;
-      while (host && !hosts.has(host) && !(extras.has(host) && fields.has(host))) host = host.parentNode;
-      if (host) return enterHost(host, { x: event.clientX, y: event.clientY });
-      leave();
-      if (!event.target.closest("a, button, input, select, textarea, summary")) startBelow(event.clientY);
+      if (wasDragged) return;
+      if (isRough() && !open?.el.contains(event.target)) again = { x: event.clientX, y: event.clientY };
+      else clickAt(event.target, event.clientX, event.clientY);
     },
     true,
   );
+  /** After a part changed its place or kind, clicks wait for the page that
+      shows it. */
+  let rough = { version: -1, at: 0 };
+  let again;
+  const isRough = () => rough.version > shown && performance.now() - rough.at < 3000;
+  const clickAt = (target, x, y) => {
+    const atom = () => document.elementFromPoint(x, y)?.closest("[data-typeset-atom]");
+    if (open?.el.contains(target)) return atom() && pickAtom(atom());
+    let host = target;
+    while (host && !hosts.has(host) && !(extras.has(host) && fields.has(host))) host = host.parentNode;
+    if (host) {
+      enterHost(host, { x, y });
+      if (open?.el.contains(atom())) pickAtom(atom());
+      return;
+    }
+    leave();
+    unpick();
+    // A picture, a formula: it is chosen as a whole.
+    for (let up = target; up; up = up.parentElement) {
+      const at = places.get(up);
+      const block = at === undefined ? undefined : blocks.find((it) => at >= it.start && at < it.end);
+      if (block && !block.fields.length && block.kind !== "rule") return pick(block.start);
+    }
+    if (!target?.closest("a, button, input, select, textarea, summary")) startBelow(y);
+  };
+  const pickAtom = (atom) => {
+    const { parentNode } = atom;
+    const at = [...parentNode.childNodes].indexOf(atom);
+    selection().setBaseAndExtent(parentNode, at, parentNode, at + 1);
+  };
   // Links are words here.
   addEventListener("click", (event) => isOn && event.target.closest?.("a") && event.preventDefault(), true);
   addEventListener("dragstart", (event) => isOn && event.preventDefault(), true);
 
+  const room = () => document.querySelector("article") ?? document.querySelector("main") ?? document.body;
   /** A new paragraph below everything, if `y` is there; in a page without a
       text, anywhere. */
   const startBelow = (y) => {
@@ -1195,12 +1348,421 @@
     let last = shown.sort((a, b) => a[1] - b[1]).at(-1)?.[0];
     for (let up = last; up; up = up.parentElement?.closest(`[${LINE}]`)) last = up;
     if (last && y < last.getBoundingClientRect().bottom) return;
-    const room = document.querySelector("article") ?? document.querySelector("main") ?? document.body;
-    const made = add("p", (host) => (last ? last.after(host) : room.append(host)));
+    const made = add("p", (host) => (last ? last.after(host) : room().append(host)));
     made.after = blocks.at(-1)?.start ?? null;
     made.kind = "text";
     enter(made, 0);
   };
+
+  // ---- What the buttons do. ----
+
+  /** A part without a text of its own that is chosen. */
+  let picked;
+  const pick = (start) => {
+    leave();
+    selection().removeAllRanges();
+    picked = { start, el: undefined };
+    markPicked();
+    sayLooks();
+  };
+  const unpick = () => {
+    picked?.el?.removeAttribute("data-typeset-picked");
+    picked = undefined;
+  };
+  const markPicked = () => {
+    if (!picked) return;
+    const block = blocks.find((it) => it.start === picked.start);
+    if (!block) return unpick();
+    const [el] = outerOf(block);
+    if (el === picked.el && el?.hasAttribute("data-typeset-picked")) return;
+    picked.el?.removeAttribute("data-typeset-picked");
+    picked.el = el;
+    el?.setAttribute("data-typeset-picked", "");
+  };
+
+  /** Each letter and atom of a field with its looks, one for each offset. */
+  const unitsOf = (field) =>
+    leaves([...field.el.childNodes]).flatMap(({ node, isAtom }) => {
+      if (node.nodeName === "BR") return [{ atom: BREAK, marks: {} }];
+      const marks = {};
+      let quote;
+      for (let up = node.parentNode; up !== field.el; up = up.parentNode) {
+        quote ??= up.dataset.typesetQuote;
+        for (const [name, value] of Object.entries(looksOf(up))) {
+          if (!(name in marks) || name === "link") marks[name] = value;
+        }
+      }
+      if (isAtom) return [{ atom: node.dataset.typesetAtom, el: node.firstChild, marks }];
+      return node.data.split("").map((c) => (quote?.slice(1) === c ? { c: quote[0], shown: c, marks } : { c, marks }));
+    });
+  const unitsFrom = (runs) =>
+    runs.flatMap(({ text = "", atom, marks = {} }) => (atom ? [{ atom, marks }] : text.split("").map((c) => ({ c, marks }))));
+  /** `units` are what is in the field now. */
+  const show = (field, units) => {
+    const [runs, atoms, quotes] = [[], [], []];
+    for (const { c, shown: seen, atom, el, marks } of units) {
+      const last = runs.at(-1);
+      if (atom) atoms[runs.push({ atom, marks }) - 1] = el;
+      else if (last?.text && looksAsText(last.marks) === looksAsText(marks)) last.text += c;
+      else runs.push({ text: c, marks });
+      if (!atom && QUOTES.test(c) && !marks.code) quotes.push(seen ?? c);
+    }
+    field.el.replaceChildren(...draw(runs, [], atoms, quotes));
+  };
+
+  /** What is selected: a range of each text it goes through. */
+  const spotsNow = () => {
+    const it = range();
+    if (!it) return [];
+    if (open?.el.contains(it.startContainer) && open.el.contains(it.endContainer)) {
+      const list = leaves([...open.el.childNodes]);
+      return [{ host: open.host, from: offsetOf(list, it.startContainer, it.startOffset), to: offsetOf(list, it.endContainer, it.endOffset) }];
+    }
+    if (it.collapsed) return [];
+    const inside = inOrder().filter((host) => hosts.has(host) && it.intersectsNode(host));
+    const [a, b] = [hostOf(it.startContainer), hostOf(it.endContainer)];
+    return inside
+      .map((host) => ({
+        host,
+        from: host === a ? offsetIn(host, it.startContainer, it.startOffset) : 0,
+        to: host === b ? offsetIn(host, it.endContainer, it.endOffset) : unitsIn(host).length,
+      }))
+      .filter(({ from, to }) => from < to);
+  };
+  const unitsIn = (host) => {
+    const field = fields.get(host);
+    return field ? unitsOf(field) : unitsFrom(hosts.get(host)?.field.runs ?? []);
+  };
+  const isLetter = ({ c, atom }) => (atom ? atom !== BREAK : c.trim() && c !== "\u200b");
+
+  /** The looks that all that is selected has; those of the next letter if
+      nothing is. */
+  const looksNow = (spots) => {
+    if (spots.length === 1 && spots[0].from === spots[0].to) {
+      const units = unitsIn(spots[0].host);
+      return (units[spots[0].from - 1] ?? units[0])?.marks ?? {};
+    }
+    const units = spots.flatMap(({ host, from, to }) => unitsIn(host).slice(from, to)).filter(isLetter);
+    const common = { ...units[0]?.marks };
+    for (const { marks } of units) for (const name in common) if (marks[name] !== common[name]) delete common[name];
+    return common;
+  };
+
+  const boxOf = ({ left, top, right, bottom }) => ({ left, top, right, bottom });
+  let saidLooks = "";
+  let willSay = false;
+  /** Tells the editor what is selected, if that is something else now. */
+  const sayLooks = () => {
+    if (willSay || !isOn) return;
+    willSay = true;
+    requestAnimationFrame(() => {
+      willSay = false;
+      const looks = lookAt();
+      const text = JSON.stringify([looks, blocksOf]);
+      if (text === saidLooks) return;
+      saidLooks = text;
+      tell({ typeset: "looks", looks, version: blocksOf });
+    });
+  };
+  const lookAt = () => {
+    if (picked) {
+      const block = blocks.find((it) => it.start === picked.start);
+      if (!block) return null;
+      const { kind, name, start, end, align } = block;
+      const box = picked.el ? boxOf(picked.el.getBoundingClientRect()) : undefined;
+      return { kind, name, start, end, align, marks: {}, isPicked: true, box, part: box };
+    }
+    const spots = spotsNow();
+    if (!spots.length) return null;
+    const [{ host, from, to }] = spots;
+    const field = fields.get(host);
+    const source = hosts.get(host) ?? (field?.start == null ? undefined : fieldAt(field.start));
+    const { kind = "text", name, start, end, level, align, fill } = source?.block ?? {};
+    const isRange = spots.length > 1 || from < to;
+    const units = unitsIn(host).slice(from, to);
+    const box = isRange ? range().getBoundingClientRect() : (field?.el ?? host).getBoundingClientRect();
+    const part = source && !isRange ? outerOf(source.block)[0] : undefined;
+    const made = field?.start == null ? field?.kind : undefined;
+    return {
+      kind: made?.heading ? "heading" : made?.item ? "list" : made?.box ? "box" : made === "quote" ? "quote" : kind,
+      name, start, end, align, fill,
+      level: made?.heading ?? level,
+      item: source?.field.item ?? made?.item,
+      cell: source?.field.cell,
+      isNew: !source,
+      isBlank: !source && isEmpty(read(field.el)),
+      marks: looksNow(spots),
+      isRange,
+      isHeld: isDown,
+      atom: spots.length === 1 && units.length === 1 && units[0].atom !== BREAK ? units[0].atom : undefined,
+      box: boxOf(box),
+      part: boxOf((part ?? host).getBoundingClientRect()),
+    };
+  };
+  document.addEventListener("selectionchange", () => {
+    if (!isOn) return;
+    if (!isComposing) for (const field of [...fields.values()]) if (field.start !== null) unwrap(field);
+    sayLooks();
+  });
+  addEventListener("scroll", sayLooks, { capture: true, passive: true });
+  addEventListener("resize", sayLooks);
+
+  const without = (marks, ...names) => Object.fromEntries(Object.entries(marks).filter(([name]) => !names.includes(name)));
+  const dress = (marks, name, value) => {
+    if (name === "clear") return {};
+    const rest = without(marks, name, ...(name === "super" ? ["sub"] : name === "sub" ? ["super"] : []));
+    return value === null ? rest : { ...rest, [name]: value };
+  };
+  const select = (first, from, last, to) => {
+    if (document.activeElement !== first.el && first === open) first.el.focus({ preventScroll: true });
+    const [a, b] = [spotAt(leaves([...first.el.childNodes]), from, first.el), spotAt(leaves([...last.el.childNodes]), to, last.el)];
+    selection().setBaseAndExtent(...a, ...b);
+  };
+  /** Gives what is selected a look, or takes it if `value` is null; without a
+      `value` it is the other of the two. */
+  const format = (name, value) => {
+    const spots = spotsNow();
+    if (!spots.length) return;
+    const all = spots.map(({ host, from, to }) => {
+      const field = fields.get(host) ?? wrap(host);
+      const units = unitsOf(field);
+      const isGone = ({ c }) => c === "\u200b";
+      const less = (end) => end - units.slice(0, end).filter(isGone).length;
+      const before = units[from - 1]?.marks ?? units[from]?.marks ?? {};
+      return { field, units: units.filter((it) => !isGone(it)), from: less(from), to: less(to), before };
+    });
+    const [first] = all;
+    const isCursor = all.length === 1 && first.from === first.to;
+    const marks = looksNow(spots);
+    const now = value !== undefined ? value : isLook(marks, name) ? null : name === "highlight" ? "" : true;
+    if (isCursor && (name === "link" || name === "upper" || name === "lower")) {
+      const { units } = first;
+      if (name !== "link") {
+        const isWord = (unit) => unit?.c && /[\p{L}\p{N}'’]/u.test(unit.c);
+        while (isWord(units[first.from - 1])) first.from -= 1;
+        while (isWord(units[first.to])) first.to += 1;
+      } else if (first.before.link) {
+        // The whole link the cursor is in.
+        const isIt = (unit) => unit?.marks.link === first.before.link;
+        while (isIt(units[first.from - 1])) first.from -= 1;
+        while (isIt(units[first.to])) first.to += 1;
+      } else if (now) {
+        const letters = String(now.text ?? now.to).split("").map((c) => ({ c, marks: { ...first.before, link: now.to } }));
+        units.splice(first.from, 0, ...letters);
+        show(first.field, units);
+        write(first.field, [], undefined, true);
+        return select(first.field, first.from + letters.length, first.field, first.from + letters.length);
+      }
+      if (first.from === first.to) return;
+    } else if (isCursor) {
+      // It waits for the next letter.
+      first.units.splice(first.from, 0, { c: "\u200b", marks: dress(first.before, name, now) });
+      show(first.field, first.units);
+      select(first.field, first.from + 1, first.field, first.from + 1);
+      return sayLooks();
+    }
+    const lang = document.documentElement.lang || undefined;
+    for (const it of all) {
+      const chosen = it.units.slice(it.from, it.to).flatMap((unit) => {
+        if (unit.atom === BREAK || (unit.atom && name === "code")) return [unit];
+        if (name === "upper" || name === "lower") {
+          if (unit.atom) return [unit];
+          const c = name === "upper" ? unit.c.toLocaleUpperCase(lang) : unit.c.toLocaleLowerCase(lang);
+          return c.split("").map((c) => ({ ...unit, c }));
+        }
+        return [{ ...unit, marks: dress(unit.marks, name, name === "link" && now ? now.to : now) }];
+      });
+      it.units.splice(it.from, it.to - it.from, ...chosen);
+      it.to = it.from + chosen.length;
+      show(it.field, it.units);
+      write(it.field, [], undefined, true);
+    }
+    const last = all.at(-1);
+    select(first.field, isCursor ? last.to : first.from, last.field, last.to);
+  };
+  /** Puts Typst among the words, or in the place of what is selected. */
+  const putAtom = (atom) => {
+    const field = open;
+    const [spot] = spotsNow();
+    if (!field || !spot) return;
+    const units = unitsOf(field);
+    const marks = without(units[spot.from - 1]?.marks ?? {}, "code");
+    units.splice(spot.from, spot.to - spot.from, ...(atom ? [{ atom, marks }] : []));
+    show(field, units);
+    select(field, spot.from + (atom ? 1 : 0), field, spot.from + (atom ? 1 : 0));
+    write(field, [], undefined, true);
+  };
+
+  /** A new empty text looks like what it becomes. */
+  const become = (field, kind) => {
+    const name = kind.heading ? `h${kind.heading + 1}` : kind.item ? "li" : kind.box ? "div" : kind === "quote" ? "blockquote" : "p";
+    const host = element(name);
+    if (kind.item?.ordered) host.style.listStyleType = "decimal";
+    if (kind.box) Object.assign(host.style, { background: `${kind.box}33`, padding: "1em", borderRadius: "6pt" });
+    fields.delete(field.host);
+    extras.delete(field.host);
+    field.host.replaceWith(host);
+    host.append(field.el);
+    extras.add(host);
+    Object.assign(field, { host, kind, isItem: Boolean(kind.item) });
+    if (field.of && kind !== "next") {
+      const block = field.of.start === null ? undefined : fieldAt(field.of.start)?.block;
+      if (block) Object.assign(field, { of: undefined, after: block.start });
+    }
+    fields.set(host, field);
+    enter(field, 0);
+  };
+  const isFresh = (field) => field && field.start === null && !isBusyWith(field) && isEmpty(read(field.el));
+  /** A new text of this kind after what is chosen. */
+  const start = (kind) => {
+    if (isFresh(open)) return become(open, kind);
+    const from = open;
+    const block = picked ? blocks.find((it) => it.start === picked.start) : from ? (from.start === null ? undefined : fieldAt(from.start)?.block) : blocks.at(-1);
+    const near = (block && outerOf(block).at(-1)) ?? from?.host;
+    const made = add("p", (host) => (near ? near.after(host) : room().append(host)));
+    if (block || !from) made.after = block?.start ?? null;
+    else made.of = from;
+    become(made, kind);
+  };
+
+  /** The block that is chosen, at the time it is asked. */
+  const target = () => {
+    const it = picked ?? open;
+    if (it) return () => (it === open || it.el?.dataset.typesetField !== undefined ? it.start !== null && fieldAt(it.start)?.block : blocks.find((block) => block.start === it.start));
+    const [spot] = spotsNow();
+    const start = spot && hosts.get(spot.host)?.block.start;
+    return start === undefined ? undefined : () => blocks.find((block) => block.start === start);
+  };
+  /** An edit of whole parts. The texts of those the change names go along. */
+  const change = (edit, { isDropped = false, done } = {}) => {
+    let along = [];
+    let from;
+    let wasPicked;
+    push({
+      fields: open ? [open] : [],
+      message() {
+        const it = edit();
+        if (!it) return undefined;
+        const { first = it.block ?? it.field, last = first } = it;
+        from = first;
+        const starts = blocks.flatMap((block) => {
+          const isWhole = it.block === block.start;
+          return block.fields.map((field) => field.start).filter((at) => isWhole || (at >= first && at <= last));
+        });
+        along = starts.map((at) => [...fields.values()].find((field) => field.start === at));
+        wasPicked = picked?.start === first ? picked : undefined;
+        if (isDropped) {
+          const block = blocks.find((block) => block.start === it.block || block.fields.some((field) => field.start === it.field));
+          for (const field of [...fields.values()]) {
+            if (field.start === null || !block || field.start < block.start || field.start > block.end) continue;
+            if (field === open) {
+              open = undefined;
+              wanted = null;
+            }
+            field.el.replaceWith(...field.under);
+            forget(field);
+            if (extras.has(field.host)) hide(field.host);
+          }
+        }
+        return { typeset: "edit", edit: it };
+      },
+      done(change) {
+        rough = { version, at: performance.now() };
+        if (isDropped) return done?.(change);
+        along.forEach((field, i) => field && !field.isDead && i < change.fields.length && settle(field, change.fields[i]));
+        if (wasPicked && wasPicked === picked && change.fields.length) picked.start = change.fields[0];
+        done?.(change);
+      },
+      refused(why) {
+        if (wanted === null) wanted = from;
+        goWanted();
+        if (why !== "nothing") tell({ typeset: "refused" });
+      },
+    });
+  };
+  /** The cursor goes into what is new; what has no text is chosen. */
+  const goTo = (start) => {
+    wanted = undefined;
+    if (start === undefined) return;
+    if (fieldAt(start)) wanted = start;
+    else pick(start);
+  };
+  /** The first and the last text of what is selected. */
+  const ends = () => {
+    if (picked) return () => ({ first: picked.start, last: picked.start });
+    const spots = spotsNow();
+    const [a, b] = [spots[0], spots.at(-1)].map((spot) => spot && (fields.get(spot.host) ?? { start: hosts.get(spot.host).field.start }));
+    return () => (a && a.start !== null && b.start !== null ? { first: a.start, last: b.start } : undefined);
+  };
+
+  function act(name, value) {
+    if (open && document.activeElement !== open.el) open.el.focus({ preventScroll: true });
+    const of = target();
+    const block = () => of?.() || undefined;
+    if (name in LOOKS || /^(clear|upper|lower)$/.test(name)) format(name, value);
+    else if (name === "atom") putAtom(value);
+    else if (name === "type") document.execCommand("insertText", false, value);
+    else if (name === "start") start(value);
+    else if (name === "turn") {
+      if (isFresh(open)) return become(open, value);
+      const both = ends();
+      change(() => both() && { do: "turn", ...both(), to: value });
+    } else if (name === "align") {
+      const both = ends();
+      change(() => both() && { do: "align", ...both(), to: value });
+    } else if (name === "indent" && open?.item) shift(open, "indent");
+    else if (name === "outdent" && open?.item?.depth) shift(open, "back");
+    else if (name === "move") change(() => block() && { do: "move", block: block().start, up: value === "up" });
+    else if (name === "remove") {
+      if (isFresh(open)) return back(open);
+      change(() => block() && { do: "remove", block: block().start }, {
+        isDropped: true,
+        done() {
+          wanted = undefined;
+          unpick();
+        },
+      });
+    } else if (name === "write") {
+      // Its panel may say so when something else is chosen already.
+      const { start, text } = value;
+      let isHere = false;
+      change(
+        () => {
+          isHere = block()?.start === start;
+          return blocks.some((it) => it.start === start) && { do: "write", block: start, text };
+        },
+        { isDropped: true, done: (it) => isHere && goTo(it.fields[0]) },
+      );
+    } else if (name === "cells") {
+      const cell = open;
+      change(() => cell?.start != null && { do: "cells", field: cell.start, what: value }, { isDropped: true, done: (it) => goTo(it.fields[0]) });
+    } else if (name === "insert" || name === "copy") {
+      // An empty paragraph makes room for it.
+      const isRoom = isFresh(open);
+      const after = isRoom ? open : undefined;
+      const place = () => {
+        if (!after) return block()?.start ?? blocks.at(-1)?.start ?? null;
+        return after.of && after.of.start !== null ? (fieldAt(after.of.start)?.block.start ?? null) : after.after;
+      };
+      change(
+        () => {
+          const at = place();
+          const edit = { do: "insert", after: at, parts: value };
+          if (name === "copy") edit.copy = block()?.start;
+          if (isRoom) {
+            open = undefined;
+            forget(after);
+            hide(after.host);
+          } else leave();
+          unpick();
+          wanted = null;
+          return edit;
+        },
+        { done: (it) => goTo(it.fields[0]) },
+      );
+    }
+    sayLooks();
+  }
 
   // ---- The clipboard. ----
 
@@ -1374,7 +1936,12 @@
     }
     [data-typeset-plain] { list-style: none; }
     [data-typeset-gone] { display: none !important; }
-    .typeset-atom { cursor: default; border-radius: 3px; }
+    .typeset-atom { cursor: pointer; border-radius: 3px; }
+    [data-typeset-picked] { outline: 3px solid #d99a00; outline-offset: 5px; border-radius: 2px; }
+    [data-typeset-writing] :is(td, th)[data-typeset-can] { min-width: 3em; height: 2.2em; }
+    [data-typeset-writing] .grid > [data-typeset-can] {
+      min-height: 1.6em; outline: 1px dashed color-mix(in srgb, currentColor 35%, transparent); outline-offset: 4px;
+    }
     .typeset-atom:hover { box-shadow: 0 0 0 0.15em color-mix(in srgb, #ffbf1f 35%, transparent); }
   `);
   document.adoptedStyleSheets.push(sheet);

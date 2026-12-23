@@ -456,9 +456,12 @@ fn a_page_is_written_with_its_preview_details_and_corrections() {
     // again.
     page.eval("window.heard = []; document.querySelector('.cm-content').focus()");
     press(&mut page, "End", "ctrlKey: true");
+    // The answer to the first save gets lost; it is tried again.
+    lose_an_answer(&mut page);
     type_text(&mut page, "More words.");
     page.wait("window.heard.includes('updated')");
     wait_for_file("More words.");
+    page.wait("window.lost && document.body.innerText.includes('saved, ')");
     assert_eq!(page.eval("window.heard.includes('ready')"), false);
 
     // An error is said under its line and corrected; until then nothing is
@@ -609,8 +612,26 @@ fn in_frame(page: &mut Page, expression: &str) -> serde_json::Value {
     }
 }
 
-/// Clicks right after `text` on the page in the frame.
+/// Clicks right after `text` on the page in the frame, and again if the page
+/// was drawn anew meanwhile and something else was there.
 fn click_after(page: &mut Page, text: &str) {
+    let start = std::time::Instant::now();
+    loop {
+        click_once_after(page, text);
+        let writes = format!(
+            "document.activeElement !== document.body && document.activeElement.textContent.includes('{text}') ? 'yes' : 'no'"
+        );
+        if in_frame(page, &writes) == "yes" {
+            return;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(20),
+            "cannot write at {text}"
+        );
+    }
+}
+
+fn click_once_after(page: &mut Page, text: &str) {
     let place = in_frame(
         page,
         &format!(
@@ -620,6 +641,7 @@ fn click_after(page: &mut Page, text: &str) {
                  const node = nodes.currentNode;
                  const at = node.data.indexOf('{text}');
                  if (at < 0 || !node.parentElement.closest('[data-typeset-can]')) continue;
+                 node.parentElement.scrollIntoView({{ block: 'center', behavior: 'instant' }});
                  const range = document.createRange();
                  range.setStart(node, at + {length});
                  const box = range.getBoundingClientRect();
@@ -673,16 +695,16 @@ fn a_page_is_written_on_the_page_itself() {
     };
     let (_server, link) = Server::admin(dir.path());
     let mut page = Page::open(&browser);
-    page.goto(&link);
-    page.wait("document.querySelector('main h1')");
-    page.eval(&format!("location.assign('/write/{path}')"));
-    page.wait("document.querySelector('.write-page')?.getAttribute('aria-busy') === 'false'");
+    open_to_write(&mut page, &link, path);
 
     // A word more, with a sign that has to stay as it was right after it.
     click_after(&mut page, "Some words");
+    // The answer to the save gets lost; it is tried again.
+    lose_an_answer(&mut page);
     type_text(&mut page, " here");
     let one = text.replace("Some words", "Some words here");
     wait_for_file(&one);
+    page.wait("window.lost && document.querySelector('.write-save').disabled && !document.querySelector('[role=alert]')");
 
     // A paragraph more, and it is undone.
     click_after(&mut page, "The “end”.");
@@ -723,6 +745,482 @@ fn a_page_is_written_on_the_page_itself() {
         "!document.querySelector('[data-typeset-field], [data-typeset-gone]')
          && [...document.querySelectorAll('li')].some((it) => it.textContent === 'two and more' && it.querySelector('strong'))",
     );
+    assert_eq!(page.problems, Vec::<String>::new());
+}
+
+/// The next save is made, but the browser does not hear of it.
+fn lose_an_answer(page: &mut Page) {
+    page.eval(
+        "(() => { const real = fetch; window.fetch = async (url, init) => { \
+           if (init?.method !== 'PUT') return real(url, init); \
+           window.fetch = real; await real(url, init); window.lost = true; \
+           throw new TypeError('Failed to fetch'); }; })()",
+    );
+}
+
+/// Selects `text` on the page in the frame, as somebody does with a mouse.
+fn choose(page: &mut Page, text: &str) {
+    click_after(page, text);
+    in_frame(
+        page,
+        &format!(
+            "(() => {{
+               const nodes = document.createTreeWalker(document.activeElement, NodeFilter.SHOW_TEXT);
+               while (nodes.nextNode()) {{
+                 const node = nodes.currentNode;
+                 const at = node.data.indexOf('{text}');
+                 if (at < 0) continue;
+                 getSelection().setBaseAndExtent(node, at, node, at + {length});
+                 return true;
+               }}
+             }})()",
+            length = text.encode_utf16().count(),
+        ),
+    );
+    page.wait("document.querySelector('.bubble')");
+}
+
+/// Presses the first button that fits `selector`, once it can be pressed.
+fn push(page: &mut Page, selector: &str) {
+    let find = format!(
+        "[...document.querySelectorAll(\"{selector}\")].find((it) => !it.disabled && it.getClientRects().length)"
+    );
+    page.wait(&find);
+    page.eval(&format!("{find}.click()"));
+}
+
+/// Opens `path` in the editor that writes on the page.
+fn open_to_write(page: &mut Page, link: &str, path: &str) {
+    page.goto(link);
+    page.wait("document.querySelector('main h1')");
+    let host = link.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
+    page.goto(&format!("{host}/write/{path}"));
+    page.wait("document.querySelector('.write-page')?.getAttribute('aria-busy') === 'false'");
+}
+
+/// Saves until the file says each of `wanted`.
+fn wait_for_parts(page: &mut Page, file: &Path, wanted: &[&str]) {
+    let start = std::time::Instant::now();
+    loop {
+        page.eval("document.querySelector('.write-save:not(:disabled)')?.click()");
+        let now = fs::read_to_string(file).unwrap();
+        let Some(missing) = wanted.iter().find(|it| !now.contains(**it)) else {
+            return;
+        };
+        assert!(
+            start.elapsed() < Duration::from_secs(20),
+            "{now}\nis without\n{missing}"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// The page `path` of the site as `typeset build` writes it.
+fn built(root: &Path, path: &str) -> String {
+    let out = Command::new(env!("CARGO_BIN_EXE_typeset"))
+        .args(["build", "--offline"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    fs::read_to_string(root.join("dist").join(path)).unwrap()
+}
+
+#[test]
+fn each_button_for_text_shows_on_the_site() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    // A word, the buttons to press with it selected, and what the file and
+    // the site say then.
+    let looks: &[(&str, &[&str], &str, &str)] = &[
+        (
+            "bold",
+            &[".strip [data-do=strong]"],
+            "*bold*",
+            "<strong>bold</strong>",
+        ),
+        (
+            "slanted",
+            &[".bubble [data-do=emph]"],
+            "_slanted_",
+            "<em>slanted</em>",
+        ),
+        (
+            "lined",
+            &[".strip [data-do=underline]"],
+            "#underline[lined]",
+            "<span class=\"underline\">lined</span>",
+        ),
+        (
+            "struck",
+            &[".strip [data-do=strike]"],
+            "#strike[struck]",
+            "<s>struck</s>",
+        ),
+        (
+            "bright",
+            &[".strip [data-do=highlight]"],
+            "#highlight[bright]",
+            "<mark>bright</mark>",
+        ),
+        (
+            "typed",
+            &[".strip [data-do=code]"],
+            "`typed`",
+            "<code>typed</code>",
+        ),
+        (
+            "above",
+            &[".strip .more", ".pop [data-do=overline]"],
+            "#overline[above]",
+            "<span class=\"overline\">above</span>",
+        ),
+        (
+            "raised",
+            &[".strip .more", ".pop [data-do=super]"],
+            "#super[raised]",
+            "<sup>raised</sup>",
+        ),
+        (
+            "lowered",
+            &[".strip .more", ".pop [data-do=sub]"],
+            "#sub[lowered]",
+            "<sub>lowered</sub>",
+        ),
+        (
+            "capital",
+            &[".strip .more", ".pop [data-do=smallcaps]"],
+            "#smallcaps[capital]",
+            "<span class=\"smallcaps\">capital</span>",
+        ),
+        (
+            "shouted",
+            &[".strip .more", ".pop [data-do=upper]"],
+            "SHOUTED",
+            "SHOUTED",
+        ),
+        (
+            "large",
+            &[".strip .more", ".pop [data-do=size][data-value='1.25']"],
+            "#text(size: 1.25em)[large]",
+            "<span style=\"font-size: 1.25em\">large</span>",
+        ),
+        (
+            "crimson",
+            &[
+                ".strip .opens:has(.ink)",
+                ".pop [data-do=color][data-value='#df2d20']",
+            ],
+            "#text(fill: rgb(\"#df2d20\"))[crimson]",
+            "<span style=\"color: #df2d20\">crimson</span>",
+        ),
+        (
+            "yellow",
+            &[
+                ".strip .opens:has(.ink)",
+                ".pop [data-do=marker][data-value='#ffe58a']",
+            ],
+            "#highlight(fill: rgb(\"#ffe58a\"))[yellow]",
+            "<mark style=\"background-color: #ffe58a; color: #000\">yellow</mark>",
+        ),
+        (
+            "linked",
+            &[".strip .link", ".pop .choices button"],
+            "#page-link(\"index.typ\")[linked]",
+            "<a href=\"/\">linked</a>",
+        ),
+        (
+            "plain",
+            &[".strip [data-do=strong]", ".strip [data-do=clear]"],
+            "a plain word",
+            "<p>a plain word</p>",
+        ),
+    ];
+    // A paragraph, the buttons to press with the caret in it.
+    let parts: &[(&str, &[&str], &str, &str)] = &[
+        (
+            "Chapter",
+            &[".strip .kinds", ".pop [data-value=heading1]"],
+            "\n= Chapter\n",
+            ">Chapter</h2>",
+        ),
+        (
+            "Smaller",
+            &[".strip .kinds", ".pop [data-value=heading2]"],
+            "\n== Smaller\n",
+            ">Smaller</h3>",
+        ),
+        (
+            "Said",
+            &[".strip .kinds", ".pop [data-value=quote]"],
+            "#quote(block: true)[Said]",
+            "<blockquote><p>Said</p></blockquote>",
+        ),
+        (
+            "Boxed",
+            &[".strip .kinds", ".pop [data-value=box]"],
+            "#block(fill: rgb(\"#ffbf1f33\"), inset: 1em, radius: 6pt)[Boxed]",
+            "padding: 1em\"><p>Boxed</p></div>",
+        ),
+        (
+            "Middle",
+            &[".strip [data-do=center]"],
+            "#align(center)[Middle]",
+            "<p style=\"text-align: center\">Middle</p>",
+        ),
+        (
+            "Right",
+            &[".strip [data-do=right]"],
+            "#align(right)[Right]",
+            "text-align: right\">Right</p>",
+        ),
+        (
+            "Both",
+            &[".strip [data-do=justify]"],
+            "#par(justify: true)[Both]",
+            "<p style=\"text-align: justify\">Both</p>",
+        ),
+        (
+            "Dot",
+            &[".strip [data-do=list]"],
+            "\n- Dot\n",
+            "<ul><li>Dot</li></ul>",
+        ),
+        (
+            "Step",
+            &[".strip [data-do=numbers]"],
+            "\n+ Step\n",
+            "<ol><li>Step</li></ol>",
+        ),
+    ];
+    let mut text = String::from("#metadata((title: \"First\"))<frontmatter>\n");
+    for (word, ..) in looks {
+        text += &format!("\na {word} word\n");
+    }
+    for (word, ..) in parts {
+        text += &format!("\n{word}\n\nBetween.\n");
+    }
+    let path = "content/first.typ";
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (path, &text),
+    ]);
+    let file = dir.path().join(path);
+    let (_server, link) = Server::admin(dir.path());
+    let mut page = Page::open(&browser);
+    open_to_write(&mut page, &link, path);
+
+    for (word, buttons, wanted, _) in looks {
+        choose(&mut page, word);
+        for button in *buttons {
+            push(&mut page, button);
+        }
+        wait_for_parts(&mut page, &file, &[wanted]);
+    }
+    for (word, buttons, wanted, _) in parts {
+        click_after(&mut page, word);
+        for button in *buttons {
+            push(&mut page, button);
+        }
+        wait_for_parts(&mut page, &file, &[wanted]);
+    }
+
+    let html = built(dir.path(), "first/index.html");
+    for (.., wanted) in looks.iter().chain(parts) {
+        assert!(html.contains(wanted), "{html}\nis without\n{wanted}");
+    }
+    assert_eq!(page.problems, Vec::<String>::new());
+}
+
+#[test]
+fn each_part_that_is_added_shows_on_the_site() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let path = "content/first.typ";
+    let names = [
+        "Quote", "Box", "Table", "Columns", "Line", "Terms", "Code", "Formula", "Picture", "Typst",
+        "Note", "Sum", "Move", "Contents",
+    ];
+    let mut text = String::from("#metadata((title: \"First\"))<frontmatter>\n\n= Part\n");
+    for name in names {
+        text += &format!("\n{name}.\n");
+    }
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (
+            "content/dot.svg",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"><rect width=\"40\" height=\"20\"/></svg>",
+        ),
+        (path, &text),
+    ]);
+    let file = dir.path().join(path);
+    let (_server, link) = Server::admin(dir.path());
+    let mut page = Page::open(&browser);
+    page.resize(1400, 900);
+    open_to_write(&mut page, &link, path);
+    let add = |page: &mut Page, after: &str, what: &str| {
+        click_after(page, after);
+        push(page, ".strip .add");
+        push(page, &format!("[data-add={what}]"));
+    };
+    let writes = "document.activeElement?.isContentEditable && document.activeElement";
+
+    add(&mut page, "Quote.", "quote");
+    in_frame(&mut page, &format!("!!({writes}).closest('blockquote')"));
+    type_text(&mut page, "Words");
+    wait_for_parts(
+        &mut page,
+        &file,
+        &["Quote.\n\n#quote(block: true)[Words]\n\nBox."],
+    );
+
+    add(&mut page, "Box.", "box");
+    push(&mut page, ".add-step [data-value='#3b82d6']");
+    in_frame(&mut page, &format!("({writes}).textContent.trim() === ''"));
+    type_text(&mut page, "Tip");
+    wait_for_parts(
+        &mut page,
+        &file,
+        &["#block(fill: rgb(\"#3b82d633\"), inset: 1em, radius: 6pt)[Tip]"],
+    );
+
+    // The table grows by its own buttons, and Tab goes from cell to cell.
+    add(&mut page, "Table.", "table");
+    page.wait("document.querySelector('.sizing .grid')");
+    page.eval("document.querySelector('.sizing .grid').focus()");
+    key(&mut page, "Enter", 13, 0);
+    in_frame(&mut page, &format!("!!({writes}).closest('th')"));
+    type_text(&mut page, "Name");
+    key(&mut page, "Tab", 9, 0);
+    type_text(&mut page, "Count");
+    wait_for_parts(&mut page, &file, &["table.header([Name], [Count], [])"]);
+    push(&mut page, ".tools .cells");
+    push(&mut page, ".pop [data-do=column-remove]");
+    in_frame(&mut page, "document.querySelectorAll('th').length === 2");
+    wait_for_parts(
+        &mut page,
+        &file,
+        &["columns: 2", "table.header([Name], [])"],
+    );
+
+    add(&mut page, "Columns.", "columns");
+    in_frame(&mut page, &format!("!!({writes}).closest('.grid')"));
+    type_text(&mut page, "Left");
+    key(&mut page, "Tab", 9, 0);
+    type_text(&mut page, "Right");
+    wait_for_parts(
+        &mut page,
+        &file,
+        &["#grid(columns: (1fr, 1fr), gutter: 1.5em)[Left][Right]"],
+    );
+
+    add(&mut page, "Line.", "divider");
+    wait_for_parts(&mut page, &file, &["Line.\n\n#divider()"]);
+    add(&mut page, "Terms.", "terms");
+    wait_for_parts(&mut page, &file, &["Terms.\n\n/ "]);
+    add(&mut page, "Contents.", "contents");
+    wait_for_parts(&mut page, &file, &["Contents.\n\n#outline()"]);
+
+    add(&mut page, "Code.", "code");
+    fill(&mut page, ".part textarea", "let x = 1;");
+    wait_for_parts(&mut page, &file, &["let x = 1;\n```"]);
+
+    push(&mut page, ".part .close");
+    add(&mut page, "Formula.", "formula");
+    push(&mut page, ".pop .btn.first");
+    wait_for_parts(&mut page, &file, &["$ E = m c^2 $"]);
+
+    add(&mut page, "Picture.", "picture");
+    push(&mut page, ".pop .thumbs button");
+    page.wait("document.querySelector('.part input[name=alt]')");
+    fill(&mut page, ".part input[name=alt]", "A dot");
+    wait_for_parts(&mut page, &file, &["#image(\"dot.svg\", alt: \"A dot\")"]);
+    fill(&mut page, ".part input[name=caption]", "Its #1 name");
+    push(&mut page, ".part [data-width='50']");
+    wait_for_parts(
+        &mut page,
+        &file,
+        &["#figure(image(\"dot.svg\", alt: \"A dot\", width: 50%), caption: [Its \\#1 name])"],
+    );
+
+    // Who goes on elsewhere at once has written it all the same.
+    fill(&mut page, ".part input[name=alt]", "A small dot");
+    click_after(&mut page, "Part");
+    wait_for_parts(&mut page, &file, &["alt: \"A small dot\", width: 50%"]);
+    add(&mut page, "Typst.", "typst");
+    fill(&mut page, ".pop textarea", "#(1 + 41)");
+    push(&mut page, ".pop .btn.first");
+    wait_for_parts(&mut page, &file, &["Typst.\n\n#(1 + 41)"]);
+
+    click_after(&mut page, "Note.");
+    push(&mut page, ".strip .foot");
+    fill(&mut page, ".pop textarea", "Below *it*");
+    push(&mut page, ".pop .btn.first");
+    wait_for_parts(&mut page, &file, &["Note.#footnote[Below \\*it\\*]"]);
+    click_after(&mut page, "Sum.");
+    push(&mut page, ".strip .sum");
+    fill(&mut page, ".pop input", "x^2");
+    push(&mut page, ".pop .btn.first");
+    wait_for_parts(&mut page, &file, &["Sum.$x^2$"]);
+
+    // A part goes down, is copied and deleted; Ctrl K and "/" open menus.
+    click_after(&mut page, "Move.");
+    push(&mut page, ".tools [data-do=up]");
+    wait_for_parts(&mut page, &file, &["Move.\n\nSum."]);
+    push(&mut page, ".tools [data-do=copy]");
+    wait_for_parts(&mut page, &file, &["Move.\n\nMove.\n\nSum."]);
+    click_after(&mut page, "Move.");
+    push(&mut page, ".tools [data-do=remove]");
+    wait_for_parts(
+        &mut page,
+        &file,
+        &["#footnote[Below \\*it\\*]\n\nMove.\n\nSum."],
+    );
+    choose(&mut page, "Move");
+    key(&mut page, "k", 75, 2);
+    push(&mut page, ".pop .choices button");
+    wait_for_parts(&mut page, &file, &["#page-link(\"index.typ\")[Move]."]);
+    click_after(&mut page, "Contents.");
+    key(&mut page, "Enter", 13, 0);
+    type_text(&mut page, "/");
+    page.wait("document.activeElement?.matches('.adding input')");
+    push(&mut page, "[data-add=heading2]");
+    in_frame(&mut page, &format!("({writes}).textContent.trim() === ''"));
+    type_text(&mut page, "Below");
+    wait_for_parts(&mut page, &file, &["Contents.\n\n== Below\n"]);
+
+    let html = built(dir.path(), "first/index.html");
+    for wanted in [
+        "<blockquote><p>Words</p></blockquote>",
+        "<p>Tip</p></div>",
+        "<th scope=\"col\">Name</th>",
+        "<div class=\"grid\" data-columns=\"2\"><div>Left</div><div>Right</div></div>",
+        "<hr>",
+        "<dl><dt>",
+        "role=\"doc-toc\"",
+        "let x = 1;",
+        "<math display=\"block\"",
+        "alt=\"A small dot\"",
+        "Its #1 name</figcaption>",
+        "<p>42</p>",
+        "Below *it*</li>",
+        "<a href=\"/\">Move</a>",
+        ">Below</h3>",
+    ] {
+        assert!(html.contains(wanted), "{html}\nis without\n{wanted}");
+    }
     assert_eq!(page.problems, Vec::<String>::new());
 }
 

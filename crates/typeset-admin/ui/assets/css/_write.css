@@ -31,8 +31,8 @@
 
   position: fixed;
   inset: 0;
-  display: grid;
-  grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   background: var(--ground);
   color: var(--ink);
   font: 450 15px/22px "Recursive", system-ui, sans-serif;
@@ -122,7 +122,6 @@
 }
 
 .write-alert {
-  grid-row: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -140,9 +139,10 @@
 }
 
 .write-room {
-  grid-row: 3;
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   gap: 14px;
   padding: 0 14px;
 }
@@ -184,7 +184,6 @@
 }
 
 .write-foot {
-  grid-row: 4;
   padding: 7px 18px;
   color: var(--ink-2);
   font-size: 14px;
@@ -199,6 +198,337 @@
   min-height: 28px;
   margin-left: 8px;
   text-decoration: underline;
+}
+
+/* The strip of buttons, those over a selection and those beside a part. */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px 8px;
+}
+.strip .g {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding-right: 6px;
+  margin-right: 2px;
+  border-right: 1px solid var(--line);
+}
+.strip .last {
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+}
+.strip .g:has(+ .last) {
+  border: 0;
+}
+:is(.strip .g, .bubble, .tools) > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 7px;
+  line-height: 1;
+}
+.write .strip .g > button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--amber);
+  color: #25221b;
+}
+.write .strip > .g > button:disabled {
+  opacity: 0.42;
+}
+.opens::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin: -3px 0 0 1px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+.write .strip .kinds.opens {
+  justify-content: space-between;
+  min-width: 152px;
+  padding: 0 11px;
+  background: var(--field);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.write .strip .add.opens {
+  padding: 0 15px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 750;
+}
+.add.opens::after {
+  display: none;
+}
+:is(.strip, .bubble) :is(em, i) {
+  font-family: Georgia, serif;
+  font-size: 1.1em;
+  font-style: italic;
+}
+:is(.strip, .bubble) b {
+  font-weight: 850;
+}
+:is(.strip, .bubble) mark {
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: #ffe58a;
+  color: #25221b;
+}
+:is(.strip, .bubble) code {
+  font: 600 13px/1 var(--mono);
+  font-variation-settings: "MONO" 1;
+}
+.strip :is(sup, sub) {
+  font-size: 0.7em;
+  line-height: 0;
+}
+.ink {
+  padding: 0 2px 1px;
+  border-bottom: 3px solid var(--it, #df2d20);
+  font-weight: 750;
+}
+
+.bubble,
+.tools-at .tools {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  gap: 1px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #26292c;
+  color: #f1ede2;
+  box-shadow: 0 8px 26px -8px rgb(0 0 0 / 0.5);
+}
+.write :is(.bubble, .tools-at .tools) > button {
+  color: inherit;
+}
+.write :is(.bubble, .tools-at .tools) > button:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+.write :is(.bubble, .tools-at .tools) > button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--amber);
+  color: #25221b;
+}
+.tools-at {
+  position: fixed;
+  z-index: 4;
+}
+.tools-at .tools {
+  position: static;
+  flex-direction: column;
+}
+.typ {
+  font: 650 12px/1 var(--mono);
+  font-variation-settings: "MONO" 1;
+}
+
+.write .pop {
+  min-width: 232px;
+  max-height: calc(100vh - 116px);
+  padding: 8px;
+  border-radius: 12px;
+  font: 450 15px/21px "Recursive", system-ui, sans-serif;
+}
+.write .pop h4 {
+  margin: 10px 8px 4px;
+  color: var(--ink-2);
+  font: 600 13px/18px "Recursive", system-ui, sans-serif;
+}
+.write .pop h4:first-child {
+  margin-top: 2px;
+}
+.write .pop .soft {
+  max-width: 280px;
+  margin: 6px 8px;
+}
+.write .pop button[aria-pressed="true"] {
+  background: var(--amber);
+  color: #25221b;
+}
+.kinds > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+.kinds .as-heading1 {
+  font-size: 20px;
+  font-weight: 800;
+}
+.kinds .as-heading2 {
+  font-size: 17.5px;
+  font-weight: 750;
+}
+.kinds .as-heading3 {
+  font-weight: 750;
+}
+.kinds .eg {
+  width: 30px;
+  text-align: center;
+}
+.over {
+  text-decoration: overline;
+}
+.caps {
+  font-variant-caps: small-caps;
+}
+.write .pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 4px 2px;
+}
+.write .pair button {
+  background: var(--field);
+}
+.pair label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+.pair input[type="color"] {
+  width: 36px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.pair .now {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.swatches {
+  display: flex;
+  gap: 7px;
+  padding: 5px 8px;
+}
+.write .swatches button {
+  width: 30px;
+  min-width: 0;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--it);
+  box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / 0.2);
+}
+.write .swatches button[aria-pressed="true"] {
+  background: var(--it);
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.write .pop:has(.adding) {
+  max-width: none;
+}
+.adding {
+  width: min(720px, calc(100vw - 48px));
+}
+.write .add-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 14px;
+  padding-top: 6px;
+}
+.add-list section:first-child {
+  grid-row: span 3;
+}
+.add-list button {
+  display: grid;
+  width: 100%;
+  padding: 7px 8px;
+  text-align: left;
+}
+.add-list b {
+  font-weight: 650;
+}
+.add-list small {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 17px;
+}
+.add-step {
+  min-width: 300px;
+}
+.write .add-step > .act {
+  margin-bottom: 6px;
+  font-weight: 650;
+}
+
+.part-at {
+  position: fixed;
+  z-index: 6;
+}
+.part {
+  display: grid;
+  gap: 10px;
+  width: 360px;
+  max-height: min(420px, 60vh);
+  overflow: auto;
+  padding: 12px 14px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.part header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.part h2 {
+  margin: 0;
+  font: 750 16px/22px "Recursive", system-ui, sans-serif;
+}
+.write .part .close {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  margin: -4px -6px -4px 0;
+  padding: 0;
+}
+.part label {
+  display: grid;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.part p {
+  margin: 0;
+}
+.write :is(.part, .pop) .input {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--ink);
+  font: 450 15px/22px "Recursive", system-ui, sans-serif;
+}
+.write :is(.part, .pop) .input.mono {
+  font-variation-settings: "MONO" 1;
+}
+.write :is(.part, .pop) .btn {
+  background: var(--field);
+}
+.write :is(.part, .pop) .btn.first {
+  background: var(--amber);
+  color: #25221b;
+  font-weight: 700;
 }
 
 @media (max-width: 860px) {
@@ -248,5 +578,53 @@
   .write[data-view="both"] .write-room {
     grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
     gap: 6px;
+  }
+  /* Under the page, where the thumb is; it goes sideways. */
+  .strip {
+    order: 1;
+    gap: 2px;
+    padding: 5px 8px;
+    overflow-x: auto;
+    border-top: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .strip .last {
+    order: -1;
+    margin: 0 4px 0 0;
+  }
+  .strip .g:has(+ .last) {
+    border-right: 1px solid var(--line);
+  }
+  .strip > *,
+  .strip .tools {
+    display: flex;
+    flex: none;
+  }
+  :is(.strip .g, .tools) > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .write-foot {
+    order: 2;
+    padding-block: 3px;
+  }
+  .part-at {
+    inset: auto 8px 96px;
+  }
+  .part {
+    width: auto;
+    max-height: 50vh;
+  }
+  .write .add-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .add-list section:first-child {
+    grid-column: span 2;
+    grid-row: auto;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .add-list section:first-child h4 {
+    grid-column: span 2;
   }
 }

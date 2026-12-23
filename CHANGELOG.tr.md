@@ -15,6 +15,7 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 - `#highlight(fill: …)` rengi kayboluyordu.
 - Izgara hücresinin rengi (`grid(fill: …)`) kayboluyordu.
 - `#par(justify: true)[…]` iki yana yaslamıyordu (`#set par(justify: true)` yaslıyordu).
+- Yönetim paneli: bağlantı bir an koptuğunda sayfa, bir sonraki tuşa kadar "kaydedilmedi" olarak kalıyordu. Artık kendiliğinden yeniden kaydediliyor; listeler ve önizleme de yeniden isteniyor.
 
 ## 1.1.0 - 2026-12-22
 

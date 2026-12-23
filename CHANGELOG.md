@@ -17,6 +17,7 @@ Version numbers follow [SemVer](https://semver.org). Since 1.0 there is a [promi
 - The colour of `#highlight(fill: …)` was lost.
 - The colour of grid cells, `grid(fill: …)`, was lost.
 - `#par(justify: true)[…]` did not justify, although `#set par(justify: true)` did.
+- Admin panel: if the connection broke for a moment, a page stayed "not saved" until the next key. It is saved again by itself now, and lists and previews are asked for again.
 
 ## 1.1.0 - 2026-12-22
 

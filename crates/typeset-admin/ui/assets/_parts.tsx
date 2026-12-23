@@ -117,7 +117,7 @@ export function Pop({
       sheet.style.top = `${y}px`;
     };
     place();
-    sheet.querySelector<HTMLElement>("input, button, a[href]")?.focus({ preventScroll: true });
+    sheet.querySelector<HTMLElement>("input, textarea, button, a[href]")?.focus({ preventScroll: true });
     const away = (event: PointerEvent) => {
       const at = event.target as Node;
       if (!sheet.contains(at) && !from.contains(at)) setOpen(false);

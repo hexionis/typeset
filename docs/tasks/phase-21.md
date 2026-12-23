@@ -48,9 +48,18 @@ Kararlar (22.12.2026):
 
 ### 21.4 Biçim ve ekleme düğmeleri
 
-- [ ] Seçim çubuğu ve sabit şerit: kalın, eğik, altı ve üstü çizili, üst çizgi, vurgu, kod, renk, boy, üst ve alt simge, küçük büyük harf, bağlantı, dipnot, satır içi formül, hizalama, listeler, biçimi temizle.
-- [ ] "Ekle" menüsü: başlıklar, alıntı, renkli kutu, ayırıcı çizgi, listeler, terim listesi, görsel, tablo, yan yana sütunlar, kod, formül, içindekiler, sayfa bağlantısı, kendine not, Typst komutu.
-- [ ] İki yana yaslama düğmesi ve vurgu renkleri (21.2'den sonra).
+- [x] Seçim çubuğu ve sabit şerit: kalın, eğik, altı ve üstü çizili, üst çizgi, vurgu, kod, renk, boy, üst ve alt simge, küçük büyük harf, bağlantı, dipnot, satır içi formül, hizalama, listeler, biçimi temizle.
+- [x] "Ekle" menüsü: başlıklar, alıntı, renkli kutu, ayırıcı çizgi, listeler, terim listesi, görsel, tablo, yan yana sütunlar, kod, formül, içindekiler, sayfa bağlantısı, Typst komutu.
+- [x] İki yana yaslama düğmesi ve vurgu renkleri (21.2'den sonra).
+- [x] Seçilen parçanın kendi düğmeleri: yukarı, aşağı, kopyala, sil, Typst olarak düzenle; görsel, kod ve formül için küçük panel; tabloda satır ve sütun ekleme, silme.
+
+Yapılırken kararlaşanlar:
+
+- "Kendine not" kenar gelmeden görünmeyeceği için 21.6'ya taşındı.
+- Birden çok paragraf seçiliyken basılan düğme her paragrafı ayrı değiştirir; geri almak da paragraf paragraftır.
+- Birleştirilmiş ya da yeri elle verilmiş hücresi olan tabloda satır ve sütun düğmeleri çalışmaz (21.5).
+- Bağlantı düğmesi site içi sayfaya `page-link` yazar, gereken `#import` satırını kendisi ekler.
+- Site kendi kısayollarını dinlese de (Ctrl K ile arama gibi) düzenleyicinin tuşları siteye ulaşmaz.
 
 ### 21.5 Taslakta düğmesi olmayanlar
 
@@ -66,7 +75,7 @@ Düğmesiz kalacaklar: bütün yazıya kural koymak (`set`, `show`), değişken,
 
 - [ ] Yazının haritası ve bölüm taşıma.
 - [ ] Her kaydı saklayan geçmiş; tamamına ya da tek paragrafa dönme.
-- [ ] Hatalar ve kendine notlar kenarda. Notlar yayına ve git'e çıkmaz.
+- [ ] Hatalar ve kendine notlar kenarda; "Ekle" menüsüne "Kendine not" (21.4'ten). Notlar yayına ve git'e çıkmaz.
 
 ### 21.7 Öteki ekranlar
 

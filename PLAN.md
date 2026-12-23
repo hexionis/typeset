@@ -318,7 +318,7 @@ Sahibin isteği (22.12.2026): panel sıfırdan tasarlanır, ağırlık düzenley
 - [x] 21.1 Tasarım onayı
 - [x] 21.2 Typeset'in düşürdüğü biçimler: vurgu rengi, tablo hücresinin rengi, tablo çizgileri, `par(justify: …)`
 - [x] 21.3 Düzenleyicinin temeli: kayıpsız gidiş dönüş, sayfada gerçek derleyicinin sonucu
-- [ ] 21.4 Biçim ve ekleme düğmeleri
+- [x] 21.4 Biçim ve ekleme düğmeleri
 - [ ] 21.5 Taslakta düğmesi olmayanlar: kaynakça, basit şekiller, aşağı doğru hücre birleştirme, numara biçimi, az kullanılan formül işaretleri
 - [ ] 21.6 Yazının haritası, zaman şeridi, kenar
 - [ ] 21.7 Öteki ekranlar

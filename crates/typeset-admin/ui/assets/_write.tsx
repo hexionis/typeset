@@ -8,6 +8,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, r
 import { search, searchKeymap } from "@codemirror/search";
 import { EditorState } from "@codemirror/state";
 import { drawSelection, EditorView, keymap, lineNumbers } from "@codemirror/view";
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import {
@@ -26,8 +27,9 @@ import * as margin from "./_margin";
 import { Said } from "./_parts";
 import { titleOf, useFacts } from "./_site";
 import { explain, t, useStore } from "./_store";
+import { Bubble, type Looks, PartPanel, type Run, Strip, Tools } from "./_strip";
 import { clock } from "./_text";
-import { typst } from "./_typst";
+import { missingImport, typst } from "./_typst";
 
 type View = "page" | "both" | "text";
 
@@ -56,7 +58,7 @@ export function Write() {
       isLast = false;
     };
   }, [path]);
-  if (page && canChange(page) && file?.path === path) return <Desk key={path} page={page} file={file} />;
+  if (page && canChange(page) && file?.path === path) return <Desk key={path} page={page} pages={(facts?.seen.pages ?? []).filter((it) => it.path !== path)} file={file} />;
   const isMissing = facts && (wrong || !page || !canChange(page));
   return (
     <div class="write">
@@ -90,7 +92,7 @@ interface Talk {
 }
 type Range = Pick<Change, "start" | "end" | "text">;
 
-function Desk({ page, file }: { page: Page; file: TextFile }) {
+function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile }) {
   const { path } = page;
   const site = useStore((state) => state.site);
   const lang = useStore((state) => state.lang);
@@ -110,6 +112,13 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
   const [words, setWords] = useState(0);
   const [said, setSaid] = useState("");
   const [conflict, setConflict] = useState<TextFile | null>();
+  /** What is selected on the page. */
+  const [looks, setLooks] = useState<Looks | null>(null);
+  const [looksOf, setLooksOf] = useState(0);
+  /** The part whose Typst is open, or whose panel was closed. */
+  const [panel, setPanel] = useState<{ start?: number; isSource: boolean }>();
+  const isSmall = useSmall();
+  const room = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const editor = useRef<EditorView>(null);
@@ -124,8 +133,9 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
     caret: 0,
     flushes: new Map(),
   });
-  const live = useRef({ base: start.base, saved: saved.text, isDark, isReady: false, isSaving: false });
+  const live = useRef({ base: start.base, saved: saved.text, isDark, isReady: false, isSaving: false, sent: "" });
   live.current.isDark = isDark;
+  const [tries, setTries] = useState(0);
   const isDirty = text !== saved.text;
   const errors = remarks.filter((it) => it.isError);
   const hasErrors = errors.length > 0 || others.length > 0;
@@ -213,7 +223,7 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
   const answer = (n: number, more: object) =>
     tell({ typeset: "written", n, version: talk.current.version, blocks: talk.current.blocks, ...more });
 
-  const doEdit = async (n: number, version: number, edit: { do: string; parts?: unknown[] }) => {
+  const doEdit = async (n: number, version: number, asked: Edit, isLook: boolean) => {
     const v = editor.current;
     if (!v) return;
     const { doc } = v.state;
@@ -221,13 +231,28 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
       await readBlocks();
       return answer(n, { refused: "later" });
     }
+    // A link to a page needs its command; the edit is asked for again after it.
+    const needs =
+      JSON.stringify(asked.parts ?? "").includes('"typeset-page:') && missingImport(doc.toString(), "page-link");
+    if (needs) {
+      v.dispatch({ changes: { from: 0, insert: needs }, annotations: isolateHistory.of("full") });
+      await readBlocks();
+      return answer(n, { refused: "later" });
+    }
+    const { copy, ...edit } = asked;
+    if (copy !== undefined) {
+      const block = talk.current.blocks.find((it) => it.start === copy);
+      // One name cannot stand for two.
+      const text = block && doc.sliceString(block.start, block.end).replace(/\s*<[\p{L}\p{N}_:.-]+>$/u, "");
+      edit.parts = [{ kind: "typst", runs: [{ text }] }];
+    }
     const { change, refused, blocks } = await writeOn(doc.toString(), edit);
     if (v.state.doc !== doc) {
       await readBlocks();
       return answer(n, { refused: "later" });
     }
     if (!change) return answer(n, { refused });
-    const isTyping = edit.do === "replace" && edit.parts?.length === 1;
+    const isTyping = !isLook && edit.do === "replace" && edit.parts?.length === 1;
     talk.current.isQuiet = true;
     if (change.start !== change.end || change.text) {
       v.dispatch({
@@ -274,6 +299,7 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
       switch (data?.typeset) {
         case "ready": {
           live.current.isReady = true;
+          setLooks(null);
           tell({ typeset: "theme", dark: live.current.isDark });
           void readBlocks().then(() => {
             tell({
@@ -281,6 +307,7 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
               version: it.version,
               shown: it.shown,
               blocks: it.blocks,
+              blocksOf: it.blocksOf,
               log: it.log,
               words: {
                 field: t("Yazının bu bölümü", "This part of the page"),
@@ -296,7 +323,7 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
           it.updated?.();
           break;
         case "edit":
-          doEdit(data.n, data.version, data.edit).catch((error: unknown) => {
+          doEdit(data.n, data.version, data.edit, data.isLook).catch((error: unknown) => {
             // It is still on the page and is sent again.
             setSaid(explain(error));
             setTimeout(() => answer(data.n, { refused: "later" }), 1000);
@@ -312,6 +339,13 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
           break;
         case "save":
           void save();
+          break;
+        case "looks":
+          setLooks(data.looks);
+          setLooksOf(data.version);
+          break;
+        case "ask":
+          room.current?.parentElement?.querySelector<HTMLElement>(`.strip .opens.${data.name}`)?.click();
           break;
         case "refused":
           setSaid(
@@ -424,15 +458,20 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
     const now = editor.current?.state.doc.toString();
     if (now === undefined || it.isSaving || (now === it.saved && !over)) return;
     it.isSaving = true;
+    it.sent = now;
     try {
       it.base = await saveFile(path, now.replaceAll("\n", ends), over ?? it.base);
       it.saved = now;
       setSaved({ text: now, at: Date.now() });
       setConflict(undefined);
+      setSaid("");
       keep(editor.current?.state.doc.toString() ?? now);
     } catch (error) {
       if (error instanceof ApiError && error.code === "conflict") setConflict(error.current);
-      else setSaid(explain(error));
+      else {
+        setSaid(explain(error));
+        setTries((tries) => tries + 1);
+      }
     } finally {
       it.isSaving = false;
     }
@@ -450,7 +489,70 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
     if (!isDirty || hasErrors || conflict !== undefined) return;
     const timer = setTimeout(() => void save(), 1500);
     return () => clearTimeout(timer);
-  }, [text, isDirty, hasErrors, conflict]);
+    // `saved`: what was typed during a slow save is saved after it; `tries`:
+    // a save that did not work is tried again.
+  }, [text, saved, tries, isDirty, hasErrors, conflict]);
+  // Somebody else changed the file: without changes of one's own, that is it.
+  const built = useStore((state) => state.builds?.builds[0]?.at);
+  useEffect(() => {
+    if (!built) return;
+    const { base } = live.current;
+    openFile(path).then(
+      async (there) => {
+        await flush();
+        const now = editor.current?.state.doc.toString();
+        // Saved meanwhile: what was read may be from before that.
+        if (live.current.base !== base || live.current.isSaving) return;
+        if (there.hash === base || now === undefined) return;
+        const text = there.text.replaceAll("\r\n", "\n");
+        if (text === live.current.sent) {
+          // It is one's own save, whose answer got lost.
+          Object.assign(live.current, { base: there.hash, saved: text });
+          setSaved({ text, at: Date.now() });
+          setSaid("");
+          return;
+        }
+        if (now === live.current.saved) take(there);
+        else setConflict(there);
+      },
+      () => {},
+    );
+    look();
+  }, [built]);
+
+  // ---- The buttons. ----
+
+  const run: Run = (name, value) => {
+    // Somebody still writes in the panel of the part.
+    if (name !== "write" || !looks?.isPicked) frame.current?.contentWindow?.focus();
+    tell({ typeset: "do", name, value });
+  };
+  const folder = path.slice(0, path.lastIndexOf("/"));
+  /** Its own text; the last one while the page and the text differ in version. */
+  const own = useRef("");
+  if (looks?.start === undefined || looks.end === undefined) own.current = "";
+  else if (looksOf === talk.current.version) own.current = text.slice(looks.start, looks.end);
+  const source = own.current;
+  const isShowing = looks !== null && !looks.isHeld && (looks.isPicked || looks.atom !== undefined);
+  const isSource = panel?.isSource === true && panel.start === looks?.start;
+  const isClosed = panel?.isSource === false && panel.start === looks?.start;
+  // What was closed opens again with the next click.
+  const chosen = looks?.isPicked || looks?.atom ? looks.start : undefined;
+  useEffect(() => {
+    if (panel && !panel.isSource && panel.start !== chosen) setPanel(undefined);
+  }, [chosen]);
+  const area = room.current?.querySelector(".write-page")?.getBoundingClientRect();
+  const part = looks?.part;
+  /** A phone's keyboard takes its room from the page. */
+  const [height, setHeight] = useState<number>();
+  useEffect(() => {
+    const seen = window.visualViewport;
+    if (!seen) return;
+    const fit = () => setHeight(seen.height < innerHeight - 1 ? seen.height : undefined);
+    seen.addEventListener("resize", fit);
+    return () => seen.removeEventListener("resize", fit);
+  }, []);
+  const strip = { looks, run, pages, path, folder };
 
   // ---- The screen. ----
 
@@ -472,7 +574,7 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
   ];
   const [first] = errors;
   return (
-    <div class="write" data-view={view}>
+    <div class="write" data-view={view} style={height ? { height: `${height}px`, bottom: "auto" } : undefined}>
       <header class="write-top">
         <a class="write-back" href="/content" aria-label={t("Yazılara dön", "Back to the pages")}>
           <Arrow d="M19 12H5m6-6-6 6 6 6" />
@@ -525,7 +627,8 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
           )}
         </div>
       )}
-      <main class="write-room">
+      {view !== "text" && <Strip {...strip} isSmall={isSmall} />}
+      <main class="write-room" ref={room}>
         <div class="write-page" aria-busy={!isReady}>
           {site && src && (
             <iframe
@@ -542,6 +645,32 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
         </div>
         <div class="write-text code" ref={host} />
       </main>
+      {view !== "text" && area && !isSmall && (
+        <>
+          <Bubble {...strip} frame={area} />
+          {part && !looks.isRange && part.bottom > 0 && part.top < area.height && (
+            <div
+              class="tools-at"
+              style={{
+                left: `${area.left + Math.min(part.right + 12, area.width - 58)}px`,
+                top: `${area.top + Math.max(8, Math.min(part.top, area.height - 230))}px`,
+              }}
+            >
+              <Tools looks={looks} run={run} source={() => setPanel({ start: looks.start, isSource: true })} />
+            </div>
+          )}
+        </>
+      )}
+      {view !== "text" && area && ((isShowing && !isClosed) || isSource) && (
+        <Beside key={looks?.start} place={isSmall ? undefined : partPlace(looks?.box ?? part, area)}>
+          <PartPanel
+            {...strip}
+            source={source}
+            isSource={isSource}
+            close={() => setPanel(isSource ? undefined : { start: looks?.start, isSource: false })}
+          />
+        </Beside>
+      )}
       <footer class="write-foot">
         {lost || said ? (
           <p role="alert">{said || t("Program yanıt vermiyor.", "The program does not answer.")}</p>
@@ -567,6 +696,51 @@ function Desk({ page, file }: { page: Page; file: TextFile }) {
       </footer>
     </div>
   );
+}
+
+type Edit = { do: string; parts?: unknown[]; copy?: number };
+
+/** Whether the screen is a phone's. */
+function useSmall() {
+  const [query] = useState(() => matchMedia("(max-width: 860px)"));
+  const [isSmall, setSmall] = useState(query.matches);
+  useEffect(() => {
+    const follow = () => setSmall(query.matches);
+    query.addEventListener("change", follow);
+    return () => query.removeEventListener("change", follow);
+  }, [query]);
+  return isSmall;
+}
+
+/** Holds the panel of a part. It does not move away while it is in use. */
+function Beside({ place, children }: { place?: ReturnType<typeof partPlace>; children: ComponentChildren }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const held = useRef(place);
+  if (!place || !panel.current?.matches(":hover, :focus-within")) held.current = place;
+  return (
+    <div class="part-at" ref={panel} style={held.current}>
+      {children}
+    </div>
+  );
+}
+
+/** Beside what is chosen, below it or above it: where there is room. */
+function partPlace(box: Looks["box"], view: DOMRect) {
+  const [width, room] = [360, 300];
+  const { left, top, right, bottom } = box ?? { left: 0, top: 0, right: 0, bottom: 0 };
+  if (right + 76 + width < view.width) {
+    const y = Math.max(8, Math.min(top, view.height - room - 10));
+    return { left: `${view.left + right + 76}px`, top: `${view.top + y}px` };
+  }
+  const x = Math.max(10, Math.min(view.width - width - 70, left));
+  const isBelow = bottom + 14 + room < view.height;
+  const isAbove = top - 14 - room > 0;
+  return {
+    left: `${view.left + x}px`,
+    ...(isBelow || !isAbove
+      ? { top: `${view.top + Math.min(bottom + 14, view.height - room)}px` }
+      : { bottom: `${innerHeight - view.top - top + 14}px` }),
+  };
 }
 
 const Arrow = ({ d }: { d: string }) => (
