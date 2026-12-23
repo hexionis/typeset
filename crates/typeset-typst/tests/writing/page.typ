@@ -40,3 +40,26 @@ $ a / b $ <eq>
 #figure(image("a.png"), caption: [Cap]) <fig>
 
 #table(columns: 2, [a], [b])
+
+#align(center)[In the middle.]
+
+#align(right)[
+  == Aside
+]
+
+#par(justify: true)[Even on both sides.]
+
+#block(fill: rgb("#ffbf1f33"), inset: 1em, radius: 6pt)[In a box.
+
+Still in it.]
+
+#grid(columns: 2, gutter: 1em)[Left][Right]
+
+#table(
+  columns: (auto, 1fr),
+  table.header([Part], [Count]),
+  [Resistor], [],
+  table.cell(fill: rgb("#ffbf1f33"))[*LED*], $x$,
+)
+
+A #page-link("b.typ")[page of this site].

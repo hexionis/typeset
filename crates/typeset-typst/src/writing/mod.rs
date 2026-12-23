@@ -10,13 +10,18 @@
 //!
 //! Places are counted in UTF-16 units, as browsers count them.
 
+mod cells;
 mod change;
 mod read;
 mod runs;
+mod turn;
 mod write;
+
+use std::ops::Range;
 
 use serde::Serialize;
 
+pub use cells::Cells;
 pub use change::{Change, Edit, Part, PartKind, Refused, change};
 pub use runs::{Marks, Run};
 
@@ -33,6 +38,10 @@ pub enum BlockKind {
     List,
     Terms,
     Quote,
+    /// Paragraphs in a `#block`.
+    Box,
+    Table,
+    Grid,
     Code,
     Math,
     /// Any other Typst.
@@ -51,6 +60,18 @@ pub struct Block {
     /// The function it calls, if it is one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// `center`, `right`, `justify`: what `#align` or `#par` around it says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub align: Option<String>,
+    /// The colour of a box.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<String>,
+    /// What is in the brackets of a command around it.
+    #[serde(skip)]
+    pub(crate) inner: Option<Range<usize>>,
+    /// The command around it says nothing that would be lost without it.
+    #[serde(skip)]
+    pub(crate) is_simple: bool,
     /// Where it can be written in. None if only its Typst can be changed.
     pub fields: Vec<Field>,
 }
@@ -63,6 +84,9 @@ pub struct Field {
     /// The item of a list it is the first text of.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub item: Option<Item>,
+    /// Which cell of a table or grid it is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cell: Option<usize>,
     pub runs: Vec<Run>,
 }
 

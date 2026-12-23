@@ -11,7 +11,7 @@ use std::path::Path;
 use generate::{damaged, page};
 use proptest::prelude::*;
 use typeset_typst::writing::{
-    Block, BlockKind, Change, Edit, Marks, Part, PartKind, Refused, Run, blocks, change,
+    Block, BlockKind, Cells, Change, Edit, Marks, Part, PartKind, Refused, Run, blocks, change,
 };
 use typeset_typst::{Environment, EnvironmentOptions};
 
@@ -82,6 +82,11 @@ fn source() -> impl Strategy<Value = String> {
             Just("+ a\n+ b\n\n  c".to_owned()),
             Just("#quote(block: true)[\n  One.\n\n  Two *three*.\n]".to_owned()),
             Just("/ a: b\n/ c: d".to_owned()),
+            Just("#align(center)[One\ntwo.\n\nThree]".to_owned()),
+            Just("#align(right)[\n== Head <a>\n]".to_owned()),
+            Just("#block(fill: rgb(\"#ffbf1f33\"))[a\n\nb]".to_owned()),
+            Just("#table(columns: 2, table.header([a], [b]), [c], [*d*],\n  [], [f],)".to_owned()),
+            Just("#grid(columns: (1fr, auto), align: (left, right))[a][b]".to_owned()),
             Just("= Head <label>".to_owned()),
             page(),
         ],
@@ -224,7 +229,8 @@ fn a_page_as_blocks() {
 fn the_page_says_where_its_parts_are() {
     let text = include_str!("writing/page.typ")
         .replace(", #unknown(1)[kept]", "")
-        .replace("image(\"a.png\")", "[]");
+        .replace("image(\"a.png\")", "[]")
+        .replace("#page-link(\"b.typ\")", "#link(\"https://b.org\")");
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("main.typ"), "").unwrap();
     let mut environment = Environment::new(&EnvironmentOptions::new(dir.path())).unwrap();
@@ -245,13 +251,16 @@ fn the_page_says_where_its_parts_are() {
     let mut missing = Vec::new();
     for block in blocks(&text) {
         for field in &block.fields {
-            let names = ["p", "h2", "li", "dt", "dd"];
+            let names = ["p", "h2", "h3", "li", "dt", "dd"];
             // The sign of a heading belongs to it.
             let start = match block.kind {
                 BlockKind::Heading => block.start,
+                // `#par` is the paragraph.
+                _ if block.align.as_deref() == Some("justify") => block.start,
                 _ => field.start,
             };
-            if !is_there(start, field.end, &names) {
+            // Which cell it is says enough.
+            if field.cell.is_none() && !is_there(start, field.end, &names) {
                 missing.push(format!("{:?} at {start}", field.runs));
             }
             for run in &field.runs {
@@ -397,7 +406,40 @@ proptest! {
             let parts = vec![next(new.clone())];
             let last = (i + 1).min(before.len() - 1);
             check(&Edit::Insert { after: Some(block.start), parts }, (i, last))?;
+            for up in [true, false] {
+                let edit = Edit::Move { block: block.start, up };
+                check(&edit, (i.saturating_sub(1), last))?;
+            }
+            for to in [None, Some("center"), Some("justify")] {
+                let to = to.map(str::to_owned);
+                let (first, end) = (block.start, block.start);
+                check(&Edit::Align { first, last: end, to }, (i, i))?;
+            }
             for field in &block.fields {
+                for to in [
+                    PartKind::Text,
+                    PartKind::Heading(2),
+                    PartKind::Item { depth: 0, ordered: true },
+                    PartKind::Item { depth: 0, ordered: false },
+                    PartKind::Quote,
+                    PartKind::Box("#1f8a5b".to_owned()),
+                ] {
+                    let last = before[last].fields.last().map_or(field.start, |it| it.start);
+                    for last in [field.start, last.max(field.start)] {
+                        let to = to.clone();
+                        check(&Edit::Turn { first: field.start, last, to }, (i, before.len() - 1))?;
+                    }
+                }
+                for to in [None, Some("right".to_owned())] {
+                    let (first, last) = (field.start, field.start);
+                    check(&Edit::Align { first, last, to }, (i, i))?;
+                }
+                for what in [
+                    Cells::RowBefore, Cells::RowAfter, Cells::RowRemove,
+                    Cells::ColumnBefore, Cells::ColumnAfter, Cells::ColumnRemove,
+                ] {
+                    check(&Edit::Cells { field: field.start, what }, (i, i))?;
+                }
                 check(&Edit::Back { field: field.start }, (i.saturating_sub(1), i))?;
                 check(&Edit::Indent { field: field.start }, (i, i))?;
             }
@@ -408,11 +450,211 @@ proptest! {
 /// `kind` is used by the snapshot alone; this keeps the list of kinds whole.
 #[test]
 fn every_kind_is_on_the_page() {
-    use BlockKind::{Code, Comment, Heading, List, Math, Quote, Rule, Terms, Text, Typst};
+    use BlockKind::{
+        Box, Code, Comment, Grid, Heading, List, Math, Quote, Rule, Table, Terms, Text, Typst,
+    };
     let found = blocks(include_str!("writing/page.typ"));
     for kind in [
-        Rule, Comment, Heading, Text, List, Terms, Quote, Code, Math, Typst,
+        Rule, Comment, Heading, Text, List, Terms, Quote, Box, Table, Grid, Code, Math, Typst,
     ] {
         assert!(found.iter().any(|block| block.kind == kind), "{kind:?}");
     }
+}
+
+/// What the buttons do to a text.
+#[test]
+fn blocks_become_others() {
+    let place = |text: &str, what: &str| {
+        let at = text.find(what).unwrap();
+        let mut fields = blocks(text).into_iter().flat_map(|it| it.fields);
+        fields
+            .find(|it| {
+                byte(text, it.start) <= at
+                    && at < byte(text, it.end).max(at + 1)
+                    && at <= byte(text, it.end)
+            })
+            .unwrap()
+            .start
+    };
+    let turn = |text: &str, first: &str, last: &str, to: PartKind| {
+        let edit = Edit::Turn {
+            first: place(text, first),
+            last: place(text, last),
+            to,
+        };
+        change(text, &edit).map(|it| with(text, &it))
+    };
+    let item = |ordered| PartKind::Item { depth: 0, ordered };
+    let gold = || PartKind::Box("#ffbf1f".to_owned());
+    let cases = [
+        (
+            "One\n\nTwo\n",
+            "One",
+            "One",
+            PartKind::Heading(2),
+            "== One\n\nTwo\n",
+        ),
+        (
+            "= One <a>\n\nTwo\n",
+            "One",
+            "One",
+            PartKind::Heading(3),
+            "=== One <a>\n\nTwo\n",
+        ),
+        ("= One\nTwo\n", "One", "One", PartKind::Text, "One\n\nTwo\n"),
+        (
+            "One\nmore\n\nTwo\n",
+            "One",
+            "Two",
+            item(false),
+            "- One more\n- Two\n",
+        ),
+        (
+            "- a\n- b\n  - c\n- d\n",
+            "b",
+            "b",
+            item(true),
+            "+ a\n+ b\n  - c\n+ d\n",
+        ),
+        (
+            "- a\n- b\n- c\n",
+            "b",
+            "b",
+            PartKind::Text,
+            "- a\n\nb\n\n- c\n",
+        ),
+        (
+            "- a\n- b\n",
+            "a",
+            "b",
+            PartKind::Quote,
+            "#quote(block: true)[a\n\nb]\n",
+        ),
+        (
+            "#quote(block: true)[a\n\nb]\n",
+            "a",
+            "a",
+            PartKind::Text,
+            "a\n\nb\n",
+        ),
+        (
+            "a\n\nb",
+            "a",
+            "a",
+            gold(),
+            "#block(fill: rgb(\"#ffbf1f33\"), inset: 1em, radius: 6pt)[a]\n\nb",
+        ),
+        (
+            "#align(center)[a]\n",
+            "a]",
+            "a]",
+            PartKind::Heading(1),
+            "#align(center)[\n= a\n]\n",
+        ),
+        (
+            "a \\] b\n",
+            "a",
+            "a",
+            PartKind::Quote,
+            "#quote(block: true)[a \\] b]\n",
+        ),
+    ];
+    for (text, first, last, to, wanted) in cases {
+        assert_eq!(
+            turn(text, first, last, to.clone()).as_deref(),
+            Ok(wanted),
+            "{text:?} {to:?}"
+        );
+    }
+    // What it says besides would be lost.
+    let text = "#quote(block: true, attribution: [X])[a]";
+    assert_eq!(turn(text, "a]", "a]", PartKind::Text), Err(Refused::Unsaid));
+
+    let align = |text: &str, to: Option<&str>| {
+        let block = &blocks(text)[0];
+        let start = block.fields.first().map_or(block.start, |it| it.start);
+        let to = to.map(str::to_owned);
+        let edit = Edit::Align {
+            first: start,
+            last: start,
+            to,
+        };
+        with(text, &change(text, &edit).unwrap())
+    };
+    for (text, to, wanted) in [
+        ("One\ntwo\n", "center", "#align(center)[One\ntwo]\n"),
+        ("= One\n", "right", "#align(right)[\n= One\n]\n"),
+        ("One\n", "justify", "#par(justify: true)[One]\n"),
+        (
+            "#image(\"a.png\")\n",
+            "center",
+            "#align(center)[\n#image(\"a.png\")\n]\n",
+        ),
+    ] {
+        assert_eq!(align(text, Some(to)), wanted);
+        assert_eq!(align(wanted, None), text);
+    }
+    assert_eq!(
+        align("#align(center)[One]", Some("right")),
+        "#align(right)[One]"
+    );
+
+    let text = "#table(\n  columns: 2,\n  table.header([A], [B]),\n  [c], [d],\n)\n";
+    let cells = |what, cell: &str| {
+        let edit = Edit::Cells {
+            field: place(text, cell),
+            what,
+        };
+        change(text, &edit).map(|it| with(text, &it))
+    };
+    let table = |columns: usize, rows: &str| {
+        Ok(format!(
+            "#table(\n  columns: {columns},\n  table.header({rows},\n)\n"
+        ))
+    };
+    assert_eq!(
+        cells(Cells::RowAfter, "A]"),
+        table(2, "[A], [B]),\n  [], [],\n  [c], [d]")
+    );
+    assert_eq!(
+        cells(Cells::RowAfter, "d]"),
+        table(2, "[A], [B]),\n  [c], [d],\n  [], []")
+    );
+    assert_eq!(
+        cells(Cells::RowBefore, "d]"),
+        table(2, "[A], [B]),\n  [], [],\n  [c], [d]")
+    );
+    assert_eq!(
+        cells(Cells::RowRemove, "d]"),
+        Ok("#table(\n  columns: 2,\n  table.header([A], [B]),\n)\n".into())
+    );
+    assert_eq!(cells(Cells::RowRemove, "A]"), Err(Refused::Nothing));
+    assert_eq!(
+        cells(Cells::ColumnAfter, "A]"),
+        table(3, "[A], [], [B]),\n  [c], [], [d]")
+    );
+    assert_eq!(cells(Cells::ColumnRemove, "d]"), table(1, "[A]),\n  [c]"));
+
+    let text = "= A\nOne\n\n$ x $\n";
+    let last = blocks(text)[2].start;
+    let up = change(
+        text,
+        &Edit::Move {
+            block: last,
+            up: true,
+        },
+    )
+    .unwrap();
+    assert_eq!(with(text, &up), "= A\n$ x $\n\nOne\n");
+    let write = |new: &str| {
+        change(
+            text,
+            &Edit::Write {
+                block: last,
+                text: new.into(),
+            },
+        )
+    };
+    assert_eq!(with(text, &write("$ y $").unwrap()), "= A\nOne\n\n$ y $\n");
+    assert_eq!(write("$ y"), Err(Refused::Unsaid));
 }

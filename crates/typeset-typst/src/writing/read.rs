@@ -8,6 +8,9 @@ use typst_syntax::{LinkedNode, SyntaxKind, parse};
 use super::runs::{BREAK, Marks, Run, is_space, tidy};
 use super::{Block, BlockKind, Field, Item};
 
+/// What the address of a link to a page of the site starts with.
+pub(super) const PAGE: &str = "typeset-page:";
+
 /// Commands that stay among the words around them.
 const INLINE: &[&str] = &[
     "box",
@@ -19,6 +22,7 @@ const INLINE: &[&str] = &[
     "link",
     "lower",
     "overline",
+    "page-link",
     "ref",
     "smallcaps",
     "smartquote",
@@ -59,12 +63,7 @@ const BLOCKS: &[&str] = &[
 
 pub(super) fn blocks(text: &str) -> Vec<Block> {
     let root = parse(text);
-    let mut reader = Reader {
-        text,
-        blocks: Vec::new(),
-        words: Vec::new(),
-        is_apart: true,
-    };
+    let mut reader = Reader::new(text);
     reader.read(&LinkedNode::new(&root));
     reader.blocks
 }
@@ -74,12 +73,7 @@ pub(super) fn blocks(text: &str) -> Vec<Block> {
 /// if it is no such text.
 pub(super) fn pieces(text: &str) -> Option<Vec<(Range<usize>, Vec<Run>)>> {
     let root = parse(text);
-    let reader = Reader {
-        text,
-        blocks: Vec::new(),
-        words: Vec::new(),
-        is_apart: true,
-    };
+    let reader = Reader::new(text);
     let nodes = nodes(&LinkedNode::new(&root));
     let mut pieces = Vec::new();
     for unit in units(&nodes) {
@@ -114,6 +108,15 @@ struct Reader<'a> {
 }
 
 impl<'a> Reader<'a> {
+    fn new(text: &'a str) -> Self {
+        Self {
+            text,
+            blocks: Vec::new(),
+            words: Vec::new(),
+            is_apart: true,
+        }
+    }
+
     fn read(&mut self, root: &LinkedNode<'a>) {
         for node in root.children() {
             match node.kind() {
@@ -158,6 +161,10 @@ impl<'a> Reader<'a> {
             end: range.end,
             level: None,
             name: None,
+            align: None,
+            fill: None,
+            inner: None,
+            is_simple: false,
             fields,
         });
     }
@@ -275,13 +282,11 @@ impl<'a> Reader<'a> {
                 }
                 continue;
             }
-            let fields = if kind == BlockKind::Quote {
-                self.body_fields(unit).unwrap_or_default()
-            } else {
-                Vec::new()
-            };
-            self.push(kind, range, fields);
-            self.blocks.last_mut().expect("just pushed").name = unit.name.clone();
+            self.push(kind, range, Vec::new());
+            let mut block = self.blocks.pop().expect("just pushed");
+            block.name.clone_from(&unit.name);
+            self.command(unit, &mut block);
+            self.blocks.push(block);
         }
         if let Some(from) = from {
             self.paragraph(&words[from..]);
@@ -342,13 +347,82 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// What can be written in a command, and what it says about that.
+    fn command(&self, unit: &Unit<'a>, block: &mut Block) {
+        let Some(call) = &unit.call else { return };
+        match (block.kind, unit.name.as_deref()) {
+            (BlockKind::Quote, _) => {
+                block.fields = self.body_fields(call).unwrap_or_default();
+                block.inner = body_of(call).map(|body| body.range());
+                block.is_simple = names_of(call).is_some_and(|names| names == ["block"]);
+            }
+            (BlockKind::Typst, Some("block")) => {
+                let fields = self.body_fields(call).filter(|it| !it.is_empty());
+                let Some(fields) = fields else { return };
+                block.kind = BlockKind::Box;
+                block.fields = fields;
+                block.inner = body_of(call).map(|body| body.range());
+                block.fill = fill_of(call);
+                block.is_simple = names_of(call).is_some_and(|names| {
+                    let known = ["fill", "inset", "radius"];
+                    names.iter().all(|name| known.contains(&name.as_str()))
+                });
+            }
+            (BlockKind::Typst, Some("align" | "par")) => {
+                let (Some(align), Some(body)) = (align_of(call), body_of(call)) else {
+                    return;
+                };
+                block.align = Some(align);
+                block.inner = Some(body.range());
+                block.is_simple = true;
+                let mut reader = Self::new(self.text);
+                reader.read(&body);
+                let is_text = |it: &Block| it.kind == BlockKind::Text && it.align.is_none();
+                let is_text = !reader.blocks.is_empty() && reader.blocks.iter().all(is_text);
+                match reader.blocks.as_mut_slice() {
+                    [one] if one.kind == BlockKind::Heading && !one.fields.is_empty() => {
+                        block.kind = BlockKind::Heading;
+                        block.level = one.level;
+                        block.inner = Some(one.start..one.end);
+                        block.fields = std::mem::take(&mut one.fields);
+                    }
+                    // A `#par` is one paragraph.
+                    all if is_text
+                        && (all.len() == 1 || block.name.as_deref() == Some("align")) =>
+                    {
+                        block.kind = BlockKind::Text;
+                        block.fields = reader.blocks.into_iter().flat_map(|it| it.fields).collect();
+                    }
+                    _ => {}
+                }
+            }
+            (BlockKind::Typst, Some("table" | "grid")) => {
+                let Some(cells) = super::cells::cells(call) else {
+                    return;
+                };
+                let fields = cells.iter().enumerate().filter_map(|(i, cell)| {
+                    let body = child(cell.body.as_ref()?, SyntaxKind::Markup)?;
+                    let mut field = self.field(&nodes(&body), body.range().start)?;
+                    field.cell = Some(i);
+                    Some(field)
+                });
+                block.fields = fields.collect();
+                if !block.fields.is_empty() {
+                    let is_table = unit.name.as_deref() == Some("table");
+                    block.kind = if is_table {
+                        BlockKind::Table
+                    } else {
+                        BlockKind::Grid
+                    };
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// The paragraphs in the only content a command has.
-    fn body_fields(&self, unit: &Unit<'a>) -> Option<Vec<Field>> {
-        let args = child(unit.call.as_ref()?, SyntaxKind::Args)?;
-        let block = args
-            .children()
-            .rfind(|it| it.kind() == SyntaxKind::ContentBlock)?;
-        let body = child(&block, SyntaxKind::Markup)?;
+    fn body_fields(&self, call: &LinkedNode<'a>) -> Option<Vec<Field>> {
+        let body = body_of(call)?;
         let mut fields = Vec::new();
         let all = nodes(&body);
         for words in all.split(|it| it.kind() == SyntaxKind::Parbreak) {
@@ -369,6 +443,7 @@ impl<'a> Reader<'a> {
             start,
             end: words.last().map_or(start, |it| it.range().end),
             item: None,
+            cell: None,
             runs: tidy(&runs),
         })
     }
@@ -524,7 +599,71 @@ fn units<'a>(nodes: &[LinkedNode<'a>]) -> Vec<Unit<'a>> {
     units
 }
 
-fn child<'a>(node: &LinkedNode<'a>, kind: SyntaxKind) -> Option<LinkedNode<'a>> {
+/// The last content among the arguments of `call`.
+fn body_of<'a>(call: &LinkedNode<'a>) -> Option<LinkedNode<'a>> {
+    let args = child(call, SyntaxKind::Args)?;
+    let block = args
+        .children()
+        .rfind(|it| it.kind() == SyntaxKind::ContentBlock)?;
+    child(&block, SyntaxKind::Markup)
+}
+
+/// The names of all arguments but one content; `None` if there are others
+/// without a name.
+fn names_of(call: &LinkedNode<'_>) -> Option<Vec<String>> {
+    let mut names = Vec::new();
+    let mut contents = 0;
+    for arg in call.cast::<ast::FuncCall<'_>>()?.args().items() {
+        match arg {
+            ast::Arg::Named(arg) => names.push(arg.name().get().to_string()),
+            ast::Arg::Pos(ast::Expr::ContentBlock(_)) => contents += 1,
+            _ => return None,
+        }
+    }
+    (contents == 1).then_some(names)
+}
+
+/// The colour of a box: `rgb("#rrggbb")`, or with how much of it shows.
+fn fill_of(call: &LinkedNode<'_>) -> Option<String> {
+    let args = call.cast::<ast::FuncCall<'_>>()?.args();
+    args.items().find_map(|arg| match arg {
+        ast::Arg::Named(arg) if arg.name().get() == "fill" => {
+            let mut hex = hex(arg.expr())?;
+            if hex.len() == 9 {
+                hex.truncate(7);
+            }
+            is_color(&hex).then_some(hex)
+        }
+        _ => None,
+    })
+}
+
+/// `#align(center)[…]`, `#par(justify: true)[…]`.
+fn align_of(call: &LinkedNode<'_>) -> Option<String> {
+    let call = call.cast::<ast::FuncCall<'_>>()?;
+    let mut args = call.args().items();
+    let (Some(first), Some(ast::Arg::Pos(ast::Expr::ContentBlock(_))), None) =
+        (args.next(), args.next(), args.next())
+    else {
+        return None;
+    };
+    let ast::Expr::Ident(name) = call.callee() else {
+        return None;
+    };
+    match (name.as_str(), first) {
+        ("align", ast::Arg::Pos(ast::Expr::Ident(to))) => {
+            let to = to.as_str();
+            matches!(to, "left" | "center" | "right" | "start" | "end").then(|| to.to_owned())
+        }
+        ("par", ast::Arg::Named(arg)) if arg.name().get() == "justify" => match arg.expr() {
+            ast::Expr::Bool(on) if on.get() => Some("justify".to_owned()),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+pub(super) fn child<'a>(node: &LinkedNode<'a>, kind: SyntaxKind) -> Option<LinkedNode<'a>> {
     node.children().find(|it| it.kind() == kind)
 }
 
@@ -640,6 +779,11 @@ fn look<'a>(call: &LinkedNode<'a>, marks: &Marks) -> Option<(Marks, Option<Linke
                 }
             }
         }
+        ("page-link", [], Some(to)) if body && !to.starts_with('<') => {
+            if marks.link.replace(format!("{PAGE}{to}")).is_some() {
+                return None;
+            }
+        }
         ("link", [], Some(to)) => {
             if marks.link.replace(to.clone()).is_some() {
                 return None;
@@ -657,6 +801,10 @@ fn look<'a>(call: &LinkedNode<'a>, marks: &Marks) -> Option<(Marks, Option<Linke
 
 /// `rgb("#rrggbb")`.
 fn color(value: ast::Expr<'_>) -> Option<String> {
+    hex(value).filter(|hex| is_color(hex))
+}
+
+fn hex(value: ast::Expr<'_>) -> Option<String> {
     let ast::Expr::FuncCall(call) = value else {
         return None;
     };
@@ -668,7 +816,7 @@ fn color(value: ast::Expr<'_>) -> Option<String> {
         return None;
     };
     let hex = hex.get().to_ascii_lowercase();
-    (name.as_str() == "rgb" && is_color(&hex)).then(|| hex.to_string())
+    (name.as_str() == "rgb").then(|| hex.to_string())
 }
 
 pub(super) fn is_color(hex: &str) -> bool {

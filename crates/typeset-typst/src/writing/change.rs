@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::runs::{Marks, Run, tidy};
 use super::write::{is_sound, with_links, write, write_after};
-use super::{Block, BlockKind, Field, Places, read};
+use super::{Block, BlockKind, Cells, Field, Places, read};
 
 /// Something done on the page. Fields and blocks are named by their start.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -33,6 +33,27 @@ pub enum Edit {
     Indent { field: usize },
     /// The block goes.
     Remove { block: usize },
+    /// The fields from `first` to `last` become something else: a paragraph
+    /// a heading, a list its paragraphs.
+    Turn {
+        first: usize,
+        last: usize,
+        to: PartKind,
+    },
+    /// The blocks of the fields from `first` to `last`, or the block at
+    /// `first`, stand `to` the `center`, the `right` or `justify`; none where
+    /// the theme puts them.
+    Align {
+        first: usize,
+        last: usize,
+        to: Option<String>,
+    },
+    /// The block and the one before or after it change places.
+    Move { block: usize, up: bool },
+    /// The block is this Typst now.
+    Write { block: usize, text: String },
+    /// Rows and columns of the table or grid the field is a cell of.
+    Cells { field: usize, what: Cells },
 }
 
 /// Text that gets a place of its own.
@@ -44,7 +65,7 @@ pub struct Part {
     pub runs: Vec<Run>,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PartKind {
     /// What follows when somebody presses Enter: another item after an item,
@@ -57,8 +78,13 @@ pub enum PartKind {
         depth: usize,
         ordered: bool,
     },
+    Quote,
+    /// A box of this colour (`#rrggbb`).
+    Box(String),
     /// Its lines are letters without looks.
     Code,
+    /// Its letters are Typst.
+    Typst,
 }
 
 /// The range to replace, and with what.
@@ -108,6 +134,11 @@ pub fn change(text: &str, edit: &Edit) -> Result<Change, Refused> {
         Edit::Back { field } => page.back(byte(*field)?),
         Edit::Indent { field } => page.indent(byte(*field)?),
         Edit::Remove { block } => page.remove(byte(*block)?),
+        Edit::Turn { first, last, to } => page.turn(byte(*first)?, byte(*last)?, to),
+        Edit::Align { first, last, to } => page.align(byte(*first)?, byte(*last)?, to.as_deref()),
+        Edit::Move { block, up } => page.swap(byte(*block)?, *up),
+        Edit::Write { block, text } => page.write(byte(*block)?, text),
+        Edit::Cells { field, what } => page.cells(byte(*field)?, *what),
     }?;
     let after = page.with(&change);
     let after = Places::new(&after);
@@ -119,15 +150,15 @@ pub fn change(text: &str, edit: &Edit) -> Result<Change, Refused> {
     Ok(change)
 }
 
-struct Page<'a> {
-    text: &'a str,
-    blocks: Vec<Block>,
+pub(super) struct Page<'a> {
+    pub(super) text: &'a str,
+    pub(super) blocks: Vec<Block>,
 }
 
 /// What a reader finds: the runs of a field, or the Typst of a block without
 /// one.
 #[derive(Debug, Clone, PartialEq)]
-enum Said {
+pub(super) enum Said {
     Runs(Vec<Run>),
     Typst(String),
 }
@@ -143,7 +174,7 @@ impl Said {
     }
 }
 
-fn said(text: &str, blocks: &[Block]) -> Vec<Said> {
+pub(super) fn said(text: &str, blocks: &[Block]) -> Vec<Said> {
     let mut said = Vec::new();
     for block in blocks {
         if block.fields.is_empty() {
@@ -169,13 +200,13 @@ impl<'a> Page<'a> {
         }
     }
 
-    fn with(&self, change: &Change) -> String {
+    pub(super) fn with(&self, change: &Change) -> String {
         let (before, after) = (&self.text[..change.start], &self.text[change.end..]);
         [before, &change.text, after].concat()
     }
 
     /// The block and field that start at `start`.
-    fn field(&self, start: usize) -> Result<(usize, usize), Refused> {
+    pub(super) fn field(&self, start: usize) -> Result<(usize, usize), Refused> {
         let found = self.blocks.iter().enumerate().find_map(|(b, block)| {
             let f = block.fields.iter().position(|field| field.start == start)?;
             Some((b, f))
@@ -184,7 +215,7 @@ impl<'a> Page<'a> {
     }
 
     /// How many things are said before the field.
-    fn count_before(&self, (block, field): (usize, usize)) -> usize {
+    pub(super) fn count_before(&self, (block, field): (usize, usize)) -> usize {
         let before = self.blocks[..block].iter().map(|it| it.fields.len().max(1));
         before.sum::<usize>() + field
     }
@@ -192,7 +223,7 @@ impl<'a> Page<'a> {
     /// The first of the changes that `make` makes, plainly and then strictly,
     /// after which the page says what it said, but `parts` instead of
     /// `count` things from the thing `from` on.
-    fn checked(
+    pub(super) fn checked(
         &self,
         from: usize,
         count: usize,
@@ -252,8 +283,23 @@ impl<'a> Page<'a> {
                 offset: None,
             });
         }
+        // One of several paragraphs in a command.
+        let is_in = matches!(
+            block.kind,
+            BlockKind::Text | BlockKind::Quote | BlockKind::Box
+        ) && block.fields.len() > 1;
+        if runs.is_empty() && rest.is_empty() && is_in && at.0 == end.0 {
+            if end.1 + 1 - at.1 == block.fields.len() {
+                return self.remove(block.start);
+            }
+            let range = match block.fields.get(end.1 + 1) {
+                Some(next) => field.start..next.start,
+                None => block.fields[at.1 - 1].end..field_end,
+            };
+            return self.checked(from, to + 1 - from, &[], |_| (range.clone(), String::new()));
+        }
         // A paragraph without a text is none.
-        if runs.is_empty() && block.kind == BlockKind::Text {
+        if runs.is_empty() && block.kind == BlockKind::Text && !is_in {
             return match rest {
                 [] if at.0 == end.0 => self.remove(block.start),
                 [] => self.checked(from, to + 1 - from, &[], |_| {
@@ -356,7 +402,7 @@ impl<'a> Page<'a> {
 
     /// The empty line a new block needs after the block `index`, if there is
     /// none yet.
-    fn gap_after(&self, index: usize) -> &'static str {
+    pub(super) fn gap_after(&self, index: usize) -> &'static str {
         let end = self.blocks[index].end;
         let gap = self
             .blocks
@@ -398,21 +444,22 @@ impl<'a> Page<'a> {
             let is_kept = way == Way::Kept && i + 1 == parts.len();
             let words = is_kept.then(|| kept(("", old), &runs)).flatten();
             let words = words.unwrap_or_else(|| write(&runs, way == Way::Strict));
-            let (marker, is_item) = match part.kind {
+            let (marker, is_item) = match &part.kind {
                 PartKind::Next => match after.and_then(|(_, field)| field.item) {
                     Some(item) => (if item.ordered { "+ " } else { "- " }.to_owned(), true),
                     None => (String::new(), false),
                 },
                 PartKind::Text => (String::new(), false),
                 PartKind::Heading(level) => {
-                    let signs = usize::from(level.clamp(1, 6));
+                    let signs = usize::from(*level.clamp(&1, &6));
                     (format!("{} ", "=".repeat(signs)), false)
                 }
                 PartKind::Item { depth, ordered } => {
-                    let marker = if ordered { "+ " } else { "- " };
-                    (format!("{}{marker}", "  ".repeat(depth.min(16))), true)
+                    let marker = if *ordered { "+ " } else { "- " };
+                    (format!("{}{marker}", "  ".repeat(*depth.min(&16))), true)
                 }
-                PartKind::Code => (String::new(), false),
+                PartKind::Quote | PartKind::Box(_) => (opening(&part.kind)?, false),
+                PartKind::Code | PartKind::Typst => (String::new(), false),
             };
             if i > 0 || after.is_some() {
                 text.push_str(if is_item && was_item { "\n" } else { "\n\n" });
@@ -422,6 +469,8 @@ impl<'a> Page<'a> {
             text.push_str(&marker);
             text.push_str(&match part.kind {
                 PartKind::Code => fenced(&part.runs),
+                PartKind::Typst => typst_of(&part.runs),
+                PartKind::Quote | PartKind::Box(_) => format!("{words}]"),
                 _ => words,
             });
         }
@@ -482,6 +531,19 @@ impl<'a> Page<'a> {
                 (start..field.end, text)
             });
             return change.map(at_start);
+        }
+        if matches!(block.kind, BlockKind::Table | BlockKind::Grid) {
+            return Err(Refused::Nothing);
+        }
+        // Out of the command that is around it.
+        if at.1 == 0 && matches!(block.kind, BlockKind::Quote | BlockKind::Box) {
+            return self.turn(start, start, &PartKind::Text).map(at_start);
+        }
+        if block.align.is_some() && block.kind == BlockKind::Heading {
+            return self.turn(start, start, &PartKind::Text).map(at_start);
+        }
+        if block.align.is_some() && at.1 == 0 {
+            return self.align(start, start, None).map(at_start);
         }
         if block.kind == BlockKind::Heading {
             let mut runs = field.runs.clone();
@@ -575,7 +637,7 @@ impl<'a> Page<'a> {
         }
     }
 
-    fn remove(&self, start: usize) -> Result<Change, Refused> {
+    pub(super) fn remove(&self, start: usize) -> Result<Change, Refused> {
         let index = self.blocks.iter().position(|block| block.start == start);
         let index = index.ok_or(Refused::Stale)?;
         let block = &self.blocks[index];
@@ -591,7 +653,7 @@ impl<'a> Page<'a> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Way {
+pub(super) enum Way {
     /// With the bytes of the old text where it says the same.
     Kept,
     Plain,
@@ -607,7 +669,7 @@ fn first_part(part: &Part) -> Part {
     part
 }
 
-fn ready(part: &Part) -> Result<Vec<Run>, Refused> {
+pub(super) fn ready(part: &Part) -> Result<Vec<Run>, Refused> {
     if !is_sound(&part.runs) {
         return Err(Refused::Unsaid);
     }
@@ -616,13 +678,36 @@ fn ready(part: &Part) -> Result<Vec<Run>, Refused> {
 
 /// What a page says after `parts` came into it.
 fn expected(parts: &[Part]) -> Result<Vec<Said>, Refused> {
-    parts
-        .iter()
-        .map(|part| match part.kind {
-            PartKind::Code => Ok(Said::Typst(fenced(&part.runs))),
-            _ => ready(part).map(Said::Runs),
-        })
-        .collect()
+    let mut all = Vec::new();
+    for part in parts {
+        match part.kind {
+            PartKind::Code => all.push(Said::Typst(fenced(&part.runs))),
+            PartKind::Typst => {
+                let text = typst_of(&part.runs);
+                all.extend(said(&text, &read::blocks(&text)));
+            }
+            _ => all.push(Said::Runs(ready(part)?)),
+        }
+    }
+    Ok(all)
+}
+
+/// What `runs` say, as it is.
+fn typst_of(runs: &[Run]) -> String {
+    let text: String = runs.iter().map(|run| run.text.as_str()).collect();
+    text.trim().to_owned()
+}
+
+/// The start of a quotation or a box, up to its text.
+pub(super) fn opening(kind: &PartKind) -> Option<String> {
+    match kind {
+        PartKind::Quote => Some("#quote(block: true)[".to_owned()),
+        // It shows on light and dark pages: only a breath of the colour.
+        PartKind::Box(color) if read::is_color(color) => Some(format!(
+            "#block(fill: rgb(\"{color}33\"), inset: 1em, radius: 6pt)["
+        )),
+        _ => None,
+    }
 }
 
 /// Lines of code between fences longer than any in them.

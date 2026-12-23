@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 
 use typst_syntax::{is_ident, link_prefix};
 
-use super::read::is_color;
+use super::read::{PAGE, is_color};
 use super::runs::{Marks, Run, tidy};
 use crate::edit::string_literal;
 
@@ -107,6 +107,8 @@ fn call(marks: &Marks, i: usize) -> Option<String> {
         0 => marks.link.as_deref().map(|to| {
             if to.starts_with('<') {
                 format!("#link({to})")
+            } else if let Some(page) = to.strip_prefix(PAGE) {
+                format!("#page-link({})", string_literal(page))
             } else {
                 format!("#link({})", string_literal(to))
             }
@@ -212,7 +214,11 @@ impl Writer {
             link: None,
             ..run.marks.clone()
         } == Marks::default();
-        if !is_alone || run.marks.link.as_deref() != Some(&run.text) || run.text.starts_with('<') {
+        if !is_alone
+            || run.marks.link.as_deref() != Some(&run.text)
+            || run.text.starts_with('<')
+            || run.text.starts_with(PAGE)
+        {
             return false;
         }
         let is_plain = !self.is_strict

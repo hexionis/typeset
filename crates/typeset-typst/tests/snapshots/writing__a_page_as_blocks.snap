@@ -1,5 +1,6 @@
 ---
 source: crates/typeset-typst/tests/writing.rs
+assertion_line: 223
 expression: blocks
 ---
 [
@@ -467,10 +468,223 @@ expression: blocks
     "fields": []
   },
   {
-    "kind": "typst",
+    "kind": "table",
     "start": 825,
     "end": 853,
     "name": "table",
-    "fields": []
+    "fields": [
+      {
+        "start": 845,
+        "end": 846,
+        "cell": 0,
+        "runs": [
+          {
+            "text": "a"
+          }
+        ]
+      },
+      {
+        "start": 850,
+        "end": 851,
+        "cell": 1,
+        "runs": [
+          {
+            "text": "b"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "text",
+    "start": 855,
+    "end": 885,
+    "name": "align",
+    "align": "center",
+    "fields": [
+      {
+        "start": 870,
+        "end": 884,
+        "runs": [
+          {
+            "text": "In the middle."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "heading",
+    "start": 887,
+    "end": 914,
+    "level": 2,
+    "name": "align",
+    "align": "right",
+    "fields": [
+      {
+        "start": 907,
+        "end": 912,
+        "runs": [
+          {
+            "text": "Aside"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "text",
+    "start": 916,
+    "end": 956,
+    "name": "par",
+    "align": "justify",
+    "fields": [
+      {
+        "start": 936,
+        "end": 955,
+        "runs": [
+          {
+            "text": "Even on both sides."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "box",
+    "start": 958,
+    "end": 1038,
+    "name": "block",
+    "fill": "#ffbf1f",
+    "fields": [
+      {
+        "start": 1014,
+        "end": 1023,
+        "runs": [
+          {
+            "text": "In a box."
+          }
+        ]
+      },
+      {
+        "start": 1025,
+        "end": 1037,
+        "runs": [
+          {
+            "text": "Still in it."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "grid",
+    "start": 1040,
+    "end": 1083,
+    "name": "grid",
+    "fields": [
+      {
+        "start": 1071,
+        "end": 1075,
+        "cell": 0,
+        "runs": [
+          {
+            "text": "Left"
+          }
+        ]
+      },
+      {
+        "start": 1077,
+        "end": 1082,
+        "cell": 1,
+        "runs": [
+          {
+            "text": "Right"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "table",
+    "start": 1085,
+    "end": 1219,
+    "name": "table",
+    "fields": [
+      {
+        "start": 1133,
+        "end": 1137,
+        "cell": 0,
+        "runs": [
+          {
+            "text": "Part"
+          }
+        ]
+      },
+      {
+        "start": 1141,
+        "end": 1146,
+        "cell": 1,
+        "runs": [
+          {
+            "text": "Count"
+          }
+        ]
+      },
+      {
+        "start": 1153,
+        "end": 1161,
+        "cell": 2,
+        "runs": [
+          {
+            "text": "Resistor"
+          }
+        ]
+      },
+      {
+        "start": 1165,
+        "end": 1165,
+        "cell": 3,
+        "runs": []
+      },
+      {
+        "start": 1205,
+        "end": 1210,
+        "cell": 4,
+        "runs": [
+          {
+            "text": "LED",
+            "marks": {
+              "strong": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "text",
+    "start": 1221,
+    "end": 1262,
+    "fields": [
+      {
+        "start": 1221,
+        "end": 1262,
+        "runs": [
+          {
+            "text": "A "
+          },
+          {
+            "text": "page of this site",
+            "marks": {
+              "link": "typeset-page:b.typ"
+            }
+          },
+          {
+            "text": "."
+          }
+        ]
+      }
+    ]
   }
 ]
