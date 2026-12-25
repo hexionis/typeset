@@ -85,9 +85,22 @@ Düğmesiz kalacaklar: bütün yazıya kural koymak (`set`, `show`), değişken,
 
 ### 21.6 Yazının haritası, zaman şeridi, kenar
 
-- [ ] Yazının haritası ve bölüm taşıma.
-- [ ] Her kaydı saklayan geçmiş; tamamına ya da tek paragrafa dönme.
-- [ ] Hatalar ve kendine notlar kenarda; "Ekle" menüsüne "Kendine not" (21.4'ten). Notlar yayına ve git'e çıkmaz.
+- [x] Yazının haritası ve bölüm taşıma.
+- [x] Her kaydı saklayan geçmiş; tamamına ya da tek paragrafa dönme.
+- [x] Hatalar ve kendine notlar kenarda; "Ekle" menüsüne "Kendine not" (21.4'ten). Notlar yayına ve git'e çıkmaz.
+
+Yapılırken kararlaşanlar:
+
+- Bir başlık bölümüyle birlikte taşınır: kendisinden sonra aynı düzeyde ya da daha üstte bir başlık gelene kadar her şey. Klavyede Alt + yukarı/aşağı aynı işi yapar.
+- `#set` gibi altındakileri etkileyen bir kuralın üstünden parça taşınmaz; panel nedenini söyler.
+- Geçmiş ve notlar `.typeset/admin/` içindedir: git'e, yayına çıkmaz ve `typeset clean` ile silinmez. Bu yüzden bilgisayar değişince de taşınmazlar; sunucuda bu klasörün kalıcı bir yerde durması gerekir.
+- Her kayıt saklanır. Şeritte birbirine yakın kayıtlar tek çubuktur: son bir saatte bir dakika, daha eskisinde beş dakika. Çok yazı silinen kayıt hep yeni çubuk açar, silinmeden önceki hâl böylece bulunur.
+- Bir sayfanın geçmişi 4 MB'yi geçerse önce çubuğu olmayan kayıtlar, yetmezse en eski yarısı silinir.
+- Başka programla yapılan değişiklik de geçmişe girer (panel açıkken ya da sayfa sonra açılınca).
+- Sayfa taşınınca geçmişi ve notları onunla gider; çöpten kalıcı silinince onlar da silinir.
+- Eski bir hâle dönmek şimdiki hâli silmez, o da geçmişte kalır; "Geri al" ile hemen dönülür.
+- Not, yanında durduğu parçayı ilk 80 harfinden tanır. Parça silinirse not eski yerinde kalır, parça geri gelince yanına döner.
+- Dar pencerede harita (1000 pikselin altında) ve notlar (1240'ın altında) düğmeyle açılır; telefonda geçmiş de öyledir.
 
 ### 21.7 Öteki ekranlar
 

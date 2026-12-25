@@ -3,7 +3,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 1.04
+- **Sürüm:** 1.05
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/hexionis/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -379,6 +379,8 @@ flowchart TD
   - `changes.rs`: birden çok dosyanın tek değişikliği. Önce bellekte hazırlanır, sonra hepsi yazılır ya da hiçbiri; dosyaların eski hali arayüze döner, "Geri al" onu geri yazar.
   - `edits.rs`, `pages.rs`: düzeltmeler ve sayfa işlemleri (taşı, çoğalt, çevir). Taşınan sayfaya verilen bağlantılar (`.typ` dosyaları ve menüler), kendi göreli yolları ve `translation_key` güncellenir; eski adres `aliases`'a girer. Bir klasörün `index.typ`'i tek başına taşınmaz.
   - `trash.rs`: silinen sayfalar ve görseller (`.bin`) `.typeset/admin/trash/`'te durur; `typeset clean` bu klasöre dokunmaz.
+  - `history.rs` (21.6): her sayfanın kayıtları `.typeset/admin/history/<yolun özeti>.jsonl` dosyasındadır. Satır, önceki metne göre tek değişen aralığı ve sonucun özetini tutar; elli değişiklikte bir metnin tamamı yazılır, bozuk satır yalnız kendinden sonrakileri bir sonraki tam metne kadar düşürür. Kayıt `SiteFiles::save_text` içinde eklenir, bu yüzden panelin her yazması girer.
+  - `notes.rs` (21.6): yazarın kendine notları, `.typeset/admin/notes/<yolun özeti>.json`. İkisi de sayfa taşınınca onunla gider (`Panel::follow`), sayfa kalıcı silinince silinir.
   - `desk.rs`: düzenleyicinin arkası. Kaydedilmemiş metin `Site::preview` ile bellekte derlenir (`Environment::set_unsaved`), diske yazılmaz ve sayfa önbelleğine girmez; sonuç sitenin adresinde `/_typeset/draft/<ad>` altında gösterilir. Bu sayfaların blokları `data-typeset-line` taşır: kaydırma eşlemesi buradan gelir. `client/draft.js` yeni sürümün yalnızca değişen yerlerini yazar, sitenin betiklerinin yaptığına dokunmaz. Form `Site::form`'dan gelir; bir alan değişince yalnızca `#metadata` bloğundaki o değer yazılır.
   - `media.rs`: sitenin görselleri. Kullanım yerleri her istekte dosyaların metninden okunur (`typeset_typst::written_strings`); derlemenin bilgisine dayanmaz, taslaklarda ve bozuk sitede de çalışır. Yüklenen dosya yalnızca `content/`, `assets/` ve `static/` altına, var olanın üstüne geçmeden yazılır. Varyantlar derlemenin önbelleğinden (`.typeset/cache/images`) gösterilir.
   - `data.rs`, `menus.rs`, `terms.rs`: veri dosyaları, menüler ve terimler. Panel yeni içeriğin tamamını gönderir, her liste öğesi eski sırasını (`$from`) taşır; `typeset_site::rewrite` yalnızca değişeni yazar, yorumları ve biçimi korur, sonucu yeniden okuyup karşılaştırır. Alanlar ve hatalar `typeset_site::data_form`'dan gelir. Adı değişen terimin eski adresini `renamed` ayarı yönlendirir.
@@ -1563,3 +1565,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 1.02 | 22.12.2026 | Faz 20 plana girdi: ilk gerçek site romlab.dev, ayrı depoda |
 | 1.03 | 22.12.2026 | Faz 21 plana girdi: panelin yeni tasarımı ve düzenleyicisi; derlemede düşen vurgu ve tablo biçimleri düzeltilecek |
 | 1.04 | 22.12.2026 | 21.2: yazılan vurgu rengi, tablo ve ızgara hücresinin rengi, tablo çizgileri ve `par(justify: true)` siteye aktarılır (önceden vurgu ve tablo görünüşü yalnızca temadandı) |
+| 1.05 | 25.12.2026 | 21.6: panel her sayfanın kayıtlarını ve yazarın notlarını `.typeset/admin/` içinde tutar (`history.rs`, `notes.rs`) |
