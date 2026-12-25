@@ -53,7 +53,7 @@ unicode-math-class = "0.1"
 hayagriva = "0.10.1"
 unicode-normalization = "0.1"
 unicode-segmentation = "1"
-ecow = "0.2"
+ecow = "0.3"
 # The order of titles in each language (typeset-typst's `collation.rs`).
 # Already in the tree: Typst sorts bibliographies with it.
 icu_collator = "2"
