@@ -57,4 +57,4 @@ Yayımlama her ekranda üstteki düğmededir. Ctrl K her yerde aynı "bul ya da 
 
 ## Boyut
 
-İki düzenleyici yan yana durdukça panelin bütün betik ve stilleri gzip ile 255 KB'dir (21.4 sonunda; yeni düzenleyicinin kendi parçası 14 KB; kalanını bugünkü düzenleyiciyle paylaşır). 19'daki 230 KB sınırı bu süre için 260 KB'dir; 21.8'de eskisi silinince yeniden 230 KB olur.
+İki düzenleyici yan yana durdukça panelin bütün betik ve stilleri gzip ile 261 KB'dir (21.5 sonunda; 21.4 sonunda 255 KB idi, artan 6 KB kaynak, şekil ve formül işareti formlarıdır). 19'daki 230 KB sınırı bu süre için 270 KB'dir; 21.8'de eskisi silinince yeniden 230 KB olur.

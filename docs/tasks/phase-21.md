@@ -57,17 +57,29 @@ Yapılırken kararlaşanlar:
 
 - "Kendine not" kenar gelmeden görünmeyeceği için 21.6'ya taşındı.
 - Birden çok paragraf seçiliyken basılan düğme her paragrafı ayrı değiştirir; geri almak da paragraf paragraftır.
-- Birleştirilmiş ya da yeri elle verilmiş hücresi olan tabloda satır ve sütun düğmeleri çalışmaz (21.5).
+- Birleştirilmiş ya da yeri elle verilmiş hücresi olan tabloda satır ve sütun düğmeleri çalışmıyordu (21.5'te düzeldi).
 - Bağlantı düğmesi site içi sayfaya `page-link` yazar, gereken `#import` satırını kendisi ekler.
 - Site kendi kısayollarını dinlese de (Ctrl K ile arama gibi) düzenleyicinin tuşları siteye ulaşmaz.
 
 ### 21.5 Taslakta düğmesi olmayanlar
 
-- [ ] **Kaynakça:** kaynağı formla ekleme (kitap, makale, web sayfası), metinde atıf düğmesi, kaynakça listesi.
-- [ ] **Basit şekiller:** daire, dikdörtgen, çizgi, ok; rengi, boyu ve döndürmesi.
-- [ ] **Tablo:** hücreleri aşağı doğru birleştirme (`rowspan`), hücre rengi ve çizgiler (21.2'den sonra).
-- [ ] **Numaralı liste:** numara biçimi ("1.", "a)", "i.") ve başlangıç sayısı.
-- [ ] **Formül:** az kullanılan işaretler, üstünü çizme dahil (çizim olarak çıkar).
+- [x] **Kaynakça:** kaynağı formla ekleme (kitap, makale, web sayfası), metinde atıf düğmesi, kaynakça listesi.
+- [x] **Basit şekiller:** daire, dikdörtgen, çizgi, ok; rengi, boyu ve döndürmesi.
+- [x] **Tablo:** hücreleri aşağı doğru birleştirme (`rowspan`), hücre rengi ve çizgiler (21.2'den sonra).
+- [x] **Numaralı liste:** numara biçimi ("1.", "a)", "i.") ve başlangıç sayısı.
+- [x] **Formül:** az kullanılan işaretler, üstünü çizme dahil (çizim olarak çıkar).
+
+Yapılırken kararlaşanlar:
+
+- Panelde yazılan kaynaklar bütün site için tek dosyadadır: `data/sources.yml` (Typst'in okuduğu Hayagriva biçimi). İlk atıfta sayfanın sonuna `#bibliography("/data/sources.yml")` eklenir; sayfanın kendi kaynak dosyası varsa ikisi birlikte okunur. Elle yazılmış dosyalardaki kaynaklar da listede çıkar ama panelden değiştirilmez.
+- Kaynak panelden silinemez: başka bir sayfa onu gösteriyor olabilir, o sayfa derlenmez olurdu.
+- Yeni bir kaynağın adını (`@sagan1980`) program verir. Atıfa kaynaktaki yeri (`s. 25`) yazılabilir; kaynakça biçimi numaralı, APA, MLA ya da Chicago olabilir.
+- Bir hücreyi birleştirmek yazıları da birleştirir; ayırmak yazıyı ilk hücrede bırakır. Birleştirilmiş hücresi olan tabloda satır ve sütun düğmeleri artık çalışır.
+- Numara biçimi yalnız o listeye uygulanır: liste `#[ #set enum(numbering: "a)") … ]` içine alınır. "1." seçilince bu kalkar.
+- Şekillerin paneli yalnız kendi yazdığı biçimi okur; başka türlü yazılmış bir çizim Typst olarak düzenlenir.
+- Formül işaretlerinin düğmeleri imlecin olduğu yere yazar, seçili bir şey varsa onu içine alır.
+- Hizalanan çizimler (`#align(center)[…]`) sitede hizalanmıyordu, düzeldi.
+- Bulunan hata: sayfanın betikleri değişince sayfa kendini yeniliyor, bu tam bir parça eklenirken olursa parçanın paneli açılmıyordu. Yenileme artık yapılan iş bitene kadar bekler.
 
 Düğmesiz kalacaklar: bütün yazıya kural koymak (`set`, `show`), değişken, döngü, dosyadan veri okumak ve hazır paketler. Bunlar "Typst komutu" parçasıyla ya da Typst görünümünde yazılır, sonucu sayfada görünür.
 
