@@ -8,24 +8,40 @@ expression: blocks
     "start": 0,
     "end": 46,
     "name": "metadata",
+    "shape": {
+      "tall": 0.0,
+      "drawn": []
+    },
     "fields": []
   },
   {
     "kind": "rule",
     "start": 47,
     "end": 68,
+    "shape": {
+      "tall": 0.0,
+      "drawn": []
+    },
     "fields": []
   },
   {
     "kind": "rule",
     "start": 69,
     "end": 98,
+    "shape": {
+      "tall": 0.0,
+      "drawn": []
+    },
     "fields": []
   },
   {
     "kind": "comment",
     "start": 100,
     "end": 120,
+    "shape": {
+      "tall": 0.0,
+      "drawn": []
+    },
     "fields": []
   },
   {
@@ -33,6 +49,15 @@ expression: blocks
     "start": 122,
     "end": 147,
     "level": 1,
+    "shape": {
+      "tall": 4.4,
+      "drawn": [
+        [
+          "heading",
+          "M0 0h16.4v4.4h-16.4z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 124,
@@ -55,6 +80,15 @@ expression: blocks
     "kind": "text",
     "start": 149,
     "end": 269,
+    "shape": {
+      "tall": 6.8,
+      "drawn": [
+        [
+          "line",
+          "M0 0h64v1.6h-64zM0 3.4h27.9v1.6h-27.9z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 149,
@@ -128,6 +162,15 @@ expression: blocks
     "kind": "text",
     "start": 271,
     "end": 470,
+    "shape": {
+      "tall": 3.4,
+      "drawn": [
+        [
+          "line",
+          "M0 0h57.8v1.6h-57.8z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 271,
@@ -225,6 +268,15 @@ expression: blocks
     "kind": "text",
     "start": 472,
     "end": 596,
+    "shape": {
+      "tall": 3.4,
+      "drawn": [
+        [
+          "line",
+          "M0 0h61.9v1.6h-61.9z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 472,
@@ -298,6 +350,15 @@ expression: blocks
     "kind": "list",
     "start": 598,
     "end": 650,
+    "shape": {
+      "tall": 17.0,
+      "drawn": [
+        [
+          "line",
+          "M1 0h2v1.6h-2zM5 0h3.1v1.6h-3.1zM1 3.4h2v1.6h-2zM5 3.4h3.1v1.6h-3.1zM5 6.8h12.4v1.6h-12.4zM6 10.2h2v1.6h-2zM10 10.2h5.2v1.6h-5.2zM1 13.6h2v1.6h-2zM5 13.6h10.3v1.6h-10.3z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 600,
@@ -377,6 +438,15 @@ expression: blocks
     "kind": "terms",
     "start": 652,
     "end": 690,
+    "shape": {
+      "tall": 13.6,
+      "drawn": [
+        [
+          "line",
+          "M5 0h4.1v1.6h-4.1zM5 3.4h14.5v1.6h-14.5zM5 6.8h5.2v1.6h-5.2zM5 10.2h4.1v1.6h-4.1z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 654,
@@ -427,6 +497,15 @@ expression: blocks
     "start": 692,
     "end": 734,
     "name": "quote",
+    "shape": {
+      "tall": 6.8,
+      "drawn": [
+        [
+          "quote",
+          "M8 0h6.2v1.6h-6.2zM8 3.4h7.2v1.6h-7.2zM3 0h1.6v5h-1.6z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 715,
@@ -452,12 +531,30 @@ expression: blocks
     "kind": "code",
     "start": 736,
     "end": 760,
+    "shape": {
+      "tall": 3.0,
+      "drawn": [
+        [
+          "code",
+          "M0 0h12v1.6h-12z"
+        ]
+      ]
+    },
     "fields": []
   },
   {
     "kind": "math",
     "start": 762,
     "end": 776,
+    "shape": {
+      "tall": 3.4,
+      "drawn": [
+        [
+          "math",
+          "M19.2 0h25.6v3.4h-25.6z"
+        ]
+      ]
+    },
     "fields": []
   },
   {
@@ -465,6 +562,15 @@ expression: blocks
     "start": 778,
     "end": 823,
     "name": "figure",
+    "shape": {
+      "tall": 24.0,
+      "drawn": [
+        [
+          "picture",
+          "M0 0h64v24h-64z"
+        ]
+      ]
+    },
     "fields": []
   },
   {
@@ -473,6 +579,15 @@ expression: blocks
     "end": 853,
     "name": "table",
     "lines": "theme",
+    "shape": {
+      "tall": 4.2,
+      "drawn": [
+        [
+          "table",
+          "M0 0h30.6v3h-30.6zM32 0h30.6v3h-30.6z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 845,
@@ -514,6 +629,15 @@ expression: blocks
     "end": 885,
     "name": "align",
     "align": "center",
+    "shape": {
+      "tall": 3.4,
+      "drawn": [
+        [
+          "line",
+          "M0 0h14.5v1.6h-14.5z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 870,
@@ -533,6 +657,15 @@ expression: blocks
     "level": 2,
     "name": "align",
     "align": "right",
+    "shape": {
+      "tall": 3.0,
+      "drawn": [
+        [
+          "heading",
+          "M0 0h12.5v3h-12.5z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 907,
@@ -551,6 +684,15 @@ expression: blocks
     "end": 956,
     "name": "par",
     "align": "justify",
+    "shape": {
+      "tall": 3.4,
+      "drawn": [
+        [
+          "line",
+          "M0 0h19.6v1.6h-19.6z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 936,
@@ -569,6 +711,19 @@ expression: blocks
     "end": 1038,
     "name": "block",
     "fill": "#ffbf1f",
+    "shape": {
+      "tall": 11.400001,
+      "drawn": [
+        [
+          "ground",
+          "M0 0h64v11.4h-64z"
+        ],
+        [
+          "box",
+          "M4 3h9.3v1.6h-9.3zM4 6.4h12.4v1.6h-12.4z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 1014,
@@ -595,6 +750,15 @@ expression: blocks
     "start": 1040,
     "end": 1083,
     "name": "grid",
+    "shape": {
+      "tall": 11.0,
+      "drawn": [
+        [
+          "line",
+          "M0 0h30.6v9h-30.6zM32 0h30.6v9h-30.6z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 1071,
@@ -636,6 +800,15 @@ expression: blocks
     "end": 1219,
     "name": "table",
     "lines": "theme",
+    "shape": {
+      "tall": 12.599999,
+      "drawn": [
+        [
+          "table",
+          "M0 0h30.6v3h-30.6zM32 0h30.6v3h-30.6zM0 4.2h30.6v3h-30.6zM32 4.2h30.6v3h-30.6zM0 8.4h30.6v3h-30.6z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 1133,
@@ -723,6 +896,15 @@ expression: blocks
     "kind": "text",
     "start": 1221,
     "end": 1262,
+    "shape": {
+      "tall": 3.4,
+      "drawn": [
+        [
+          "line",
+          "M0 0h20.6v1.6h-20.6z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 1221,
@@ -749,6 +931,15 @@ expression: blocks
     "start": 1264,
     "end": 1313,
     "numbering": "a)",
+    "shape": {
+      "tall": 6.8,
+      "drawn": [
+        [
+          "line",
+          "M1 0h2v1.6h-2zM5 0h5.2v1.6h-5.2zM1 3.4h2v1.6h-2zM5 3.4h6.2v1.6h-6.2z"
+        ]
+      ]
+    },
     "fields": [
       {
         "start": 1297,

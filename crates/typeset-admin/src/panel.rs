@@ -22,6 +22,7 @@ use crate::notes::NoteFiles;
 use crate::overview::{Finding, HookRun, Overview};
 use crate::preferences::Kept;
 use crate::publish::{Press, Publication};
+use crate::shapes::Shapes;
 use crate::trash::Trash;
 
 pub(crate) struct Panel {
@@ -33,6 +34,7 @@ pub(crate) struct Panel {
     pub(crate) trash: Trash,
     pub(crate) notes: NoteFiles,
     pub(crate) desk: Desk,
+    pub(crate) shapes: Shapes,
     /// Where the site is served.
     pub(crate) site_url: String,
     /// How the site is built to be published, for checking it.
@@ -226,6 +228,7 @@ impl Panel {
             trash: Trash::new(server.root()),
             notes: NoteFiles::new(server.root()),
             desk: Desk::new(server),
+            shapes: Shapes::default(),
             root: server.root().to_owned(),
             site_url: server.url().to_owned(),
             published,

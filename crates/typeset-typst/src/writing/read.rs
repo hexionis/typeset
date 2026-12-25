@@ -170,6 +170,7 @@ impl<'a> Reader<'a> {
             numbering: None,
             inner: None,
             is_simple: false,
+            shape: super::Shape::default(),
             fields,
         });
     }

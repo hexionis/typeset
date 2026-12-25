@@ -126,6 +126,7 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         .route("/status", get(status))
         .route("/events", get(events))
         .route("/overview", get(overview))
+        .route("/shapes", get(shapes))
         .route("/git", get(read_git))
         .route(
             "/files/{*path}",
@@ -336,6 +337,20 @@ async fn overview(State(panel): State<Arc<Panel>>) -> Response {
         checked: checked.as_ref(),
     }))
     .into_response()
+}
+
+/// What the pages look like from far away, by path.
+async fn shapes(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {
+    let shapes = blocking(move || {
+        let overview = panel.seen().overview;
+        let pages = overview.iter().flat_map(|overview| &overview.pages);
+        let paths = pages.filter(|page| page.from.is_none());
+        panel
+            .shapes
+            .of(&panel.files, paths.map(|page| page.path.clone()))
+    })
+    .await?;
+    Ok(Json(shapes).into_response())
 }
 
 async fn read_git(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {

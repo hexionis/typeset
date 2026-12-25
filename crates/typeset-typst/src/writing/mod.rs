@@ -16,6 +16,7 @@ mod cite;
 mod numbers;
 mod read;
 mod runs;
+mod shape;
 mod turn;
 mod write;
 
@@ -27,6 +28,7 @@ pub use cells::{Cells, Lines, Reach, Span};
 pub use change::{Change, Edit, Part, PartKind, Refused, change};
 pub use cite::bibliography;
 pub use runs::{Marks, Run};
+pub use shape::{Shape, shape};
 
 /// What a block is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -81,6 +83,8 @@ pub struct Block {
     /// The command around it says nothing that would be lost without it.
     #[serde(skip)]
     pub(crate) is_simple: bool,
+    /// How it looks from far away; only of what [`blocks`] gives.
+    pub shape: Shape,
     /// Where it can be written in. None if only its Typst can be changed.
     pub fields: Vec<Field>,
 }
@@ -123,6 +127,7 @@ pub fn blocks(text: &str) -> Vec<Block> {
     let mut blocks = read::blocks(text);
     let places = Places::new(text);
     for block in &mut blocks {
+        block.shape = shape::part(text, block);
         places.count(&mut block.start);
         places.count(&mut block.end);
         for field in &mut block.fields {
