@@ -6,6 +6,12 @@ What each version of Typeset brought, newest first. Up to 0.4 the program was ca
 
 Version numbers follow [SemVer](https://semver.org). Since 1.0 there is a [promise about what will not break](docs/compatibility.md). If you have to do something after an upgrade, it stands under **Moving over**.
 
+## Unreleased
+
+### Changed
+
+- The panel on a server takes the newest version when it is restarted (`pull_policy: always` in `deploy/admin/compose.yaml`). If yours is older, add that line.
+
 ## 1.2.0 - 2026-12-25
 
 The admin panel is new: you write on the page itself. Nothing has to be done after the upgrade.

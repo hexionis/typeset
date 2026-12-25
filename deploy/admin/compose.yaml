@@ -4,6 +4,8 @@
 services:
   panel:
     image: ghcr.io/hexionis/typeset:1
+    # A restart brings the newest version.
+    pull_policy: always
     entrypoint: typeset-admin
     user: node
     environment:
