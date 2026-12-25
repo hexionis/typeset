@@ -120,9 +120,17 @@ Kararlar:
 
 ### 21.8 Geçiş
 
-- [ ] Yeni panel hazır olana kadar bugünkü çalışmaya devam eder; sonra eski arayüz kaldırılır.
-- [ ] Erişilebilirlik ve klavye testleri kalıcı olur (Faz 19'dan kalan).
-- [ ] Kılavuzlar ve ekran görüntüleri yenilenir. Yeni sürüm yayımlanmadan önce sahibine sorulur.
+- [x] Yeni panel hazır olana kadar bugünkü çalışmaya devam eder; sonra eski arayüz kaldırılır.
+- [x] Erişilebilirlik ve klavye testleri kalıcı olur (Faz 19'dan kalan).
+- [x] Kılavuzlar ve ekran görüntüleri yenilenir. Yeni sürüm yayımlanmadan önce sahibine sorulur.
+
+Kararlar:
+
+- Tek düzenleyici var, adresi `/edit`. Eskisinin yapıp yenisinin yapmadığı işler önce taşındı: bilgi formu ("Bilgiler"), "⋯" menüsü (PDF, taşıma, çeviri, silme, kendiliğinden kaydetme), sayfanın genişliği, çevirinin yanında aslı, adresteki satıra gitme, görsel bırakma ve yapıştırma, Typst metninde öneri ve katlama.
+- Bütün ekranlar axe-core ile denetlenir (WCAG 2.2 AA ve iyi uygulamalar; 1440 px açık, 390 px koyu). Bir test her ekranda Tab ile her şeye ulaşıldığını ve odağın göründüğünü, bir başkası yeni bir yazının faresiz yazıldığını denetler.
+- Bu testlerin bulduğu: yazıya yalnız fareyle girilebiliyordu. Tab artık yazıya götürür, Esc ve Tab dışarı çıkarır.
+- Boyut 230 KB'ye inmedi, sınır 280 KB kaldı ([21-panel-design.md](../decisions/21-panel-design.md)).
+- Telefon klavyesi yalnızca taklit edilerek denendi; gerçek telefonda sahibi deneyecek.
 
 ## Çıkış kriteri
 

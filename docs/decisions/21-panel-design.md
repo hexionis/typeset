@@ -53,8 +53,8 @@ Yayımlama her ekranda üstteki düğmededir. Ctrl K her yerde aynı "bul ya da 
 
 ## Sıra
 
-Önce düzenleyici ([phase-21.md](../tasks/phase-21.md) 21.3–21.6), sonra öteki ekranlar (21.7). Yeni düzenleyici 21.8'e kadar kendi adresinde durur, menüde görünmez; bugünkü panel o zamana kadar çalışmaya devam eder.
+Önce düzenleyici ([phase-21.md](../tasks/phase-21.md) 21.3–21.6), sonra öteki ekranlar (21.7). Yeni düzenleyici 21.8'e kadar kendi adresindeydi; 21.8'de eskisinin yerini aldı ve eskisi silindi.
 
 ## Boyut
 
-İki düzenleyici yan yana durdukça panelin bütün betik ve stilleri gzip ile 275 KB'dir (21.7 sonunda; 21.6 sonunda 272 KB idi). 19'daki 230 KB sınırı bu süre için 280 KB'dir (21.6'ya kadar 270 KB idi); 21.8'de eskisi silinince yeniden 230 KB olur.
+Panelin bütün betik ve stilleri gzip ile 268 KB'dir; sınır 280 KB'dir. Eski düzenleyici silinince 19'daki 230 KB'ye inileceği sanılıyordu, inilmedi: silinen dosya 8 KB'ydi, işlerinin çoğu (bilgi formu, öneriler, katlama, PDF) yenisine taşındı. En büyük parça düzenleyicidir (154 KB; 125 KB'si CodeMirror) ve yalnız bir yazı açılınca iner. Öteki ekranlar için inen 113 KB'dir.
