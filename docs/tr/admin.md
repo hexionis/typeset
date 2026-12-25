@@ -2,11 +2,11 @@
 
 # Yönetim paneli
 
-Dosyaların yerine düğmeler. Panel siteni tarayıcıdan yönetir: canlı önizlemeyle yaz, görselleri bırak, menüleri ve ayarları değiştir, yayımla.
+Dosyaların yerine düğmeler. Panel siteni tarayıcıdan yönetir: sayfanın üstünde yaz, görselleri bırak, menüleri ve ayarları değiştir, yayımla.
 
 Veritabanı yoktur. Orada yaptığın her şey sitenin kendi dosyalarına yazılır; bugün paneli, yarın sevdiğin düzenleyiciyi kullanabilirsin.
 
-![Panelin düzenleyicisi: solda yazı, sağda canlı önizleme](../images/admin-editor.png)
+![Panelin düzenleyicisi: sayfanın sitedeki hâli, solunda haritası, üstünde düğmeler](../images/admin-editor.png)
 
 **Bu sayfada:** [Aç](#aç) · [Ekranlar](#ekranlar) · [Yazı yaz](#yazı-yaz) · [Yayımla](#yayımla) · [Geri al](#geri-al) · [Kısayollar](#kısayollar) · [Nasıl korunur?](#nasıl-korunur) · [Bir şey ters giderse](#bir-şey-ters-giderse)
 
@@ -22,7 +22,7 @@ Tarayıcı açılır. Açılmazsa terminaldeki bağlantıyı kullan; `http://127
 - Bağlantıdaki anahtar her seferinde yenidir. "Panel kilitli" yazıyorsa en yeni bağlantıyı kullan.
 - Siten bu sırada <http://127.0.0.1:1111> adresindedir. `typeset dev` gerekmez.
 - Taslakları ve ileri tarihli yazıları burada görürsün. Okurların görmez.
-- Dil ve açık/koyu görünüm pencerenin altındadır.
+- Dil ve açık/koyu görünüm sağ üstteki menüdedir.
 
 Seçenekler: [`typeset admin`](commands.md#typeset-admin). Telefonundan kullanmak için: [sunucuda panel](admin-server.md).
 
@@ -30,27 +30,43 @@ Seçenekler: [`typeset admin`](commands.md#typeset-admin). Telefonundan kullanma
 
 | | Orada ne yaparsın? |
 |---|---|
-| **Pano** | Durumu görürsün: yayımlanmayı bekleyenler ve düzeltilmesi gerekenler; çoğunda düzelten bir düğme vardır |
-| **İçerik** | Yazıları bulur, taşır, çevirir, tarih verirsin. Silinenler çöp kutusundadır |
-| **Medya** | Görsel ekler, anlatır, nerede kullanıldıklarını görürsün |
+| **Site** | Durumu görürsün: yayımlanmayı bekleyenler ve düzeltilmesi gerekenler; çoğunda düzelten bir düğme vardır |
+| **Yazılar** | Yazıları görünüşünden tanıyıp bulur, taşır, çevirir, tarih verirsin. Takvim, etiketler ve çöp kutusu üstteki sekmelerdedir |
+| **Görseller** | Görsel ekler, anlatır, nerede kullanıldıklarını görürsün |
+| **Görünüm** | Tema seçer, siten yanındayken renkleri ve yazı tiplerini denersin. Menüler de burada: sürükleyerek sıralarsın |
 | **Veri** | `data/` içindeki tabloları düzenlersin. [Şema](data.md#şemalar) varsa yanlışlar yazarken görünür |
-| **Etiketler** | Etiketlerin adını değiştirir, birleştirir, silersin; yazılar da değişir |
-| **Menüler** | Her dilin menüsünü sürükleyerek sıralarsın |
-| **Görünüm** | Tema seçer, siten yanındayken renkleri ve yazı tiplerini denersin |
 | **Ayarlar** | `site.toml`, form ya da metin olarak; npm paketleri ve kancalar |
-| **Yayımla** | Neyin çıkacağını seçer ve gönderirsin. Derleme raporu ve denetim de burada |
+| **Yayımla**, sağ üstte | Neyin çıkacağını seçer ve gönderirsin. Derleme raporu ve denetim de burada |
 
 ## Yazı yaz
 
-1. **Yeni yazı**ya ya da `N`'ye bas. Ona bir ad ve yer ver. Taslak olarak başlar.
-2. Solda yaz. Sağ taraf, kaydetmeden, sitendeki hâlini gösterir.
-3. Başlık, tarih, etiketler ve kapak **Bilgiler**'dedir. Form, metninin geri kalanına dokunmaz.
-4. Görsel, bağlantı, tablo, formül, kod ve dipnotun düğmeleri var. Bir görseli metne bırakabilir ya da yapıştırabilirsin.
-5. Yanlış, satırının altında açıklanır. Typeset çaresini biliyorsa bir düğme çıkar; ya da `Ctrl .`.
+**Yeni yazı**ya ya da `N`'ye bas ve ona bir ad ver. Taslak olarak başlar. Açılan, sayfanın sitendeki hâlidir: yazmak istediğin yere tıkla ve yaz. Bunların hiçbiri için Typst bilmen gerekmez.
 
-Kendiliğinden kaydeder, yanlış varken bekler. Dosya bu arada başka yerde değiştiyse hangisinin kalacağını sana sorar.
+- **Birkaç sözcük seç,** küçük bir çubuk çıkar: kalın, eğik, altı çizili, renk, bağlantı, dipnot ve ötekiler. Aynı düğmeler sayfanın üstünde de durur.
+- **Ekle** ya da boş satırda `/`, sayfaya bir şey koyar: başlık, liste, renkli kutu, görsel, tablo, kod, formül, kaynak. Bir görseli sayfaya bırakabilir ya da yapıştırabilirsin.
+- **Bir tabloya ya da görsele tıkla,** kendi ayarları yanında açılır.
+- **Bilgiler**'de başlık, tarih, etiketler, kapak ve adres vardır.
+- **Harita** solda, sayfanın tamamını küçük gösterir. Tıklayınca oraya gider, bir bölümü sürükleyince yerini değiştirirsin.
+- **Kendine yazdığın notlar** sağda durur. Hiçbir zaman yayımlanmaz.
+- **Bir yanlış** sağda, yerinin yanında açıklanır. Typeset çaresini biliyorsa bir düğme çıkar.
 
-Hazır mı? **Taslak**'ı kapat ve yayımla.
+Düğmesi olmayan her şey de yerindedir: üstteki **Typst** metnin kendisini, **Yan yana** ikisini birden gösterir. Dokunmadığın yerler harfi harfine aynı kalır.
+
+Sayfa kendiliğinden kaydedilir, yanlış varken bekler. Dosya bu arada başka yerde değiştiyse hangisinin kalacağını sana sorar.
+
+| Üstte ayrıca | |
+|---|---|
+| Telefon, tablet, geniş | sayfanın o genişlikteki hâli |
+| **Aslı** | çeviride: çevirdiğin yazı, seninkinin yanında |
+| **⋯** | PDF, taşıma, çoğaltma, çeviri, silme, yayımlanmış hâlleri, kendiliğinden kaydetmeyi açıp kapatma |
+
+### Geçmişe dön
+
+Alttaki şeritte, yazıda çalıştığın her zaman için bir çubuk vardır. Birine tıkla: yazının o günkü hâlini ve nelerin değiştiğini görürsün. İstersen tek paragrafı, istersen tamamını geri al.
+
+Bu hâller bilgisayarında, `.typeset/admin/history/` içindedir. Yayımlanmış olanlar **⋯** altındadır.
+
+Hazır mı? **Bilgiler**'i aç, **Taslak**'ı kapat ve yayımla.
 
 ## Yayımla
 
@@ -68,7 +84,7 @@ Bilmende yarar var:
 - Taslaklar, yanlışı olan yazılar ve gizli görünen dosyalar (`.env`, `*.key`, `*.pem`) senin yerine seçilmez.
 - Depoda sende olmayan bir şey varsa önce **Oradakileri al**'a bas. Panel onun üstüne asla yazmaz.
 - **Önceki yayımlar**dan birine dönebilirsin. Bu da yeni bir yayımdır; dosyaların olduğu gibi kalır, sonraki değişiklikler bekler.
-- Tek bir yazının eski hâlini geri getirmek için düzenleyicinin altındaki **geçmişi**ni aç.
+- Tek bir yazının eski hâlini geri getirmek için onu aç ve **⋯ → Yayımlanmış hâlleri**'ni seç.
 - Git burada parola soramaz. Terminalde `git push` çalışıyorsa panelde de çalışır.
 
 ### Sunucuya haber vermek
@@ -89,9 +105,13 @@ O adres gizlidir. Yalnızca senin okuyabildiğin `.typeset/admin/secrets.toml`'d
 |---|---|
 | `Ctrl K` | her şeyi bul ya da yap: yazılar, içlerindeki sözcükler, ekranlar, ayarlar, işlemler |
 | `N` | yeni yazı |
-| `G`, sonra bir harf | ekrana gider: `P` Pano, `I` İçerik, `M` Medya, `V` Veri, `E` Etiketler, `N` Menüler, `G` Görünüm, `A` Ayarlar, `Y` Yayımla |
+| `G`, sonra bir harf | ekrana gider: `S` Site, `Y` Yazılar, `G` Görseller, `N` Görünüm, `V` Veri, `A` Ayarlar, `E` Etiketler, `M` Menüler, `P` Yayımla |
 | `Ctrl Z` | son işlemi geri alır; yazarken metni |
-| `Ctrl S`, `Ctrl .`, `F8` | kaydet, bu satırı düzelt, sonraki yanlış |
+| `Ctrl S` | kaydet |
+| `Ctrl B`, `Ctrl I`, `Ctrl U`, `Ctrl K` | seçtiğin sözcükler için kalın, eğik, altı çizili, bağlantı |
+| boş satırda `/` | bir şey ekle |
+| `Esc`, sonra `Tab` | yazıdan çık, düğmelere geç |
+| `Ctrl .`, `F8` | Typst metninde: bu satırı düzelt, sonraki yanlış |
 | `?` | hepsi |
 
 Harfler panelin diline uyar ve sen yazarken çalışmaz. `?` listesinden kapatabilirsin.

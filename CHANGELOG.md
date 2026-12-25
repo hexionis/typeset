@@ -10,6 +10,13 @@ Version numbers follow [SemVer](https://semver.org). Since 1.0 there is a [promi
 
 ### Added
 
+- **A new admin panel.** You write on the page itself, as your site shows it. Buttons for everything common in Typst: text, colours, lists, tables, pictures, shapes, formulas, code, notes, sources. Nobody needs to know Typst for it, and what you do not touch in a file stays as it was, to the letter.
+  - A map of the page beside it: go to a section, or drag it elsewhere.
+  - Every time you worked on a page is kept. See it as it was, take back one paragraph or all of it.
+  - Notes to yourself in the margin. They are never published.
+  - PDF of any page from its **⋯** menu; the original beside a translation; the page as wide as on a phone.
+  - New screens, in light and dark. Lists show the look of each page.
+  - All of it works with the keyboard alone. [Tour of the panel](docs/admin.md)
 - `pages(named: …)` finds the page a frontmatter field points at, whether it was written as a short name, an address or a file. In Typst and in templates.
 
 ### Changed

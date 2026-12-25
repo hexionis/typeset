@@ -43,9 +43,9 @@ Ready-made programs are for Linux (x86_64 and ARM64). There is a Docker image, `
 typeset admin
 ```
 
-![The panel's editor: the text on the left, the live page on the right](docs/images/admin-editor.png)
+![The panel's editor: the page as the site shows it, with its map on the left and the buttons above](docs/images/admin-editor.png)
 
-The panel opens in your browser. Write with the real page beside you, add pictures, arrange menus, change colours, and publish with one button. It works on the site's own files, so you can move between the panel and your text editor whenever you like. [Tour of the panel](docs/admin.md)
+The panel opens in your browser. Write on the page itself, add pictures, arrange menus, change colours, and publish with one button. It works on the site's own files, so you can move between the panel and your text editor whenever you like. [Tour of the panel](docs/admin.md)
 
 ## What you get
 

@@ -43,9 +43,9 @@ Hazır programlar Linux içindir (x86_64 ve ARM64). Docker imajı `ghcr.io/hexio
 typeset admin
 ```
 
-![Panelin düzenleyicisi: solda yazı, sağda sayfanın canlı hâli](docs/images/admin-editor.png)
+![Panelin düzenleyicisi: sayfanın sitedeki hâli, solunda haritası, üstünde düğmeler](docs/images/admin-editor.png)
 
-Panel tarayıcında açılır. Sayfanın gerçek hâli yanındayken yaz, görsel ekle, menüleri düzenle, renkleri değiştir, tek düğmeyle yayımla. Sitenin kendi dosyalarıyla çalışır; panelle metin düzenleyicin arasında istediğin zaman geçebilirsin. [Panel turu](docs/tr/admin.md)
+Panel tarayıcında açılır. Sayfanın üstünde yaz, görsel ekle, menüleri düzenle, renkleri değiştir, tek düğmeyle yayımla. Sitenin kendi dosyalarıyla çalışır; panelle metin düzenleyicin arasında istediğin zaman geçebilirsin. [Panel turu](docs/tr/admin.md)
 
 ## Neler var?
 

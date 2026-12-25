@@ -8,6 +8,13 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 
 ### Eklenen
 
+- **Yeni yönetim paneli.** Sayfanın sitedeki hâlinin üstünde yazarsınız. Typst'te sık kullanılan her şeyin düğmesi var: yazı biçimleri, renkler, listeler, tablolar, görseller, şekiller, formüller, kod, dipnotlar, kaynaklar. Typst bilmek gerekmez; dosyada dokunmadığınız yerler harfi harfine aynı kalır.
+  - Yanında sayfanın haritası: bir bölüme gidin ya da onu başka yere sürükleyin.
+  - Yazıda çalıştığınız her zaman saklanır. O günkü hâline bakın, tek paragrafı ya da tamamını geri alın.
+  - Kenara kendinize not yazın. Hiçbir zaman yayımlanmaz.
+  - Her sayfanın **⋯** menüsünden PDF'i; çevirinin yanında aslı; sayfanın telefondaki genişliği.
+  - Yeni ekranlar, açık ve koyu. Listelerde her yazının görünüşü durur.
+  - Hepsi yalnız klavyeyle de kullanılır. [Panel turu](docs/tr/admin.md)
 - `pages(named: …)`: bir frontmatter alanının gösterdiği sayfayı bulur; kısa adıyla da adresiyle de dosyasıyla da yazılmış olsa. Typst'te ve şablonlarda.
 
 ### Değişen
