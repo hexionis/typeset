@@ -4,7 +4,9 @@
 
 Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'dan sonraki uyumluluk kuralları [docs/tr/compatibility.md](docs/tr/compatibility.md)'dedir. Bölümler standarttır: **Eklenen**, **Değişen**, **Kullanımdan kalkan**, **Kaldırılan**, **Düzeltilen** (ve gerektiğinde **Geçiş**).
 
-## Yayımlanmamış
+## 1.2.0 - 2026-12-25
+
+Yönetim paneli yenilendi: artık sayfanın üstünde yazılıyor. Yükselttikten sonra yapmanız gereken bir şey yok.
 
 ### Eklenen
 

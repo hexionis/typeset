@@ -1,6 +1,6 @@
 # Faz 21.1: Yeni panelin tasarımı
 
-Tarih: 22.12.2026. Durum: **onaylandı**. Yeni panel yayımlanınca [19-admin-design.md](19-admin-design.md)'nin yerini alır.
+Tarih: 22.12.2026. Durum: **onaylandı**. 1.2.0'da yayımlandı; [19-admin-design.md](19-admin-design.md)'nin yerini aldı.
 
 Tıklanabilir taslak yalnızca onay içindi, depoya girmez. Taslaktaki Typst taklidi de kullanılmaz: sayfada görünen her şeyi asıl derleyici üretir.
 

@@ -1,6 +1,6 @@
 # Faz 19.2: Yönetim panelinin tasarımı (SITE PLAN v2)
 
-Tarih: 12.12.2026, ikinci taslak 13.12.2026. Durum: **onaylandı** (ikinci taslak).
+Tarih: 12.12.2026, ikinci taslak 13.12.2026. Durum: **yerini [21-panel-design.md](21-panel-design.md) aldı** (1.2.0, 25.12.2026).
 
 Yeni panel (Faz 21) yayımlanınca bu tasarımın yerini [21-panel-design.md](21-panel-design.md) alır.
 
