@@ -71,7 +71,7 @@ axum = { version = "0.8", default-features = false, features = ["http1", "tokio"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "signal", "fs"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
 pagefind = { version = "=1.6.0", default-features = false }
-notify-debouncer-full = "0.6"
+notify-debouncer-full = "0.8"
 # Stops a build hook and every process it started (KR-11, typeset-site hooks);
 # the admin panel keeps to the site's folder with its `openat2` (KR-16).
 rustix = { version = "1", features = ["process"] }
@@ -134,13 +134,13 @@ string_wizard = "=1.3.2"
 # Downloading `tsc`: the npm package is a .tgz, checked against its sha512.
 flate2 = "1"
 tar = "0.4"
-sha2 = "0.10"
+sha2 = "0.11"
 dirs = "6"
 # npm version ranges (`^1.2.0`, `~1 || >=3`), for installing npm packages.
 nodejs-semver = "8"
 # npm's integrity strings (`sha512-<base64>`, old packages `sha1-`).
 base64 = "0.22"
-sha1 = "0.10"
+sha1 = "0.11"
 # Errors from the bundler plugin (typeset-assets, rolldown's own error type).
 anyhow = "1"
 
