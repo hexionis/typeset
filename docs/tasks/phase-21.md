@@ -44,7 +44,7 @@ Kararlar (22.12.2026):
 - Yeni düzenleyici hazır olana kadar ayrı bir adreste durur, menüde görünmez: `/write/<dosya yolu>`, örneğin `/write/content/blog/yazi.typ`.
 - Yazılan alan sayfada kendi yerinde açılır (`client/write.js`); derleyicinin yeni sayfası gelince açık alana dokunulmaz, imleç ve yarım kalmış harf korunur. Metnin her sürümünün bir numarası vardır; sayfa geride kalsa da yerler bu numaralarla bulunur.
 - Bu adımda sayfada yazılanlar: başlık, paragraf, liste, terim, alıntı. Formül, dipnot, gönderme gibi satır içi parçalar bir bütün olarak durur. Tablo hücresi, kod bloğu ve resim sonraki adımlarda.
-- Telefon klavyesi yalnız taklit edilerek denendi; gerçek telefonda 21.8'den önce denenecek.
+- Telefon klavyesi yalnız taklit edilerek denendi; gerçek telefonda sahibi denedi, çalışıyor (25.12.2026, 1.2.0).
 
 ### 21.4 Biçim ve ekleme düğmeleri
 
@@ -130,7 +130,7 @@ Kararlar:
 - Bütün ekranlar axe-core ile denetlenir (WCAG 2.2 AA ve iyi uygulamalar; 1440 px açık, 390 px koyu). Bir test her ekranda Tab ile her şeye ulaşıldığını ve odağın göründüğünü, bir başkası yeni bir yazının faresiz yazıldığını denetler.
 - Bu testlerin bulduğu: yazıya yalnız fareyle girilebiliyordu. Tab artık yazıya götürür, Esc ve Tab dışarı çıkarır.
 - Boyut 230 KB'ye inmedi, sınır 280 KB kaldı ([21-panel-design.md](../decisions/21-panel-design.md)).
-- Telefon klavyesi yalnızca taklit edilerek denendi; gerçek telefonda sahibi deneyecek.
+- Telefon klavyesi yalnızca taklit edilerek denendi; gerçek telefonda sahibi denedi, çalışıyor (25.12.2026, 1.2.0).
 
 ## Çıkış kriteri
 
