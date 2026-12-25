@@ -321,5 +321,5 @@ Sahibin isteği (22.12.2026): panel sıfırdan tasarlanır, ağırlık düzenley
 - [x] 21.4 Biçim ve ekleme düğmeleri
 - [x] 21.5 Taslakta düğmesi olmayanlar: kaynakça, basit şekiller, aşağı doğru hücre birleştirme, numara biçimi, az kullanılan formül işaretleri
 - [x] 21.6 Yazının haritası, zaman şeridi, kenar
-- [ ] 21.7 Öteki ekranlar
+- [x] 21.7 Öteki ekranlar
 - [ ] 21.8 Geçiş: eski arayüz kalkar, testler ve kılavuzlar yenilenir

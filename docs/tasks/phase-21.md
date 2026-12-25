@@ -104,9 +104,19 @@ Yapılırken kararlaşanlar:
 
 ### 21.7 Öteki ekranlar
 
-- [ ] Site, Yazılar, Görseller, Görünüm, Veri, Ayarlar ve Yayımla.
-- [ ] Taslakta çizilmeyenler aynı tasarımla: çeviriler, çöp kutusu, tema kurma, paketler, kancalar, giriş ve oturumlar, İngilizce arayüz.
-- [ ] Faz 20'de panelde bulunan pürüzler ([phase-20.md](phase-20.md), 20.6) burada da düzelmiş olmalı.
+- [x] Site, Yazılar, Görseller, Görünüm, Veri, Ayarlar ve Yayımla.
+- [x] Taslakta çizilmeyenler aynı tasarımla: çeviriler, çöp kutusu, tema kurma, paketler, kancalar, giriş ve oturumlar, İngilizce arayüz.
+- [x] Faz 20'de panelde bulunan pürüzler ([phase-20.md](phase-20.md), 20.6) burada da düzelmiş olmalı.
+
+Kararlar:
+
+- Ekranlar yerinde yenilendi, adresleri değişmedi. Menü altı başlık: Site, Yazılar, Görseller, Görünüm, Veri, Ayarlar. Çeviriler, takvim, etiketler ve çöp kutusu Yazılar'ın; tema ve menüler Görünüm'ün sekmesidir.
+- Site ekranında ve listelerde her yazının yanında kendi biçimi durur: başlıkları, paragrafları, tabloları ve görselleri küçük bir çizim olarak (`GET /api/v1/shapes`).
+- Panelin dili ve görünüşü üst çubuktaki ayar düğmesindedir.
+- Yazının dosya yolu listede yazmaz; adının üstüne gelince görünür.
+- Yeni yazı doğrudan düzenleyicide açılır. Şemada gerekli olan metinler boş yazılır.
+- Sayfa gösteren alana panel yine dosya yolunu yazar, çünkü yazı taşınınca yalnız böyle bir bağlantı kendiliğinden düzelir. Elle yazılan kısa adı da tanır. Şablonda ve Typst'te `pages(named: …)` ikisini de bulur.
+- Eski tasarımın yazı tipleri (Literata, Typeset Mono) ve çizim işaretleri kaldırıldı.
 
 ### 21.8 Geçiş
 

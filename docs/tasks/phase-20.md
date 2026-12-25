@@ -47,11 +47,11 @@ Depo var ama boş; `romlab.dev` ana adresinin DNS kaydı yok (alt adlar Cloudfla
 ### 20.6 Kullanım dönemi
 
 - [ ] Sahibi siteyi bir süre bilgisayardan ve telefondan panelle yönetir; takıldığı her yer bu dosyaya yazılır.
-  - 20.2'de: şablonda `pages(where={"alan": …})`, o alanı yazan hiçbir sayfa yokken (boş koleksiyon) derlemeyi durduruyor; alan şemada tanımlıysa boş liste dönmeli.
-  - 20.2'de: yana kayan kod kutusu klavyeyle kaydırılamıyor (axe: `scrollable-region-focusable`); her temanın kendi betiğiyle çözmesi gerekiyor.
-  - 20.3'te: "Taslağı oluştur" panoda bırakıyor; yeni yazı düzenleyicide açılmalı.
-  - 20.3'te: şemada gerekli olan özet, yeni yazıya "TODO" olarak yazılıyor. Boş bırakılmalı ya da yayımlamadan önce uyarmalı; yoksa sitede "TODO" görünebilir.
-  - 20.3'te: sayfa başvurusu alanına panel dosya yolunu yazıyor (`/content/projeler/typeset.typ`), elle yazan kısa adı (`typeset`). Tema ikisini de çözmek zorunda; tek biçim olmalı ya da şablona hazır bir yardımcı verilmeli.
+  - 20.2'de: şablonda `pages(where={"alan": …})`, o alanı yazan hiçbir sayfa yokken (boş koleksiyon) derlemeyi durduruyor; alan şemada tanımlıysa boş liste dönmeli. → Düzeldi (21.7).
+  - 20.2'de: yana kayan kod kutusu klavyeyle kaydırılamıyor (axe: `scrollable-region-focusable`); her temanın kendi betiğiyle çözmesi gerekiyor. → Düzeldi (21.7): kod kutusuna klavyeyle gelinir.
+  - 20.3'te: "Taslağı oluştur" panoda bırakıyor; yeni yazı düzenleyicide açılmalı. → Düzeldi (21.7).
+  - 20.3'te: şemada gerekli olan özet, yeni yazıya "TODO" olarak yazılıyor. Boş bırakılmalı ya da yayımlamadan önce uyarmalı; yoksa sitede "TODO" görünebilir. → Düzeldi (21.7): boş yazılır.
+  - 20.3'te: sayfa başvurusu alanına panel dosya yolunu yazıyor (`/content/projeler/typeset.typ`), elle yazan kısa adı (`typeset`). Tema ikisini de çözmek zorunda; tek biçim olmalı ya da şablona hazır bir yardımcı verilmeli. → Düzeldi (21.7): `pages(named=…)`.
 - [ ] Bulunan hatalar düzeltilir. Yeni özellik istekleri burada yapılmaz, sonraki fazlar için sıralanır.
 
 ### 20.7 Sürüm
