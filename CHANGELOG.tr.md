@@ -9,6 +9,7 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 ### Değişen
 
 - Sunucudaki panel yeniden başlatılınca en yeni sürümü alır (`deploy/admin/compose.yaml`'da `pull_policy: always`). Sizinki eskiyse bu satırı ekleyin.
+- Site `Dockerfile`'ı güvenlik düzeltmeleri olan Caddy 2.11'i kullanıyor. Sitenizin kendi kopyası varsa içine `FROM caddy:2.11-alpine` yazın.
 
 ## 1.2.0 - 2026-12-25
 

@@ -37,7 +37,7 @@ RUN typeset build --root /site --out /dist --env production \
          : > /redirects.caddy; \
        fi
 
-FROM caddy:2.10-alpine
+FROM caddy:2.11-alpine
 COPY --from=typeset /usr/share/typeset/Caddyfile /etc/caddy/Caddyfile
 COPY --from=site /redirects.caddy /etc/caddy/redirects.caddy
 COPY --from=site /dist /srv
