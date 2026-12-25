@@ -50,6 +50,9 @@ pub enum Edit {
     },
     /// The block and the one before or after it change places.
     Move { block: usize, up: bool },
+    /// The block goes before the one at `to`, or to the end; a heading takes
+    /// its section along.
+    Carry { block: usize, to: Option<usize> },
     /// The block is this Typst now.
     Write { block: usize, text: String },
     /// The table or grid the field is a cell of.
@@ -145,6 +148,7 @@ pub fn change(text: &str, edit: &Edit) -> Result<Change, Refused> {
         Edit::Turn { first, last, to } => page.turn(byte(*first)?, byte(*last)?, to),
         Edit::Align { first, last, to } => page.align(byte(*first)?, byte(*last)?, to.as_deref()),
         Edit::Move { block, up } => page.swap(byte(*block)?, *up),
+        Edit::Carry { block, to } => page.carry(byte(*block)?, to.map(byte).transpose()?),
         Edit::Write { block, text } => page.write(byte(*block)?, text),
         Edit::Cells { field, what } => page.cells(byte(*field)?, what),
         Edit::Numbers {

@@ -392,35 +392,80 @@ impl Page<'_> {
         };
         let other = other.filter(|it| *it < self.blocks.len());
         let other = other.ok_or(Refused::Nothing)?;
-        let (a, b) = (index.min(other), index.max(other));
-        let (first, second) = (&self.blocks[a], &self.blocks[b]);
+        let middle = index.max(other);
         // Rules hold for what comes after them.
-        if first.kind == BlockKind::Rule || second.kind == BlockKind::Rule {
+        let pair = &self.blocks[middle - 1..=middle];
+        if pair.iter().any(|it| it.kind == BlockKind::Rule) {
             return Err(Refused::Nothing);
         }
-        let size = |block: &Block| block.fields.len().max(1);
-        let mut now = said(self.text, std::slice::from_ref(second));
-        now.extend(said(self.text, std::slice::from_ref(first)));
-        let from = self.count_before((a, 0));
-        let mut change = self.checked(from, now.len(), &now, |way| {
-            let gap = &self.text[first.end..second.start];
-            let gap = if way == Way::Kept { gap } else { "\n\n" };
-            let texts = [second, first].map(|it| &self.text[it.start..it.end]);
-            let rest = if way == Way::Kept {
-                ""
-            } else {
-                self.gap_after(b)
-            };
-            (
-                first.start..second.end,
-                format!("{}{gap}{}{rest}", texts[0], texts[1]),
-            )
-        })?;
-        let own = if is_up {
-            0..size(second)
-        } else {
-            size(second)..now.len()
+        self.exchange(middle - 1..middle + 1, middle, !is_up)
+    }
+
+    /// The block at `start` goes before the one at `to`, or to the end; with
+    /// a heading everything up to the next one that is not below it.
+    pub(super) fn carry(&self, start: usize, to: Option<usize>) -> Result<Change, Refused> {
+        let index = |start: usize| self.blocks.iter().position(|it| it.start == start);
+        let first = index(start).ok_or(Refused::Stale)?;
+        let to = match to {
+            Some(to) => index(to).ok_or(Refused::Stale)?,
+            None => self.blocks.len(),
         };
+        let end = match self.blocks[first].level {
+            Some(level) => {
+                let rest = &self.blocks[first + 1..];
+                let next = rest
+                    .iter()
+                    .position(|it| it.level.is_some_and(|it| it <= level));
+                next.map_or(self.blocks.len(), |next| first + 1 + next)
+            }
+            None => first + 1,
+        };
+        if (first..=end).contains(&to) {
+            return Err(Refused::Nothing);
+        }
+        let (range, middle) = if to < first {
+            (to..end, first)
+        } else {
+            (first..to, end)
+        };
+        // Rules hold for what comes after them.
+        if self.blocks[range.clone()]
+            .iter()
+            .any(|it| it.kind == BlockKind::Rule)
+        {
+            return Err(Refused::Unsaid);
+        }
+        self.exchange(range, middle, to > first)
+    }
+
+    /// The blocks of `range` before `middle` and those from it on change
+    /// places. The change is about the first ones, or the others.
+    fn exchange(
+        &self,
+        range: Range<usize>,
+        middle: usize,
+        of_first: bool,
+    ) -> Result<Change, Refused> {
+        let first = &self.blocks[range.start..middle];
+        let second = &self.blocks[middle..range.end];
+        let size = |blocks: &[Block]| blocks.iter().map(|it| it.fields.len().max(1)).sum();
+        let size: usize = size(second);
+        let mut now = said(self.text, second);
+        now.extend(said(self.text, first));
+        let from = self.count_before((range.start, 0));
+        let start = first[0].start;
+        let end = second[second.len() - 1].end;
+        let gap = first[first.len() - 1].end..second[0].start;
+        let mut change = self.checked(from, now.len(), &now, |way| {
+            let texts = [&self.text[gap.end..end], &self.text[start..gap.start]];
+            let (gap, rest) = if way == Way::Kept {
+                (&self.text[gap.clone()], "")
+            } else {
+                ("\n\n", self.gap_after(range.end - 1))
+            };
+            (start..end, format!("{}{gap}{}{rest}", texts[0], texts[1]))
+        })?;
+        let own = if of_first { size..now.len() } else { 0..size };
         change.fields = change.fields[own].to_vec();
         Ok(change)
     }

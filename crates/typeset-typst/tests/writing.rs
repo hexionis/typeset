@@ -413,6 +413,9 @@ proptest! {
                 let edit = Edit::Move { block: block.start, up };
                 check(&edit, (i.saturating_sub(1), last))?;
             }
+            for to in before.iter().map(|it| Some(it.start)).chain([None]) {
+                check(&Edit::Carry { block: block.start, to }, (0, before.len() - 1))?;
+            }
             for to in [None, Some("center"), Some("justify")] {
                 let to = to.map(str::to_owned);
                 let (first, end) = (block.start, block.start);
@@ -641,6 +644,46 @@ fn lists_count_in_their_own_way() {
 }
 
 /// What the buttons do to a text.
+#[test]
+fn a_heading_takes_its_section_along() {
+    let text = "#let a = 1\n\n= A\nOne\n\n== B\nTwo\n\n$ x $\n\n= C\nThree\n";
+    let place = |what: &str| {
+        let at = text.find(what).unwrap();
+        let block = blocks(text).into_iter().find(|it| it.end > at);
+        block.unwrap().start
+    };
+    let carry = |what: &str, to: Option<&str>| {
+        let edit = Edit::Carry {
+            block: place(what),
+            to: to.map(place),
+        };
+        change(text, &edit).map(|it| with(text, &it))
+    };
+    assert_eq!(
+        carry("= C", Some("= A")).unwrap(),
+        "#let a = 1\n\n= C\nThree\n\n= A\nOne\n\n== B\nTwo\n\n$ x $\n"
+    );
+    assert_eq!(
+        carry("= A", None).unwrap(),
+        "#let a = 1\n\n= C\nThree\n\n= A\nOne\n\n== B\nTwo\n\n$ x $\n"
+    );
+    assert_eq!(
+        carry("== B", None).unwrap(),
+        "#let a = 1\n\n= A\nOne\n\n= C\nThree\n\n== B\nTwo\n\n$ x $\n"
+    );
+    // A part that is no heading goes alone.
+    assert_eq!(
+        carry("$ x", Some("= A")).unwrap(),
+        "#let a = 1\n\n$ x $\n\n= A\nOne\n\n== B\nTwo\n\n= C\nThree\n"
+    );
+    // It is there already, or the place is inside of it.
+    assert_eq!(carry("= A", Some("= A")), Err(Refused::Nothing));
+    assert_eq!(carry("= A", Some("Two")), Err(Refused::Nothing));
+    assert_eq!(carry("= A", Some("= C")), Err(Refused::Nothing));
+    // A rule holds for what comes after it.
+    assert_eq!(carry("= A", Some("#let")), Err(Refused::Unsaid));
+}
+
 #[test]
 fn a_page_reads_its_sources_from_another_file_too() {
     let file = "/data/sources.yml";
