@@ -47,6 +47,7 @@ mod panel;
 mod preferences;
 mod publish;
 mod settings;
+mod sources;
 mod terms;
 mod theme;
 mod thumbnail;

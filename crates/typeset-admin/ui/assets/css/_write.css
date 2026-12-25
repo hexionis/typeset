@@ -330,6 +330,7 @@
 }
 
 .write .pop {
+  outline: none;
   min-width: 232px;
   max-height: calc(100vh - 116px);
   padding: 8px;
@@ -467,6 +468,123 @@
 .write .add-step > .act {
   margin-bottom: 6px;
   font-weight: 650;
+}
+
+/* What a cell can do, in two columns. */
+.cell-menu {
+  width: min(420px, calc(100vw - 40px));
+}
+.cell-doing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cell-doing button {
+  text-align: left;
+}
+.write .pop button:disabled {
+  opacity: 0.4;
+}
+.pair input[type="number"] {
+  width: 84px;
+}
+
+/* The signs of a formula. */
+.signs {
+  display: grid;
+  gap: 4px;
+}
+.sign-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 3px;
+  max-height: 172px;
+  overflow: auto;
+}
+.write .sign-list button {
+  min-width: 0;
+  padding: 6px 2px;
+  border-radius: 7px;
+  background: var(--field);
+  font: 450 17px/22px Georgia, "Noto Sans Math", serif;
+  text-align: center;
+}
+
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.write .shapes button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--field);
+}
+.slide span {
+  display: flex;
+  justify-content: space-between;
+}
+.slide b {
+  font-weight: 650;
+}
+.slide input {
+  width: 100%;
+  accent-color: var(--blue);
+}
+
+/* Sources and their form. */
+.write .sources,
+.write .source-form {
+  width: min(380px, calc(100vw - 44px));
+}
+.write .part :is(.sources, .source-form) {
+  width: auto;
+}
+.sources ul {
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.sources li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sources li + li {
+  border-top: 1px solid var(--line);
+}
+.write .source {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  text-align: left;
+}
+.source b {
+  font-weight: 650;
+}
+.source small {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.source-form label {
+  display: grid;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.source-form textarea {
+  field-sizing: content;
+  resize: vertical;
+}
+.source-form .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .part-at {
@@ -607,6 +725,9 @@
   .write-foot {
     order: 2;
     padding-block: 3px;
+  }
+  .sign-list {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   }
   .part-at {
     inset: auto 8px 96px;

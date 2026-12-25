@@ -537,8 +537,13 @@
     for (const n of flushes.splice(0)) tell({ typeset: "flushed", n });
     reloadIfQuiet();
   };
+  /** Not while something is written, or a part is chosen (its panel is open),
+      and only once what is going on now is done: an edit may be on its way. */
   const reloadIfQuiet = () => {
-    if (mustReload && !open && !busy && !waiting.length) location.reload();
+    if (!mustReload) return;
+    setTimeout(() => {
+      if (!open && !picked && wanted === undefined && !busy && !waiting.length) location.reload();
+    });
   };
 
   /** `field` and what comes after it are written; `last` is the end of what
@@ -609,7 +614,8 @@
       message: () => (field.isDead || field.start === null ? undefined : { typeset: "edit", edit: { do: name, field: field.start } }),
       done(change) {
         if (change.fields.length) settle(field, change.fields[0]);
-        else release(field, blockBefore(field.start));
+        // After what is left of its list, whatever that is wrapped in.
+        else release(field, blocks.findLast((it) => it.start < field.start)?.start ?? null);
         field.edited = Math.max(field.edited, version);
       },
       refused() {
@@ -1477,7 +1483,7 @@
     const [{ host, from, to }] = spots;
     const field = fields.get(host);
     const source = hosts.get(host) ?? (field?.start == null ? undefined : fieldAt(field.start));
-    const { kind = "text", name, start, end, level, align, fill } = source?.block ?? {};
+    const { kind = "text", name, start, end, level, align, fill, lines, numbering } = source?.block ?? {};
     const isRange = spots.length > 1 || from < to;
     const units = unitsIn(host).slice(from, to);
     const box = isRange ? range().getBoundingClientRect() : (field?.el ?? host).getBoundingClientRect();
@@ -1485,10 +1491,11 @@
     const made = field?.start == null ? field?.kind : undefined;
     return {
       kind: made?.heading ? "heading" : made?.item ? "list" : made?.box ? "box" : made === "quote" ? "quote" : kind,
-      name, start, end, align, fill,
+      name, start, end, align, fill, lines, numbering,
       level: made?.heading ?? level,
       item: source?.field.item ?? made?.item,
       cell: source?.field.cell,
+      span: source?.field.span,
       isNew: !source,
       isBlank: !source && isEmpty(read(field.el)),
       marks: looksNow(spots),
@@ -1736,6 +1743,9 @@
     } else if (name === "cells") {
       const cell = open;
       change(() => cell?.start != null && { do: "cells", field: cell.start, what: value }, { isDropped: true, done: (it) => goTo(it.fields[0]) });
+    } else if (name === "numbers") {
+      const item = open;
+      change(() => item?.start != null && { do: "numbers", field: item.start, ...value }, { isDropped: true, done: (it) => goTo(it.fields[0]) });
     } else if (name === "insert" || name === "copy") {
       // An empty paragraph makes room for it.
       const isRoom = isFresh(open);

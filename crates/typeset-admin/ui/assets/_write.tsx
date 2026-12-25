@@ -19,6 +19,7 @@ import {
   type Page,
   proof,
   saveFile,
+  sourcesOf,
   type TextFile,
   writeOn,
 } from "./_api";
@@ -528,6 +529,31 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
     tell({ typeset: "do", name, value });
   };
   const folder = path.slice(0, path.lastIndexOf("/"));
+  const citing = {
+    list: async () => {
+      await flush();
+      return sourcesOf(path, editor.current?.state.doc.toString() ?? "");
+    },
+    /** Without the file among the page's sources there is no such name. */
+    cite: async (key: string, file: string): Promise<void> => {
+      const v = editor.current;
+      if (!v) return;
+      const { doc } = v.state;
+      const { change, refused } = await writeOn(doc.toString(), { do: "cite", file });
+      if (v.state.doc !== doc) return citing.cite(key, file);
+      if (refused === "unsaid") {
+        setSaid(t("Kaynakça Typst görünümünde yazılmış; dosyayı oraya ekleyin.", "The list of sources is written in Typst; add the file there."));
+        return;
+      }
+      if (change) {
+        v.dispatch({
+          changes: { from: change.start, to: change.end, insert: change.text },
+          annotations: isolateHistory.of("full"),
+        });
+      }
+      run("atom", `@${key}`);
+    },
+  };
   /** Its own text; the last one while the page and the text differ in version. */
   const own = useRef("");
   if (looks?.start === undefined || looks.end === undefined) own.current = "";
@@ -552,7 +578,7 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
     seen.addEventListener("resize", fit);
     return () => seen.removeEventListener("resize", fit);
   }, []);
-  const strip = { looks, run, pages, path, folder };
+  const strip = { looks, run, pages, path, folder, citing: { list: citing.list, cite: (key: string, file: string) => void citing.cite(key, file) } };
 
   // ---- The screen. ----
 

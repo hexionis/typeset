@@ -313,6 +313,8 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
       live.current.saved = now;
       setSaved({ text: now, at: Date.now() });
       setConflict(undefined);
+      // Also if another screen is open by now.
+      if (unsaved.get(path)?.text === now) unsaved.delete(path);
       keep();
     } catch (error) {
       if (error instanceof ApiError && error.code === "conflict") setConflict(error.current);

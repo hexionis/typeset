@@ -1080,6 +1080,62 @@ fn a_page_is_shown_before_it_is_saved() {
     assert_eq!(pictures["pictures"], json!(["content/notes/dot.svg"]));
 }
 
+/// A source is written with a form, and a page can cite it at once.
+#[test]
+fn sources_are_written_and_cited() {
+    let bib = "@book{ada, title={Notes}, author={Lovelace, Ada}, year={1843}}";
+    let page =
+        "#metadata((title: \"A\"))<frontmatter>\n\nText @ada.\n\n#bibliography(\"refs.bib\")\n";
+    let path = "content/notes/a.typ";
+    let panel = Panel::start(&[(path, page), ("content/notes/refs.bib", bib)]);
+    let list = |text: &str| {
+        let answer = panel.api("POST", "sources", &json!({ "path": path, "text": text }));
+        answer.json()["files"].as_array().unwrap().clone()
+    };
+    let files = list(page);
+    assert_eq!(files.len(), 2);
+    assert_eq!(files[0]["path"], "/content/notes/refs.bib");
+    assert_eq!(files[0]["is_read"], true);
+    assert_eq!(files[0]["sources"][0]["title"], "Notes");
+    assert_eq!(
+        (&files[1]["is_own"], &files[1]["is_read"]),
+        (&json!(true), &json!(false))
+    );
+    assert_eq!(files[1]["sources"], json!([]));
+
+    let source =
+        json!({ "kind": "book", "title": "Cosmos", "authors": ["Sagan, Carl"], "date": "1980" });
+    let new = json!({ "source": source, "taken": ["ada"] });
+    let key = panel.api("PUT", "sources", &new).json()["key"].clone();
+    assert_eq!(key, "sagan1980");
+    assert!(panel.read("data/sources.yml").contains("title: Cosmos"));
+    let edit = json!({ "do": "cite", "file": "/data/sources.yml" });
+    let written = panel
+        .api("POST", "write", &json!({ "text": page, "edit": edit }))
+        .json();
+    let wanted = "(\"refs.bib\", \"/data/sources.yml\")";
+    assert_eq!(written["change"]["text"], wanted, "{written}");
+    let text = page
+        .replace("\"refs.bib\"", wanted)
+        .replace("@ada.", "@ada and @sagan1980[p. 5].");
+    let files = list(&text);
+    assert_eq!((files.len(), &files[1]["is_read"]), (2, &json!(true)));
+    let proof = json!({ "path": path, "text": text, "name": "a", "pdf": false });
+    let proof = panel.api("POST", "proof", &proof).json();
+    assert_eq!(proof["errors"], json!([]), "{proof}");
+    let shown = panel.site(proof["shown"].as_str().unwrap());
+    assert!(
+        shown.contains("Cosmos") && shown.contains("p. 5"),
+        "{shown}"
+    );
+
+    let wrong = json!({ "source": { "kind": "web", "title": "X", "url": "nowhere" } });
+    assert_eq!(
+        panel.api("PUT", "sources", &wrong).error(),
+        (422, "unwritable".into())
+    );
+}
+
 #[test]
 fn pictures_have_small_copies() {
     let panel = Panel::start(&[("static/a.svg", "<svg/>")]);

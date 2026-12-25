@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { type Page, pictures, snippet, thumbnail } from "./_api";
 import { Said } from "./_parts";
+import { Signs } from "./_signs";
 import { titleOf } from "./_site";
 import { explain, t } from "./_store";
 import { compare, low } from "./_text";
@@ -283,6 +284,7 @@ const EXAMPLES = ["E = m c^2", "sqrt(a^2 + b^2)", "sum_(i=1)^n x_i / n", "alpha 
 export function FormulaPicker({ take }: { take: (formula: string, isBlock: boolean) => void }) {
   const [formula, setFormula] = useState(EXAMPLES[0] ?? "");
   const [isBlock, setBlock] = useState(true);
+  const field = useRef<HTMLInputElement>(null);
   return (
     <form
       class="picking"
@@ -292,6 +294,7 @@ export function FormulaPicker({ take }: { take: (formula: string, isBlock: boole
       }}
     >
       <input
+        ref={field}
         class="input mono"
         value={formula}
         aria-label={t("Formül", "Formula")}
@@ -307,6 +310,7 @@ export function FormulaPicker({ take }: { take: (formula: string, isBlock: boole
           </button>
         ))}
       </p>
+      <Signs field={() => field.current} />
       <div class="row end">
         <label class="switch">
           <input

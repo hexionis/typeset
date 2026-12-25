@@ -89,6 +89,7 @@ use crate::pages::{Move, PageError, Pages};
 use crate::panel::{Checked, News, Panel, Seen};
 use crate::preferences::Preferences;
 use crate::settings::{self, NewSettings};
+use crate::sources::{self, NewSource, ToList};
 use crate::terms::NewTerm;
 use crate::{find, gate, git, login, packages, panel, publish, theme, thumbnail, ui};
 use typeset_site::output::DEFAULT_OUT_DIR;
@@ -176,6 +177,7 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         .route("/form/{*path}", get(form))
         .route("/field", post(field))
         .route("/snippet", post(snippet))
+        .route("/sources", post(list_sources).put(save_source))
         .route("/pictures", get(pictures))
         .route("/preferences", put(prefer))
         .route("/sessions", get(sessions).post(end_sessions))
@@ -925,6 +927,31 @@ async fn snippet(
         .await?
         .map_err(unreadable)?;
     Ok(Json(serde_json::json!({ "html": html })).into_response())
+}
+
+/// The sources that a page with this text can cite.
+async fn list_sources(
+    State(panel): State<Arc<Panel>>,
+    page: Result<Json<ToList>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(page) = page?;
+    let files = blocking(move || sources::list(&panel.files, &page)).await??;
+    Ok(Json(serde_json::json!({ "files": files })).into_response())
+}
+
+async fn save_source(
+    State(panel): State<Arc<Panel>>,
+    new: Result<Json<NewSource>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(new) = new?;
+    let key = blocking(move || {
+        let key = sources::save(&panel.files, &new)?;
+        // The next draft reads it already.
+        panel.desk.changed();
+        Ok::<_, DataError>(key)
+    })
+    .await??;
+    Ok(Json(serde_json::json!({ "key": key })).into_response())
 }
 
 async fn pictures(State(panel): State<Arc<Panel>>) -> Result<Response, ApiError> {

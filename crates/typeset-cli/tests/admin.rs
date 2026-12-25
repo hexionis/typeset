@@ -1225,6 +1225,172 @@ fn each_part_that_is_added_shows_on_the_site() {
 }
 
 #[test]
+fn cells_and_lists_are_changed_and_show_on_the_site() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let path = "content/first.typ";
+    let text = "#metadata((title: \"First\"))<frontmatter>\n\n= Part\n\n\
+        #table(columns: 3, table.header([Aa], [Ab], [Ac]), [Ba], [Bb], [Bc], [Ca], [Cb], [Cc])\n\n\
+        + One\n+ Two\n";
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (path, text),
+    ]);
+    let file = dir.path().join(path);
+    let (_server, link) = Server::admin(dir.path());
+    let mut page = Page::open(&browser);
+    page.resize(1400, 900);
+    open_to_write(&mut page, &link, path);
+    let cells = |page: &mut Page, cell: &str, buttons: &[&str]| {
+        click_after(page, cell);
+        push(page, ".tools .cells");
+        for button in buttons {
+            push(page, &format!(".pop {button}"));
+        }
+    };
+
+    cells(&mut page, "Ba", &["[data-do=merge-down]"]);
+    wait_for_parts(&mut page, &file, &["table.cell(rowspan: 2)[Ba"]);
+    cells(&mut page, "Bb", &["[data-do=merge-right]"]);
+    wait_for_parts(&mut page, &file, &["table.cell(colspan: 2)[Bb"]);
+    cells(
+        &mut page,
+        "Cb",
+        &["[data-do=cell-fill][data-value='#2e9e6b']"],
+    );
+    wait_for_parts(&mut page, &file, &["(fill: rgb(\"#2e9e6b33\"))[Cb]"]);
+    cells(&mut page, "Cc", &["[data-lines=rows]"]);
+    wait_for_parts(&mut page, &file, &["stroke: (x: none, y: 0.5pt)"]);
+
+    click_after(&mut page, "One");
+    push(&mut page, ".tools .counts");
+    push(&mut page, ".pop [data-count='a)']");
+    wait_for_parts(&mut page, &file, &["#set enum(numbering: \"a)\")"]);
+    click_after(&mut page, "One");
+    push(&mut page, ".tools .counts");
+    fill(&mut page, ".pop input[name=first]", "3");
+    push(&mut page, ".pop .btn.first");
+    wait_for_parts(&mut page, &file, &["3. One\n+ Two"]);
+
+    let html = built(dir.path(), "first/index.html");
+    for wanted in [
+        "<td rowspan=\"2\"",
+        "<td colspan=\"2\"",
+        "background-color: #2e9e6b33",
+        "<li value=\"3\" style=\"list-style-type: 'c) '\">One</li>",
+    ] {
+        assert!(html.contains(wanted), "{html}\nis without\n{wanted}");
+    }
+    assert_eq!(page.problems, Vec::<String>::new());
+}
+
+#[test]
+fn sources_shapes_and_signs_show_on_the_site() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let path = "content/first.typ";
+    let text = "#metadata((title: \"First\"))<frontmatter>\n\n= Part\n\n\
+        Cite.\n\nAgain.\n\nScript.\n\nCircle.\n\nArrow.\n\nFormula.\n";
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (path, text),
+        ("static/x.js", "window.x = 1;"),
+    ]);
+    let file = dir.path().join(path);
+    let (_server, link) = Server::admin(dir.path());
+    let mut page = Page::open(&browser);
+    page.resize(1400, 900);
+    open_to_write(&mut page, &link, path);
+    // The first source is written with the form, and then it is in the list.
+    click_after(&mut page, "Cite.");
+    push(&mut page, ".strip .cite");
+    push(&mut page, ".pop [data-do=new-source]");
+    fill(&mut page, ".pop input[name=title]", "Cosmos");
+    fill(&mut page, ".pop textarea[name=authors]", "Sagan, Carl");
+    fill(&mut page, ".pop input[name=date]", "1980");
+    fill(&mut page, ".pop input[name=publisher]", "Random House");
+    push(&mut page, ".pop .btn.first");
+    wait_for_parts(
+        &mut page,
+        &file,
+        &["Cite.@sagan1980\n", "#bibliography(\"/data/sources.yml\")"],
+    );
+    // A click on the page closes a menu.
+    click_after(&mut page, "Cite.");
+    push(&mut page, ".strip .cite");
+    page.wait("document.querySelector('.pop [data-source]')");
+    click_after(&mut page, "Again.");
+    page.wait("!document.querySelector('.pop')");
+    push(&mut page, ".strip .cite");
+    push(&mut page, ".pop [data-source=sagan1980]");
+    wait_for_parts(&mut page, &file, &["Again.@sagan1980\n"]);
+    key(&mut page, "ArrowLeft", 37, 8);
+    fill(&mut page, ".part input[name=place]", "p. 5");
+    push(&mut page, ".part .btn.first");
+    wait_for_parts(&mut page, &file, &["Again.@sagan1980[p. 5]"]);
+
+    let add = |page: &mut Page, after: &str, what: &str| {
+        click_after(page, after);
+        push(page, ".strip .add");
+        push(page, &format!("[data-add={what}]"));
+    };
+    // A page with another script loads again, but not under a new part.
+    add(&mut page, "Script.", "typst");
+    let script = "#html.elem(\"script\", attrs: (src: \"/x.js\"))";
+    fill(&mut page, ".pop textarea", script);
+    push(&mut page, ".pop .btn.first");
+    in_frame(
+        &mut page,
+        "!!document.querySelector('script[src=\"/x.js\"]')",
+    );
+    add(&mut page, "Circle.", "shape");
+    push(&mut page, ".pop [data-shape=circle]");
+    push(&mut page, ".part [data-shape='#df2d20']");
+    push(&mut page, ".part [data-filled=false]");
+    wait_for_parts(
+        &mut page,
+        &file,
+        &["#circle(width: 80pt, stroke: 2pt + rgb(\"#df2d20\"))"],
+    );
+    add(&mut page, "Arrow.", "shape");
+    push(&mut page, ".pop [data-shape=arrow]");
+    fill(&mut page, ".part input[name=turn]", "45");
+    wait_for_parts(
+        &mut page,
+        &file,
+        &["#rotate(45deg, reflow: true, polygon(fill: rgb(\"#1f74d6\"), "],
+    );
+
+    add(&mut page, "Formula.", "formula");
+    fill(&mut page, ".pop .input.mono", "a +");
+    push(&mut page, ".pop [data-sign='cancel(|x|)']");
+    push(&mut page, ".pop [data-signs=letters]");
+    push(&mut page, ".pop [data-sign=pi]");
+    push(&mut page, ".pop .btn.first");
+    wait_for_parts(&mut page, &file, &["$ a + cancel(pi) $"]);
+
+    let html = built(dir.path(), "first/index.html");
+    for wanted in [
+        "Cosmos",
+        "p. 5",
+        "stroke=\"#df2d20\"",
+        "fill=\"#1f74d6\"",
+        "aria-label=\"a + π\"",
+    ] {
+        assert!(html.contains(wanted), "{html}\nis without\n{wanted}");
+    }
+    assert_eq!(page.problems, Vec::<String>::new());
+}
+
+#[test]
 fn pictures_are_uploaded_described_used_and_deleted() {
     let Some(browser) = browser::find() else {
         return;

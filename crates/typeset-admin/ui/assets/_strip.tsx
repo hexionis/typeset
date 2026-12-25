@@ -6,12 +6,16 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { type Page, writeOn } from "./_api";
+import type { Page } from "./_api";
 import { Pop } from "./_parts";
 import { FormulaPicker, PagePicker, PicturePicker, Shown, TablePicker } from "./_pickers";
+import { newShape, SHAPES, ShapeForm, shapeAs, shapeIn } from "./_shapes";
+import { Signs } from "./_signs";
 import { pathFrom, titleOf } from "./_site";
+import { CITE, CitePanel, type Citing, ListPanel, SourcePicker } from "./_sources";
 import { t } from "./_store";
 import { low } from "./_text";
+import { asTypst, asWords } from "./_words";
 
 interface Box {
   left: number;
@@ -27,9 +31,15 @@ export interface Looks {
   end?: number;
   level?: number;
   align?: string;
-  item?: { depth: number; ordered: boolean };
+  item?: { depth: number; ordered: boolean; first?: number };
+  /** How a list with numbers counts, if not `1.`. */
+  numbering?: string;
   /** The number of the cell, in a table or grid. */
   cell?: number;
+  /** What that cell covers, and whether it can take in others. */
+  span?: { columns: number; rows: number; fill?: string; right: boolean; down: boolean };
+  /** Which lines the table has. */
+  lines?: string;
   marks: Record<string, unknown>;
   isRange?: boolean;
   /** The mouse is still selecting. */
@@ -70,6 +80,7 @@ const SIGNS = {
   down: "M8 3v10M4 9l4 4 4-4",
   copy: "M5.500 5.500h8v8h-8zM10.500 5.500v-3h-8v8h3",
   remove: "M3 4.500h10M6.500 4.500V3h3v1.500M4.500 4.500l.6 9h5.800l.6-9",
+  cite: "M3 2.500h7.500a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2zM3 11.500a2 2 0 0 1 2-2h7.500M6 5.500h3.500",
   table: "M2 3h12v10H2zM2 6.500h12M2 9.800h12M8 3v10",
 };
 
@@ -168,7 +179,9 @@ const nameOf = (looks: Looks | null) => {
     figure: t("Görsel", "Picture"),
     outline: t("İçindekiler", "Table of contents"),
     divider: t("Ayırıcı çizgi", "Dividing line"),
+    bibliography: t("Kaynakça", "List of sources"),
   };
+  if (/^(circle|rect|line|polygon|rotate)$/.test(looks.name ?? "")) return t("Şekil", "Shape");
   const known = KINDS().find(([id]) => id === kind)?.[1] ?? others[kind];
   return known ?? names[looks.name ?? ""] ?? t("Typst komutu", "Typst command");
 };
@@ -330,7 +343,9 @@ function LinkPop({ looks, run, pages, path }: Props & { pages: Page[]; path: str
 
 // ---- The strip. ----
 
-export function Strip(props: Props & { pages: Page[]; path: string; folder: string; isSmall: boolean }) {
+export function Strip(
+  props: Props & { pages: Page[]; path: string; folder: string; citing: Citing; isSmall: boolean },
+) {
   const { looks, run, isSmall } = props;
   const { marks = {}, align } = looks ?? {};
   const isText = looks !== null && !looks.isPicked;
@@ -524,6 +539,29 @@ export function Strip(props: Props & { pages: Page[]; path: string; folder: stri
           }
         </Pop>
         <Pop
+          kind="opens cite"
+          label={
+            <>
+              <Sign d={SIGNS.cite} />
+              <span class="sr">{t("Kaynak göster", "Cite a source")}</span>
+            </>
+          }
+        >
+          {(close) =>
+            isText ? (
+              <SourcePicker
+                citing={props.citing}
+                take={(key, file) => {
+                  close();
+                  props.citing.cite(key, file);
+                }}
+              />
+            ) : (
+              <NeedsPlace />
+            )
+          }
+        </Pop>
+        <Pop
           kind="opens sum"
           label={
             <>
@@ -602,30 +640,35 @@ export function Tools({ looks, run, source }: Props & { source?: () => void }) {
           }
         >
           {(close) => (
-            <div class="kinds">
-              {(
-                [
-                  ["row-before", t("Üste satır ekle", "Add a row above")],
-                  ["row-after", t("Alta satır ekle", "Add a row below")],
-                  ["column-before", t("Sola sütun ekle", "Add a column on the left")],
-                  ["column-after", t("Sağa sütun ekle", "Add a column on the right")],
-                  ["row-remove", t("Bu satırı sil", "Delete this row")],
-                  ["column-remove", t("Bu sütunu sil", "Delete this column")],
-                ] as const
-              ).map(([id, name]) => (
-                <button
-                  key={id}
-                  type="button"
-                  data-do={id}
-                  onClick={() => {
-                    close();
-                    run("cells", id);
-                  }}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
+            <CellMenu
+              looks={looks}
+              run={(name, value) => {
+                close();
+                run(name, value);
+              }}
+            />
+          )}
+        </Pop>
+      )}
+      {looks.item?.ordered && (
+        <Pop
+          kind="opens counts"
+          end
+          label={
+            <>
+              <span class="typ">{looks.numbering ?? "1."}</span>
+              <span class="sr">{t("Numara biçimi", "How it counts")}</span>
+            </>
+          }
+        >
+          {(close) => (
+            <CountMenu
+              looks={looks}
+              run={(name, value) => {
+                close();
+                run(name, value);
+              }}
+            />
           )}
         </Pop>
       )}
@@ -650,6 +693,113 @@ export function Tools({ looks, run, source }: Props & { source?: () => void }) {
   );
 }
 
+/** What can be done with a cell, its row and column, and the lines. */
+function CellMenu({ looks, run }: { looks: Looks; run: Run }) {
+  const [to, setTo] = useState("cell");
+  const { span, lines } = looks;
+  const items: [string, string, boolean?][] = [
+    ["row-before", t("Üste satır ekle", "Add a row above")],
+    ["row-after", t("Alta satır ekle", "Add a row below")],
+    ["column-before", t("Sola sütun ekle", "Add a column on the left")],
+    ["column-after", t("Sağa sütun ekle", "Add a column on the right")],
+    ["row-remove", t("Bu satırı sil", "Delete this row")],
+    ["column-remove", t("Bu sütunu sil", "Delete this column")],
+    ["merge-right", t("Sağdakiyle birleştir", "Merge with the right one"), !span?.right],
+    ["merge-down", t("Alttakiyle birleştir", "Merge with the one below"), !span?.down],
+    ["split", t("Hücreyi ayır", "Split the cell"), !span || span.columns * span.rows === 1],
+  ];
+  return (
+    <div class="kinds cell-menu">
+      <div class="cell-doing">
+        {items.map(([id, name, isOff]) => (
+          <button key={id} type="button" data-do={id} disabled={isOff} onClick={() => run("cells", id)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <h4>{t("Arka plan rengi", "Colour behind it")}</h4>
+      <div class="pair">
+        {(
+          [
+            ["cell", t("Hücre", "Cell")],
+            ["row", t("Satır", "Row")],
+            ["column", t("Sütun", "Column")],
+          ] as const
+        ).map(([id, name]) => (
+          <button key={id} type="button" data-to={id} aria-pressed={to === id} onClick={() => setTo(id)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <Swatches id="cell-fill" list={BOXES()} now={span?.fill} take={(color) => run("cells", { fill: { color, to } })} />
+      <div class="pair">
+        <button type="button" data-do="no-fill" onClick={() => run("cells", { fill: { color: null, to } })}>
+          {t("Rengi kaldır", "No colour")}
+        </button>
+      </div>
+      {looks.kind === "table" && (
+        <>
+          <h4>{t("Tablonun çizgileri", "Lines of the table")}</h4>
+          <div class="pair">
+            {(
+              [
+                ["theme", t("Sitenin", "The site's")],
+                ["all", t("Hepsi", "All")],
+                ["rows", t("Yatay", "Between rows")],
+                ["none", t("Çizgisiz", "None")],
+              ] as const
+            ).map(([id, name]) => (
+              <button key={id} type="button" data-lines={id} aria-pressed={lines === id} onClick={() => run("cells", { lines: id })}>
+                {name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** How a list with numbers counts, and from which number on. */
+function CountMenu({ looks, run }: { looks: Looks; run: Run }) {
+  const { numbering = "1.", item } = looks;
+  const [first, setFirst] = useState(item?.first ?? 1);
+  return (
+    <form
+      class="picking"
+      onSubmit={(event) => {
+        event.preventDefault();
+        run("numbers", { numbering, first });
+      }}
+    >
+      <h4>{t("Numara biçimi", "How it counts")}</h4>
+      <div class="pair">
+        {["1.", "1)", "a.", "a)", "A.", "i.", "I."].map((it) => (
+          <button key={it} type="button" data-count={it} aria-pressed={numbering === it} onClick={() => run("numbers", { numbering: it, first })}>
+            {it}
+          </button>
+        ))}
+      </div>
+      <div class="pair">
+        <label>
+          {t("Kaçtan başlasın?", "Start with")}
+          <input
+            class="input"
+            type="number"
+            name="first"
+            min={1}
+            max={9999}
+            required
+            value={first}
+            onInput={(event) => setFirst(event.currentTarget.valueAsNumber || 1)}
+          />
+        </label>
+        <button class="btn small first">{t("Uygula", "Apply")}</button>
+      </div>
+    </form>
+  );
+}
+
 // ---- Putting something in. ----
 
 const typstPart = (text: string) => [{ kind: "typst", runs: [{ text }] }];
@@ -661,8 +811,9 @@ function AddMenu({
   path,
   folder,
   looks,
+  citing,
   close,
-}: Props & { pages: Page[]; path: string; folder: string; close: () => void }) {
+}: Props & { pages: Page[]; path: string; folder: string; citing: Citing; close: () => void }) {
   const [text, setText] = useState("");
   const [step, setStep] = useState("");
   const start = (kind: unknown) => () => {
@@ -696,10 +847,12 @@ function AddMenu({
     [pictures, "picture", t("Görsel", "Picture"), t("Siteden ya da bilgisayardan", "From the site or this computer"), null],
     [pictures, "table", t("Tablo", "Table"), t("Satır ve sütun seçilir", "Choose its rows and columns"), null],
     [pictures, "columns", t("Yan yana sütunlar", "Columns"), t("İki yazı yan yana", "Two texts side by side"), () => put("#grid(columns: (1fr, 1fr), gutter: 1.5em)[][]")],
+    [pictures, "shape", t("Şekil", "Shape"), t("Daire, dikdörtgen, çizgi, ok", "Circle, rectangle, line, arrow"), null],
     [code, "code", t("Kod", "Code"), t("Program parçası", "A piece of a program"), () => put("```\n\n```")],
     [code, "formula", t("Formül", "Formula"), t("Kendi satırında ya da yazıda", "On its own line or in the text"), null],
     [code, "typst", t("Typst komutu", "Typst command"), t("Bilenler için", "For those who know it"), null],
     [going, "link", t("Sayfa bağlantısı", "Link to a page"), t("Sitenin başka sayfasına", "To another page of the site"), null],
+    [going, "cite", t("Kaynak göster", "Cite a source"), t("Kitap, makale, web sayfası", "A book, an article, a web page"), null],
     [going, "contents", t("İçindekiler", "Table of contents"), t("Başlıklardan kendisi olur", "Made of the headings"), () => put("#outline()")],
   ];
   const wanted = low(text.trim().replace(/^\//, ""));
@@ -738,6 +891,28 @@ function AddMenu({
             }}
           />
         )}
+        {step === "shape" && (
+          <div class="shapes">
+            {SHAPES().map(([kind, name, sign]) => (
+              <button key={kind} type="button" data-shape={kind} onClick={() => put(shapeAs(newShape(kind)))}>
+                <Sign d={sign} />
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+        {step === "cite" &&
+          (isText ? (
+            <SourcePicker
+              citing={citing}
+              take={(key, file) => {
+                close();
+                citing.cite(key, file);
+              }}
+            />
+          ) : (
+            <NeedsPlace />
+          ))}
         {step === "typst" && <SourceForm start="" button={t("Ekle", "Insert")} take={put} />}
         {step === "link" &&
           (isText ? (
@@ -791,21 +966,6 @@ function AddMenu({
 }
 
 // ---- Forms. ----
-
-/** Words as Typst, with the signs that mean something in it made plain. */
-async function asTypst(text: string) {
-  const edit = { do: "insert", after: null, parts: [{ kind: "text", runs: [{ text }] }] };
-  return ((await writeOn("", edit)).change?.text ?? "").trim();
-}
-/** The words of a piece of Typst, if there is nothing else in it. */
-async function asWords(typst: string): Promise<string | undefined> {
-  if (!typst.trim()) return "";
-  const { blocks } = await writeOn(typst.trim());
-  const runs = blocks.length === 1 ? blocks[0]?.fields[0]?.runs : undefined;
-  if (blocks[0]?.kind !== "text" || blocks[0].fields.length !== 1) return undefined;
-  const isPlain = runs?.every((run) => run.text && !Object.values(run.marks ?? {}).some((it) => it || it === ""));
-  return isPlain ? runs?.map((run) => run.text).join("") : undefined;
-}
 
 const send = (event: KeyboardEvent) => {
   if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
@@ -868,6 +1028,7 @@ function FormulaForm({ start, button, take }: { start: string; button: string; t
         onInput={(event) => setText(event.currentTarget.value)}
       />
       <Shown markup={text.trim() && `$${text.trim()}$`} />
+      <Signs field={() => field.current} />
       <button class="btn small first">{button}</button>
     </form>
   );
@@ -951,14 +1112,23 @@ export function PartPanel({
   run,
   path,
   folder,
+  citing,
   close,
-}: Props & { source: string; isSource: boolean; path: string; folder: string; close: () => void }) {
+}: Props & {
+  source: string;
+  isSource: boolean;
+  path: string;
+  folder: string;
+  citing: Citing;
+  close: () => void;
+}) {
   const [before = "", inner = source, after = ""] =
     (!isSource && looks?.align && AROUND.exec(source)?.slice(1)) || [];
   /** What this panel wrote last: anything else is news. */
   const mine = useRef(inner);
   const timer = useRef(0);
   const waiting = useRef<(() => void) | undefined>(undefined);
+  const formula = useRef<HTMLTextAreaElement>(null);
   const [round, setRound] = useState(0);
   useEffect(() => {
     if (inner === mine.current) return;
@@ -990,32 +1160,45 @@ export function PartPanel({
   let form: ComponentChildren;
   let title = nameOf(looks);
   if (atom !== undefined) {
-    const formula = /^\$([^\s][\s\S]*)\$$/.exec(atom)?.[1];
+    const sum = /^\$([^\s][\s\S]*)\$$/.exec(atom)?.[1];
     const footnote = /^#footnote\[([\s\S]*)\]$/.exec(atom)?.[1];
-    title = formula
+    title = sum
       ? t("Formül", "Formula")
       : footnote !== undefined
         ? t("Dipnot", "Footnote")
-        : t("Typst komutu", "Typst command");
-    form = formula ? (
-      <FormulaForm key={atom} start={formula} button={t("Değiştir", "Change")} take={(it) => run("atom", `$${it}$`)} />
+        : CITE.test(atom)
+          ? t("Kaynak", "Source")
+          : t("Typst komutu", "Typst command");
+    const command = (
+      <SourceForm key={atom} start={atom} button={t("Değiştir", "Change")} take={(it) => run("atom", it.trim())} />
+    );
+    form = sum ? (
+      <FormulaForm key={atom} start={sum} button={t("Değiştir", "Change")} take={(it) => run("atom", `$${it}$`)} />
     ) : footnote !== undefined ? (
       <Footnote typst={footnote} run={run} />
+    ) : CITE.test(atom) ? (
+      <CitePanel key={atom} atom={atom} citing={citing} take={(it) => run("atom", it)} other={command} />
     ) : (
-      <SourceForm key={atom} start={atom} button={t("Değiştir", "Change")} take={(it) => run("atom", it.trim())} />
+      command
     );
   } else {
     const picture = isSource ? undefined : pictureIn(inner);
     const code = isSource ? undefined : CODE.exec(inner);
     const math = isSource ? undefined : MATH.exec(inner);
+    const shape = isSource ? undefined : shapeIn(inner);
     if (picture) form = <PictureForm key={round} start={picture} write={write} path={path} folder={folder} />;
     else if (code) form = <CodeForm key={round} language={code[2] ?? ""} text={code[3] ?? ""} write={write} />;
-    else if (math) {
+    else if (shape) form = <ShapeForm key={round} start={shape} write={write} colours={COLOURS()} />;
+    else if (looks.name === "bibliography" && !isSource) {
+      form = <ListPanel key={round} source={inner} citing={citing} write={write} />;
+    } else if (math) {
       form = (
+        <>
         <label>
           {t("Formül", "Formula")}
           <textarea
             key={round}
+            ref={formula}
             class="input mono"
             rows={2}
             spellcheck={false}
@@ -1027,6 +1210,8 @@ export function PartPanel({
             {math[1]?.trim()}
           </textarea>
         </label>
+        <Signs field={() => formula.current} />
+        </>
       );
     } else if (looks.name === "outline" || looks.name === "divider") {
       form = (

@@ -426,6 +426,39 @@ export interface Change {
 export const writeOn = (text: string, edit?: object) =>
   request<{ change?: Change; refused?: string; blocks: Block[] }>("POST", "write", { text, edit }, true);
 
+/** Something that pages cite (`typeset_typst::sources::Source`). */
+export interface Source {
+  key: string;
+  kind: "book" | "article" | "web" | "other";
+  title: string;
+  authors: string[];
+  date: string;
+  publisher: string;
+  container: string;
+  volume: string;
+  issue: string;
+  pages: string;
+  url: string;
+  visited: string;
+  /** The file says nothing else about it: a form can show all of it. */
+  is_whole: boolean;
+}
+export interface SourceFile {
+  path: string;
+  /** The page has its sources from it. */
+  is_read: boolean;
+  /** Sources are written into it here. */
+  is_own: boolean;
+  sources: Source[];
+  error?: string;
+}
+/** What a page with this text can cite. */
+export const sourcesOf = async (path: string, text: string) =>
+  (await request<{ files: SourceFile[] }>("POST", "sources", { path, text }, true)).files;
+/** Writes a source; returns its key. The same one again is no other. */
+export const saveSource = async (source: Partial<Source>, taken: string[]) =>
+  (await request<{ key: string }>("PUT", "sources", { source, taken }, true)).key;
+
 /** A field of a page's frontmatter; texts by language, `""` for any. */
 export type FormField = {
   name: string;

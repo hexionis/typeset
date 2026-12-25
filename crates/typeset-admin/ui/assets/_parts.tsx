@@ -117,16 +117,24 @@ export function Pop({
       sheet.style.top = `${y}px`;
     };
     place();
-    sheet.querySelector<HTMLElement>("input, textarea, button, a[href]")?.focus({ preventScroll: true });
+    // Itself if what is in it comes later.
+    (sheet.querySelector<HTMLElement>("input, textarea, button, a[href]") ?? sheet).focus({ preventScroll: true });
     const away = (event: PointerEvent) => {
       const at = event.target as Node;
       if (!sheet.contains(at) && !from.contains(at)) setOpen(false);
     };
+    // A click in the page's frame is only seen as this.
+    const toFrame = () => document.activeElement?.nodeName === "IFRAME" && setOpen(false);
+    const sized = new ResizeObserver(place);
+    sized.observe(sheet);
     document.addEventListener("pointerdown", away, true);
     addEventListener("resize", place);
+    addEventListener("blur", toFrame);
     return () => {
+      sized.disconnect();
       document.removeEventListener("pointerdown", away, true);
       removeEventListener("resize", place);
+      removeEventListener("blur", toFrame);
     };
   }, [open]);
   const escape = (event: KeyboardEvent) => {
@@ -149,7 +157,7 @@ export function Pop({
         {label}
       </button>
       {open && (
-        <div ref={box} popover="manual" class="pop" role="dialog" onKeyDown={escape}>
+        <div ref={box} popover="manual" class="pop" role="dialog" tabIndex={-1} onKeyDown={escape}>
           {children(close)}
         </div>
       )}
