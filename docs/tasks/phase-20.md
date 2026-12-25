@@ -41,7 +41,7 @@ Depo var ama boş; `romlab.dev` ana adresinin DNS kaydı yok (alt adlar Cloudfla
 **Durum (22.12.2026):** Panel kuruldu, sahibi parolasını belirledi ve girdi. Depoya gönderilen değişiklik webhook ile kendiliğinden yayına çıkıyor (denendi). Kalan denemeler sahibin kararıyla yeni panel (Faz 21) yayımlanıp sunucuya geçince yapılacak: telefonda kullanım, panelden yayımlama, silip yeniden kurma.
 
 - [ ] [docs/admin-server.md](../tr/admin-server.md) adım adım izlenerek kurulur; kılavuzun yanlış ya da eksik yeri düzeltilir. 19.12'de denenemeyenler burada denenir: yayımlanan imaj, gerçek Coolify, GitHub anahtarı, HTTPS, gerçek telefon.
-- [ ] Panelden yayımlanan değişiklik kendiliğinden yayına çıkar.
+- [x] Panelden yayımlanan değişiklik kendiliğinden yayına çıkar. (25.12.2026, 1.2.0: sahibi panelden yayımladı, bir dakikada sitedeydi.)
 - [ ] Panelin kalıcı klasörü silinip kılavuzla yeniden kurulur: sitenin hiçbir şeyi kaybolmamalı.
 
 ### 20.6 Kullanım dönemi
