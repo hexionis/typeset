@@ -633,9 +633,9 @@ mood = "string"
         text,
         "  editor: \"ali\", // one of: ali, ayse\n  \
            level: \"basic\", // one of: basic, expert\n  \
-           \"my field\": (\"TODO\",),\n  \
+           \"my field\": (\"\",),\n  \
            on: datetime(year: 2026, month: 12, day: 12),\n  \
-           place: (city: \"TODO\"),\n  \
+           place: (city: \"\"),\n  \
            rating: 1, // 1–5\n"
     );
     // It fits the schema.

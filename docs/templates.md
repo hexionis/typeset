@@ -165,7 +165,7 @@ Date patterns are [Typst's](https://typst.app/docs/reference/foundations/datetim
 {% endfor %}
 ```
 
-The same questions as [in Typst](web-package.md#asking-for-pages): `collection`, `taxonomy`, `term`, `where`, `sort`, `limit`, `offset`, `lang`. One differs: here `where` is a list of values, not a function.
+The same questions as [in Typst](web-package.md#asking-for-pages): `collection`, `taxonomy`, `term`, `named`, `where`, `sort`, `limit`, `offset`, `lang`. One differs: here `where` is a list of values, not a function.
 
 ```jinja
 {% for p in pages(where={"level": "intro", "tags": "typst"}, sort=["-date", "title"]) %}…{% endfor %}

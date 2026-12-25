@@ -189,6 +189,14 @@ Hedef yoksa derleme durur; taslaksa ya da günü gelmediyse bunu söyler. Alan y
 {% endfor %}
 ```
 
+Bir sayfayı `pages(named=…)` bulur; yolu, slug'ı, adresi ya da dosyası, nasıl yazıldıysa. Panel dosyayı yazar, böylece sayfa taşınınca bağlantı kopmaz.
+
+```jinja
+{% for proje in pages(collection="projeler", named=page.frontmatter.proje) %}
+  <a href="{{ proje.url }}">{{ proje.title }}</a>
+{% endfor %}
+```
+
 `author` da `ref` olabilir, ama beslemeler ve paylaşım kartları onu yazıldığı gibi basar. `ada` gibi kısa adlar saklıyorsan `editor` gibi kendi alanını kullan.
 
 ### İçinde Typst olan metin

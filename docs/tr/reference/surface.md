@@ -259,7 +259,7 @@ Güvenebileceğin bütün adlar, tek yerde. Bu sayfa bakıp bulmak içindir; kı
 |---|---|
 | `site` | sitenin ayarları ve `site.theme` |
 | `page` | `page()`: bu sayfa |
-| `pages` | `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` |
+| `pages` | `pages(collection, lang, taxonomy, term, named, where, sort, limit, offset)` |
 | `group-by` | gruplar: `name`, `date`, `url`, `pages` |
 | `menu` | `menu("main", lang)`: `title`, `url`, `children`, `current`, `active` |
 | `collection` | bir koleksiyon, sırasıyla |
@@ -289,7 +289,7 @@ Temanın yardımcıları: kullanılan için `@typeset/theme:0.1.0`, üstüne kur
 | `asset(path)` | `assets/` içindeki bir dosyanın adresi |
 | `script(path)` | bir betik |
 | `island(path, props={}, load="load", margin, timeout, id, class, tag, body)` | etkileşimli bir parça |
-| `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` | bazı sayfalar |
+| `pages(collection, lang, taxonomy, term, named, where, sort, limit, offset)` | bazı sayfalar |
 | `t(key)` | bir arayüz sözcüğü |
 | `… \| date(format)` | yazıya dökülmüş tarih |
 | `… \| group_by(key)` | gruplanmış sayfalar |

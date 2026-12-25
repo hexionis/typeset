@@ -7,7 +7,7 @@
 //! `{% for p in pages %}` work as well as `pages(limit=3)`.
 
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use minijinja::value::{Enumerator, Kwargs, Object, ObjectRepr, ValueKind};
@@ -34,6 +34,10 @@ pub(crate) struct Pages {
     collections: BTreeMap<String, BTreeMap<String, Vec<usize>>>,
     /// The terms of each taxonomy of `site.toml`, by name and language.
     taxonomies: BTreeMap<String, BTreeMap<String, Vec<Term>>>,
+    /// The fields the collections' schemas describe.
+    described: BTreeSet<String>,
+    /// What each address begins with, `base_url`'s path.
+    base: String,
     languages: Vec<String>,
     default_lang: String,
 }
@@ -76,6 +80,8 @@ impl Pages {
             values,
             collections: by_collection,
             taxonomies: by_taxonomy,
+            described: described_fields(collections),
+            base: crate::data::base_path(config).to_owned(),
             languages: config.languages.clone(),
             default_lang: config.default_lang.clone(),
         }
@@ -91,6 +97,10 @@ impl Pages {
         let collection: Option<&str> = kwargs.get("collection")?;
         let taxonomy: Option<&str> = kwargs.get("taxonomy")?;
         let term: Option<&str> = kwargs.get("term")?;
+        let meant: Option<Value> = kwargs
+            .has("named")
+            .then(|| kwargs.get("named"))
+            .transpose()?;
         let sort: Option<Value> = kwargs.get("sort")?;
         let wanted: Option<Value> = kwargs.get("where")?;
         let limit: Option<usize> = kwargs.get("limit")?;
@@ -162,6 +172,22 @@ impl Pages {
             });
         }
 
+        if let Some(meant) = meant {
+            // As they are written, one after another.
+            let names = match meant.kind() {
+                ValueKind::Undefined | ValueKind::None => Vec::new(),
+                ValueKind::Seq => meant.try_iter()?.collect(),
+                _ => vec![meant],
+            };
+            found = names
+                .iter()
+                .filter_map(Value::as_str)
+                .filter_map(|name| {
+                    let is_it = |i: &&usize| is_named(&self.values[**i], &self.base, name);
+                    found.iter().find(is_it).copied()
+                })
+                .collect();
+        }
         if let Some(wanted) = wanted {
             let conditions = conditions(&wanted)?;
             for (name, _) in &conditions {
@@ -191,9 +217,13 @@ impl Pages {
         Ok(Value::from(pages))
     }
 
-    /// An error if no page of the site has the field: a typing mistake.
+    /// An error if no page of the site has the field and no schema describes
+    /// it: a typing mistake.
     fn check_field(&self, name: &str) -> Result<(), Error> {
-        if self.values.is_empty() || self.values.iter().any(|p| !field(p, name).is_undefined()) {
+        if self.values.is_empty()
+            || self.described.contains(name)
+            || self.values.iter().any(|p| !field(p, name).is_undefined())
+        {
             return Ok(());
         }
         Err(invalid(format!("no page has a field `{name}`")))
@@ -237,6 +267,15 @@ impl Object for Pages {
     }
 }
 
+/// The fields the schemas of `collections` describe: a page need not have them.
+pub(crate) fn described_fields(collections: &[Collection]) -> BTreeSet<String> {
+    collections
+        .iter()
+        .filter_map(|collection| collection.config.schema.as_ref())
+        .flat_map(|schema| schema.keys().cloned())
+        .collect()
+}
+
 fn invalid(message: impl Into<String>) -> Error {
     Error::new(ErrorKind::InvalidOperation, message.into())
 }
@@ -268,6 +307,22 @@ fn field(page: &Value, name: &str) -> Value {
     page.get_attr("frontmatter")
         .and_then(|frontmatter| frontmatter.get_attr(name))
         .unwrap_or_default()
+}
+
+/// Whether a field of the type `page` or `ref` with the text `name` means this
+/// page: its address, the end of it, or its file.
+fn is_named(page: &Value, base: &str, name: &str) -> bool {
+    let of = |key: &str| page.get_attr(key).unwrap_or_default().to_string();
+    let (url, path) = (of("url"), of("path"));
+    let (url, bare) = (
+        url.strip_prefix(base).unwrap_or(&url).trim_matches('/'),
+        name.trim_matches('/'),
+    );
+    if name.starts_with('/') {
+        bare == url || bare == path.trim_start_matches('/')
+    } else {
+        format!("/{url}").ends_with(&format!("/{bare}"))
+    }
 }
 
 /// `where={"level": "easy"}`.
@@ -385,7 +440,7 @@ struct Group {
 /// Groups are in the order of their first page, those of a taxonomy by slug;
 /// pages without the value are the last group, with the name `none`. A page
 /// is in the group of each of its terms, or of each value of a list.
-pub(crate) fn group_by(pages: &Value, by: &str) -> Result<Value, Error> {
+pub(crate) fn group_by(state: &State<'_, '_>, pages: &Value, by: &str) -> Result<Value, Error> {
     let mut groups: Vec<Group> = Vec::new();
     let mut rest: Vec<Value> = Vec::new();
     let mut known = false;
@@ -458,7 +513,13 @@ pub(crate) fn group_by(pages: &Value, by: &str) -> Result<Value, Error> {
             }
         }
     }
-    if !known && !rest.is_empty() {
+    let is_described = || {
+        state.lookup("pages").is_some_and(|all| {
+            all.downcast_object_ref::<Pages>()
+                .is_some_and(|all| all.described.contains(by))
+        })
+    };
+    if !known && !rest.is_empty() && !is_described() {
         return Err(invalid(format!(
             "group_by: no page has a field `{by}`; expected \"year\", \"month\", a taxonomy or a field"
         )));

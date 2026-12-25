@@ -166,6 +166,9 @@ fn queries_give_the_same_in_typst_and_templates() {
         "where: p => p.frontmatter.at(\"level\", default: 0) == 2",
         "sort: \"title\", offset: 99",
         "collection: \"blog\", lang: none",
+        "collection: \"blog\", named: \"b\"",
+        "named: (\"/content/blog/c.typ\", \"/about/\", \"blog/a\", \"log/b\")",
+        "named: none",
     ]);
     let template = in_template(&[
         "",
@@ -182,6 +185,9 @@ fn queries_give_the_same_in_typst_and_templates() {
         "where={\"level\": 2}",
         "sort=\"title\", offset=99",
         "collection=\"blog\", lang=none",
+        "collection=\"blog\", named=\"b\"",
+        "named=[\"/content/blog/c.typ\", \"/about/\", \"blog/a\", \"log/b\"]",
+        "named=page.frontmatter.missing",
     ]);
     let expected = [
         "About Ada berk Can Deniz Query",
@@ -197,11 +203,37 @@ fn queries_give_the_same_in_typst_and_templates() {
         "Ada Can berk Deniz",
         "Ada Can",
         "Deniz Can berk Ada",
+        "berk",
+        "Can About Ada",
     ];
     // A query without pages makes no paragraph in Typst.
     assert_eq!(typst, expected);
     let template: Vec<String> = template.into_iter().filter(|t| !t.is_empty()).collect();
     assert_eq!(template, expected);
+}
+
+/// A field that only the schema knows yet: no page has it, and that is fine.
+#[test]
+fn a_field_of_a_schema_can_be_asked_for_before_a_page_has_it() {
+    let dir = blog(&[
+        (
+            "content/blog/_collection.toml",
+            "title = \"Blog\"\n[schema]\nseason = \"string\"\n",
+        ),
+        (
+            "content/query.typ",
+            &format!("{IMPORT}#pages(sort: \"season\").len() #group-by(pages(), \"season\").len()"),
+        ),
+        (
+            "templates/page.html",
+            "<p>{{ pages(where={\"season\": \"spring\"}) | length }} {{ pages(sort=\"season\") | length }} \
+             {{ pages | group_by(\"season\") | length }}</p>{{ page.content }}",
+        ),
+    ]);
+    let rendering = build(dir.path());
+    let page = html(&rendering, "/query/");
+    assert!(page.contains("<p>0 6 1</p>"), "{page}");
+    assert!(page.contains("<p>6 1</p>"), "{page}");
 }
 
 #[test]

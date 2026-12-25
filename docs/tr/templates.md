@@ -165,7 +165,7 @@ Tarih kalıpları [Typst'inkidir](https://typst.app/docs/reference/foundations/d
 {% endfor %}
 ```
 
-[Typst'teki](web-package.md#sayfaları-istemek) soruların aynısı: `collection`, `taxonomy`, `term`, `where`, `sort`, `limit`, `offset`, `lang`. Biri farklı: burada `where` bir işlev değil, değerlerin listesidir.
+[Typst'teki](web-package.md#sayfaları-istemek) soruların aynısı: `collection`, `taxonomy`, `term`, `named`, `where`, `sort`, `limit`, `offset`, `lang`. Biri farklı: burada `where` bir işlev değil, değerlerin listesidir.
 
 ```jinja
 {% for p in pages(where={"duzey": "giris", "tags": "typst"}, sort=["-date", "title"]) %}…{% endfor %}

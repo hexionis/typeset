@@ -29,7 +29,7 @@ A new site: settings, a home page, an about page, and a collection with its firs
 
 ### `typeset new page <path>`
 
-Writes `content/<path>.typ` with a title from the file's name, today's date and `draft: true`. If the page's collection has a [schema](data.md#a-schema-for-a-collection), its required fields are filled in too: the first choice for `enum` and `ref` (the others are in a comment beside it), `TODO` for texts. It never replaces a file.
+Writes `content/<path>.typ` with a title from the file's name, today's date and `draft: true`. If the page's collection has a [schema](data.md#a-schema-for-a-collection), its required fields are filled in too: the first choice for `enum` and `ref` (the others are in a comment beside it), nothing yet for texts. It never replaces a file.
 
 ### `typeset new collection <path>`
 

@@ -13,7 +13,7 @@ expression: "exports.join(\"\\n\")"
 #let menu(name, lang: auto)
 #let page()
 #let page-link(path, ..body)
-#let pages( collection: none, lang: auto, taxonomy: none, term: none, where: none, sort: none, limit: none, offset: 0, )
+#let pages( collection: none, lang: auto, taxonomy: none, term: none, named: auto, where: none, sort: none, limit: none, offset: 0, )
 #let pdf-template(body)
 #let raw-html(code, inline: false)
 #let script(path)

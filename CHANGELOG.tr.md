@@ -6,12 +6,19 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 
 ## Yayımlanmamış
 
+### Eklenen
+
+- `pages(named: …)`: bir frontmatter alanının gösterdiği sayfayı bulur; kısa adıyla da adresiyle de dosyasıyla da yazılmış olsa. Typst'te ve şablonlarda.
+
 ### Değişen
 
+- Yeni yazıda, şemada gerekli olan metinler artık boş; önceden "TODO" yazıyordu ve öyle yayımlanabiliyordu.
 - **Yazdığınız tablo renkleri ve çizgileri artık sitede görünür:** `table` ve `table.cell`'in `fill` ile `stroke` değerleri, `table.hline` ve `table.vline`. `stroke` yazılmamış tablolar değişmez; `stroke: none` yazılmış tablolar artık temanın çizgilerini göstermez.
 
 ### Düzeltilen
 
+- Yana kayan kod kutuları artık klavyeyle de kaydırılıyor.
+- `pages(where: …)`, sıralama ve gruplama, koleksiyonun şemasında yazan ama henüz hiçbir sayfanın kullanmadığı bir alanda derlemeyi durduruyordu.
 - `#highlight(fill: …)` rengi kayboluyordu.
 - Izgara hücresinin rengi (`grid(fill: …)`) kayboluyordu.
 - Çizimler ve resim olarak gösterilen öteki parçalar artık `#align(…)`'ın koyduğu yerde duruyor.

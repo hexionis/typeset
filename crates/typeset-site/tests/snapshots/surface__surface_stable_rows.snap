@@ -178,7 +178,7 @@ Templates: `url(path, absolute=false)`
 Templates: `asset(path)`
 Templates: `script(path)`
 Templates: `island(path, props={}, load="load", margin, timeout, id, class, tag, body)`
-Templates: `pages(collection, lang, taxonomy, term, where, sort, limit, offset)`
+Templates: `pages(collection, lang, taxonomy, term, named, where, sort, limit, offset)`
 Templates: `t(key)`
 Templates: `… | date(format)`
 Templates: `… | group_by(key)`

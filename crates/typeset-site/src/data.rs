@@ -208,6 +208,8 @@ pub(crate) fn index(
     out.push_str(&terms);
     out.push_str(",\"menus\":");
     out.push_str(&json!(menus).to_string());
+    out.push_str(",\"described\":");
+    out.push_str(&json!(crate::queries::described_fields(collections)).to_string());
     out.push_str(",\"complete\":");
     out.push_str(if complete { "true" } else { "false" });
     out.push('}');

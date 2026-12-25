@@ -51,12 +51,13 @@ The frontmatter is read before the site is known, so it cannot use any of this: 
 |---|---|
 | `collection` | pages of a collection, in its order |
 | `taxonomy`, `term` | pages with a tag, by name or slug, newest first. Without `term`: with any tag of that kind |
+| `named` | the page a frontmatter field [points at](data.md#pointing-at-something), or the pages a list of them points at, in that order |
 | `where` | pages for which your function says `true` |
 | `sort` | an order: `"title"`, `"-date"` (backwards), `("weight", "title")`. Your own fields work too. What has no value goes last |
 | `limit`, `offset` | at most so many, after leaving out so many |
 | `lang` | `"en"`, or `none` for every language. Otherwise this page's language with `collection` or `taxonomy`, and every language without them |
 
-Texts are sorted by the alphabet of the language. A collection, grouping or sort field that does not exist is an error, not an empty list.
+Texts are sorted by the alphabet of the language. A collection, grouping or sort field that does not exist is an error, not an empty list. A field that a collection's schema describes exists, even before a page uses it.
 
 ## Grouping
 

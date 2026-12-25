@@ -259,7 +259,7 @@ Every grouping in `[taxonomies]` is a field too: `series`, for example.
 |---|---|
 | `site` | settings of the site, and `site.theme` |
 | `page` | `page()`: this page |
-| `pages` | `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` |
+| `pages` | `pages(collection, lang, taxonomy, term, named, where, sort, limit, offset)` |
 | `group-by` | groups with `name`, `date`, `url`, `pages` |
 | `menu` | `menu("main", lang)`: `title`, `url`, `children`, `current`, `active` |
 | `collection` | one collection, in order |
@@ -289,7 +289,7 @@ A theme's helpers: `@typeset/theme:0.1.0` for the one in use, `@typeset/theme-<n
 | `asset(path)` | the address of a file in `assets/` |
 | `script(path)` | a script |
 | `island(path, props={}, load="load", margin, timeout, id, class, tag, body)` | an interactive part |
-| `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` | some pages |
+| `pages(collection, lang, taxonomy, term, named, where, sort, limit, offset)` | some pages |
 | `t(key)` | an interface word |
 | `… \| date(format)` | a date, written out |
 | `… \| group_by(key)` | pages in groups |

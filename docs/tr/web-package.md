@@ -51,12 +51,13 @@ Frontmatter, site bilinmeden önce okunur; bunların hiçbirini kullanamaz: `tit
 |---|---|
 | `collection` | bir koleksiyonun sayfaları, kendi sırasıyla |
 | `taxonomy`, `term` | bir etiketin sayfaları, adıyla ya da slug'ıyla, yeni olan önce. `term` yoksa o türden herhangi bir etiketi olanlar |
+| `named` | bir frontmatter alanının [gösterdiği](data.md#bir-şeyi-göstermek) sayfa ya da bir listenin gösterdiği sayfalar, o sırayla |
 | `where` | işlevinin `true` dediği sayfalar |
 | `sort` | bir sıra: `"title"`, `"-date"` (tersten), `("weight", "title")`. Kendi alanların da olur. Değeri olmayan sona gider |
 | `limit`, `offset` | en çok bu kadar; önce şu kadarını atlayarak |
 | `lang` | `"tr"` ya da her dil için `none`. Yazmazsan `collection` ve `taxonomy` ile bu sayfanın dili, onlarsız her dil |
 
-Metinler dilin alfabesine göre sıralanır. Olmayan bir koleksiyon, grup ya da sıralama alanı boş liste değil, hatadır.
+Metinler dilin alfabesine göre sıralanır. Olmayan bir koleksiyon, grup ya da sıralama alanı boş liste değil, hatadır. Bir koleksiyonun şemasında yazan alan, henüz hiçbir sayfa kullanmasa da vardır.
 
 ## Gruplamak
 

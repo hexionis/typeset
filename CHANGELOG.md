@@ -8,12 +8,19 @@ Version numbers follow [SemVer](https://semver.org). Since 1.0 there is a [promi
 
 ## Unreleased
 
+### Added
+
+- `pages(named: …)` finds the page a frontmatter field points at, whether it was written as a short name, an address or a file. In Typst and in templates.
+
 ### Changed
 
+- Texts a schema requires are now empty in a new page. They used to say "TODO", which could be published.
 - **Colours and lines you give a table now show on the site:** `fill` and `stroke` of `table` and `table.cell`, `table.hline` and `table.vline`. Tables without `stroke` look as before. Tables with `stroke: none` no longer get the theme's lines.
 
 ### Fixed
 
+- Code boxes that scroll sideways can now be scrolled with the keyboard.
+- `pages(where: …)`, sorting and grouping stopped the build for a field that the collection's schema describes but no page uses yet.
 - The colour of `#highlight(fill: …)` was lost.
 - The colour of grid cells, `grid(fill: …)`, was lost.
 - Drawings and other parts shown as a picture now stand where `#align(…)` puts them.

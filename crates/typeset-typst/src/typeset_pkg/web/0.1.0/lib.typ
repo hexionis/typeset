@@ -152,6 +152,8 @@
 
 // A field of a page: its own (`date`), else of its frontmatter (`level`).
 #let _has(page, name) = name in page or name in page.at("frontmatter", default: (:))
+// Whether a schema of a collection describes the field: a page need not have it.
+#let _described(index, name) = name in index.at("described", default: ())
 #let _field(page, name) = {
   if name in page { page.at(name) } else { page.at("frontmatter", default: (:)).at(name, default: none) }
 }
@@ -170,11 +172,14 @@
 // pages without the field come last, ties are in path order). Text is in the
 // alphabetical order of `lang`, else of the page's language, and its case
 // does not count. `offset` pages are left out, then at most `limit` are given.
+// `named`: the page a frontmatter field of the type `page` or `ref` means, or
+// those of a list, in its order; `none` means no page.
 #let pages(
   collection: none,
   lang: auto,
   taxonomy: none,
   term: none,
+  named: auto,
   where: none,
   sort: none,
   limit: none,
@@ -237,6 +242,17 @@
     found = found.filter(p => p.lang == lang)
   }
 
+  if named != auto {
+    let names = if type(named) == array { named } else if named == none { () } else { (named,) }
+    let is-named(page, name) = {
+      let bare = name.trim("/")
+      let url = page.url.trim("/")
+      if name.starts-with("/") { bare in (url, page.path.trim("/")) }
+      else { ("/" + url).ends-with("/" + bare) }
+    }
+    found = names.map(name => found.find(p => is-named(p, name))).filter(p => p != none)
+  }
+
   // Sorted as JSON: dates are ISO text there, with and without a time.
   if sort != none {
     let keys = if type(sort) == str { (sort,) } else { sort }
@@ -250,7 +266,7 @@
       let down = key.starts-with("-")
       let name = if down { key.slice(1) } else { key }
       assert(
-        not index.at("complete", default: false) or all.len() == 0 or all.any(p => _has(p, name)),
+        not index.at("complete", default: false) or all.len() == 0 or _described(index, name) or all.any(p => _has(p, name)),
         message: "pages: no page has a field `" + name + "` to sort by",
       )
       // `typeset-sort-key` is typeset's own (`collation.rs`).
@@ -318,6 +334,7 @@
   assert(
     dated or taxonomy or type(by) == function or pages.len() == 0
       or not json("data/index.json").at("complete", default: false)
+      or _described(json("data/index.json"), by)
       or pages.any(p => _has(p, by)),
     message: "group-by: no page has a field `" + repr(by) + "`; expected \"year\", \"month\", a taxonomy, a field or a function",
   )

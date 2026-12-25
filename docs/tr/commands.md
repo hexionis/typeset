@@ -29,7 +29,7 @@ Yeni bir site: ayarlar, ana sayfa, hakkında sayfası ve ilk yazısıyla bir kol
 
 ### `typeset new page <yol>`
 
-`content/<yol>.typ` dosyasını yazar: başlık dosya adından gelir, tarih bugündür, `draft: true` vardır. Sayfanın koleksiyonunun [şeması](data.md#koleksiyon-şeması) varsa zorunlu alanlar da dolar: `enum` ve `ref` için ilk seçenek (ötekiler yanındaki yorumda), metinler için `TODO`. Var olan bir dosyanın üzerine asla yazmaz.
+`content/<yol>.typ` dosyasını yazar: başlık dosya adından gelir, tarih bugündür, `draft: true` vardır. Sayfanın koleksiyonunun [şeması](data.md#koleksiyon-şeması) varsa zorunlu alanlar da dolar: `enum` ve `ref` için ilk seçenek (ötekiler yanındaki yorumda); metinler boş bırakılır. Var olan bir dosyanın üzerine asla yazmaz.
 
 ### `typeset new collection <yol>`
 

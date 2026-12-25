@@ -155,7 +155,8 @@ impl Sample<'_> {
             )
         };
         match kind {
-            Kind::String { .. } | Kind::Markup => plain("\"TODO\""),
+            // Empty: what a page is made with may be published as it is.
+            Kind::String { .. } | Kind::Markup => plain("\"\""),
             Kind::Int { min, max } => {
                 let value = 0.max(min.unwrap_or(0)).min(max.unwrap_or(i64::MAX));
                 (value.to_string(), range(*min, *max))

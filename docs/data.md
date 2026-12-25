@@ -189,6 +189,14 @@ If the target does not exist, the build stops; if it is a draft or still in the 
 {% endfor %}
 ```
 
+For a page, `pages(named=…)` finds it, however it was written: by its path, slug, address or file. The panel writes the file, so that moving the page does not break the link.
+
+```jinja
+{% for project in pages(collection="projects", named=page.frontmatter.project) %}
+  <a href="{{ project.url }}">{{ project.title }}</a>
+{% endfor %}
+```
+
 `author` may be a `ref`, but feeds and sharing cards print it as written. If you store short names such as `ada`, use a field of your own, like `editor`.
 
 ### Text with Typst in it
