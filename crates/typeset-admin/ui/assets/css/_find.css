@@ -1,32 +1,4 @@
-/* "Find or do": its button at the top, its dialog, and the pages opened last. */
-.site {
-  min-width: 156px;
-}
-.find {
-  flex: 0 1 400px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 34px;
-  padding: 0 8px 0 12px;
-  border-radius: var(--r);
-  background: var(--table-2);
-  color: var(--ink-2);
-  transition: background var(--fast);
-}
-.find:hover {
-  background: color-mix(in oklab, var(--table-2), var(--ink) 7%);
-}
-.find span {
-  flex: 1;
-  text-align: left;
-  white-space: nowrap;
-}
-.find kbd {
-  border-color: transparent;
-  background: color-mix(in oklab, var(--table-2), var(--paper) 55%);
-  color: var(--ink-2);
-}
+/* "Find or do". */
 .palette {
   width: min(640px, calc(100vw - 24px));
   margin: 12vh auto auto;
@@ -37,10 +9,9 @@
   border: 0;
   outline: 0;
   background: none;
-  padding: 18px 22px;
-  font-size: 21px;
+  padding: 16px 20px;
+  font-size: 20px;
   line-height: 28px;
-  letter-spacing: -0.01em;
   border-bottom: 1px solid var(--hair);
 }
 .palette ul {
@@ -50,7 +21,7 @@
   scrollbar-width: thin;
 }
 .palette .g {
-  padding: 12px 22px 4px;
+  padding: 12px 20px 4px;
   color: var(--ink-3);
   font-size: 13px;
 }
@@ -59,22 +30,22 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 14px;
   align-items: baseline;
-  padding: 7px 22px;
-  font-size: 15.5px;
+  margin: 0 8px;
+  padding: 7px 12px;
+  border-radius: var(--r);
   cursor: pointer;
 }
 .palette [aria-selected="true"] {
-  background: var(--field);
-  box-shadow: inset 3px 0 var(--blue-mark);
+  background: color-mix(in srgb, var(--amber) 38%, transparent);
 }
 .palette b {
-  font-weight: 540;
+  font-weight: 600;
 }
 .palette mark {
   background: none;
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--blue-mark);
+  text-decoration-color: var(--amber);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
@@ -91,59 +62,9 @@
   padding: 8px 22px;
   border-top: 1px solid var(--hair);
 }
-.margin {
-  display: flex;
-  flex-direction: column;
-}
-.seen {
-  margin-top: auto;
-  padding-top: 20px;
-}
-.seen p {
-  font-size: 12.5px;
-  line-height: 18px;
-  color: var(--ink-2);
-  margin-bottom: 4px;
-}
-.margin .seen a {
-  display: block;
-  font-size: 13.5px;
-  line-height: 20px;
-  padding: 2px 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 @media (max-width: 760px) {
-  .site {
-    min-width: 0;
-  }
-  .find {
-    flex: none;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    margin-left: auto;
-    background: none;
-  }
-  .top .open,
-  .find span,
-  .find kbd,
-  .seen,
   .palette-foot {
     display: none;
-  }
-  .find::before {
-    content: "";
-    width: 13px;
-    height: 13px;
-    border: 2px solid var(--ink);
-    border-radius: 50%;
-    box-shadow: 7px 7px 0 -5.5px var(--ink);
-  }
-  .top > .find + .btn {
-    margin-left: 0;
   }
   .palette {
     margin-top: 10px;

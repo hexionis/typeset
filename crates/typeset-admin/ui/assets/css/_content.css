@@ -1,42 +1,5 @@
 /* ---- The content screens. ---- */
-.content {
-  padding-top: 34px;
-  max-width: none;
-}
-.content .head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 12px 28px;
-  margin-bottom: 26px;
-}
-.content h1 {
-  font-size: 33px;
-  line-height: 40px;
-  font-weight: 500;
-  letter-spacing: -0.022em;
-}
-.content .head .btn {
-  margin-left: auto;
-  align-self: center;
-}
-.tabs {
-  font-size: 15px;
-}
-.tabs a {
-  line-height: 28px;
-}
-.tabs a:hover {
-  color: var(--ink);
-}
-.tabs [aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
-}
-.over {
+.month-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -55,47 +18,37 @@
 }
 
 /* ---- The list. ---- */
-.browse {
-  display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
-  gap: 36px;
-}
-.tree button {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  width: 100%;
-  min-height: 30px;
-  line-height: 30px;
-  padding-left: calc(var(--deep) * 14px);
-  color: var(--ink-2);
-}
-.tree button span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tree b {
-  font: 420 12px/18px var(--mono);
-  color: var(--ink-3);
-}
-.tree button:hover {
-  color: var(--ink);
-}
-.tree [aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-}
 .ask-for {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
 }
 .ask-for .input {
-  flex: 1;
-  min-width: 0;
+  flex: 0 1 340px;
+  min-width: 170px;
+  margin-right: 6px;
 }
 .ask-for .btn {
-  height: 36px;
+  height: 38px;
+}
+.ask-for .pop + .btn,
+.places {
+  margin-right: auto;
+}
+.places {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.chip b {
+  font-weight: 450;
+  opacity: 0.7;
+}
+.chip[aria-current] {
+  background: var(--ink);
+  color: var(--ground);
 }
 .ask-for .select {
   display: none;
@@ -117,13 +70,6 @@
   gap: 9px;
   cursor: pointer;
 }
-input[type="checkbox"]:not([role]) {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--ink);
-  flex: none;
-}
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -131,18 +77,18 @@ input[type="checkbox"]:not([role]) {
   margin-top: 10px;
 }
 .chip {
-  min-height: 26px;
-  padding: 0 10px;
-  border: 1px dashed var(--line);
-  border-radius: 13px;
-  font-size: 13.5px;
+  flex: none;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  background: var(--field);
+  white-space: nowrap;
 }
 .chip:hover {
-  border-color: var(--ink-3);
+  background: var(--line);
 }
 .chip.on {
-  border: 1px solid var(--blue);
-  background: var(--blue-wash);
+  background: var(--wash);
 }
 .count {
   margin: 14px 0 6px;
@@ -158,9 +104,10 @@ input[type="checkbox"]:not([role]) {
 .line {
   display: grid;
   grid-template-columns: var(--columns);
-  gap: 0 12px;
+  gap: 0 14px;
   align-items: center;
-  border-bottom: 1px solid var(--hair);
+  padding: 0 8px;
+  border-radius: 9px;
 }
 .line > * {
   min-width: 0;
@@ -170,9 +117,8 @@ input[type="checkbox"]:not([role]) {
 }
 .titles {
   height: 32px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
-  border-color: var(--line);
 }
 .titles button {
   min-height: 24px;
@@ -192,12 +138,18 @@ input[type="checkbox"]:not([role]) {
   inset: 0 0 auto;
   transition: transform 240ms var(--ease);
 }
-.rows .line:hover,
-.rows .line:focus-within {
+.rows .odd {
   background: var(--field);
 }
+.rows .line:hover,
+.rows .line:focus-within {
+  background: var(--paper);
+}
 .rows .line:has(.tick :checked) {
-  background: var(--blue-wash);
+  background: var(--wash);
+}
+.lie {
+  height: 40px;
 }
 .line .tick,
 .line .last {
@@ -215,7 +167,8 @@ input[type="checkbox"]:not([role]) {
   white-space: nowrap;
 }
 .what .name {
-  font-weight: 560;
+  padding: 6px 0;
+  font-weight: 600;
 }
 a.name:hover {
   text-decoration: underline;
@@ -224,29 +177,16 @@ a.name:hover {
 .what .name:focus-visible {
   outline-offset: -2px;
 }
-.what .mono {
-  font-size: 11.5px;
-  line-height: 16px;
+.look.changed {
+  color: var(--mark);
+  font-weight: 600;
 }
-.look .pg {
-  display: inline-block;
-  vertical-align: -3px;
-  width: 12px;
-  height: 16px;
-  margin: 0 8px 0 3px;
+.look.bad .act {
+  color: var(--red);
+  text-decoration-color: currentColor;
 }
-.look .pg::before {
-  left: 2px;
-  right: 2px;
-  top: 3px;
-  height: 10px;
-}
-.look .pg.later::after {
-  width: 6px;
-  height: 6px;
-}
-.look .pg.bad::after {
-  display: none;
+.look:is(.draft, .later) {
+  color: var(--ink-2);
 }
 .number {
   text-align: right;
@@ -262,9 +202,8 @@ a.name:hover {
 }
 .dots:hover,
 .dots[aria-expanded="true"] {
-  background: var(--paper);
+  background: var(--line);
   color: var(--ink);
-  box-shadow: 0 0 0 1px var(--line);
 }
 .in-menu {
   padding: 6px 10px;
@@ -276,30 +215,33 @@ a.name:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 18px;
+  gap: 4px;
   width: fit-content;
   max-width: 100%;
   margin: 18px auto 0;
-  padding: 9px 18px;
-  border-radius: 5px;
-  background: var(--ink);
-  color: var(--paper);
+  padding: 6px 8px 6px 18px;
+  border-radius: 12px;
+  background: var(--night);
+  color: var(--on-night);
+  box-shadow: var(--lift);
   animation: up 110ms var(--ease) both;
 }
+.bulk b {
+  margin-right: 10px;
+}
 .bulk button {
-  min-height: 26px;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--paper), transparent 60%);
-  text-underline-offset: 4px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: var(--r);
 }
 .bulk button:hover {
-  text-decoration-color: currentColor;
+  background: rgb(255 255 255 / 0.14);
 }
 .bulk button:disabled {
   opacity: 0.5;
 }
 .bulk :focus-visible {
-  outline-color: var(--paper);
+  outline-color: var(--amber);
 }
 
 /* ---- What is asked. ---- */
@@ -307,7 +249,7 @@ a.name:hover {
   display: grid;
   gap: 10px;
   padding: 12px 14px;
-  background: var(--field);
+  background: var(--on, var(--field));
   border-radius: var(--r);
   overflow-wrap: anywhere;
 }
@@ -319,8 +261,8 @@ a.name:hover {
   padding: 2px;
 }
 .picks .some {
-  border-style: dashed;
-  border-color: var(--ink-3);
+  outline: 1.5px dashed var(--ink-2);
+  outline-offset: -1.5px;
 }
 .ask .picks input[type="checkbox"] {
   width: 1px;
@@ -345,37 +287,41 @@ a.name:hover {
 .month {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
+  gap: 4px;
   margin-bottom: 14px;
 }
 .day {
-  min-height: 104px;
-  padding: 6px 8px 10px 0;
-  border-bottom: 1px solid var(--hair);
+  min-height: 106px;
+  padding: 5px;
+  border-radius: var(--r);
+  background: var(--field);
 }
 .day time {
-  font: 420 12px/20px var(--mono);
+  padding: 0 4px;
+}
+.day.out {
+  background: none;
   color: var(--ink-2);
 }
-.day.out time {
-  color: var(--ink-3);
+.day.now {
+  box-shadow: inset 0 0 0 2.5px var(--mark);
 }
 .day.now time {
-  color: var(--blue);
-  font-weight: 700;
+  font-weight: 750;
 }
 .day.over-it {
-  background: var(--blue-wash);
-  box-shadow: inset 0 0 0 1.5px var(--blue);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1.5px var(--mark);
 }
 .entry {
   display: flex;
   align-items: center;
   gap: 2px 6px;
   margin-top: 3px;
-  padding-left: 7px;
-  border-left: 2px solid var(--ink-3);
-  font-size: 13.5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--paper);
+  font-size: 14px;
   line-height: 18px;
 }
 .entry[draggable="true"] {
@@ -389,14 +335,18 @@ a.name:hover {
   overflow-wrap: break-word;
   hyphens: auto;
 }
-.entry:is(.draft, .later, .changed) {
-  border-color: var(--blue);
+.entry:is(.draft, .later) {
+  background: none;
+  outline: 1.5px dashed var(--ink-2);
+  outline-offset: -1.5px;
 }
-.entry.draft {
-  border-left-style: dashed;
+.entry.changed {
+  box-shadow: inset 4px 0 var(--amber);
+  padding-left: 11px;
 }
 .entry.bad {
-  border-color: var(--red);
+  box-shadow: inset 4px 0 var(--red);
+  padding-left: 11px;
 }
 .day .dots {
   width: 24px;
@@ -410,7 +360,7 @@ a.name:hover {
     position: absolute;
     top: 0;
     right: 0;
-    background: var(--paper);
+    background: inherit;
   }
   .day .entry:not(:hover, :focus-within) .dots:not([aria-expanded="true"]) {
     opacity: 0;
@@ -426,7 +376,11 @@ a.name:hover {
 }
 .next .entry {
   flex-wrap: wrap;
-  margin-top: 10px;
+  margin-top: 6px;
+  padding-block: 6px;
+}
+.next .entry:not(.draft, .later) {
+  background: var(--field);
 }
 .next .entry .soft {
   order: 3;
@@ -450,37 +404,16 @@ a.name:hover {
   .calendar {
     grid-template-columns: minmax(0, 1fr);
   }
-  .browse {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .tree ul {
-    display: flex;
-    gap: 18px;
-    overflow: auto hidden;
-    scrollbar-width: none;
-  }
-  .tree li {
-    flex: none;
-  }
-  .tree button {
-    padding-left: 0;
-  }
 }
 /* On a phone rows are cards and the month is a list of its days. */
 @media (max-width: 860px) {
-  .content {
-    padding-top: 22px;
+  .ask-for {
+    flex-wrap: wrap;
   }
-  .tabs {
-    order: 3;
-    flex-basis: 100%;
-    font-size: 16px;
-  }
-  .tabs a,
-  .tree button {
-    min-height: 44px;
-    line-height: 44px;
+  .ask-for .input {
+    flex: 1 1 140px;
+    min-width: 0;
+    margin: 0;
   }
   .ask-for .btn {
     height: 44px;
@@ -488,9 +421,13 @@ a.name:hover {
   .ask-for .select {
     display: inline-flex;
   }
+  .places {
+    order: 1;
+    flex-basis: calc(100% + 16px);
+    margin-right: -16px;
+  }
   .chip {
-    min-height: 36px;
-    border-radius: 18px;
+    min-height: 40px;
   }
   .titles,
   .line .more {
@@ -503,9 +440,10 @@ a.name:hover {
     min-width: 0;
   }
   .rows .line {
-    grid-template: auto auto / auto minmax(0, 1fr) 44px;
-    gap: 4px 10px;
+    grid-template: 34px auto / auto minmax(0, 1fr) auto 44px;
+    gap: 2px 10px;
     align-content: center;
+    padding: 0 0 0 12px;
   }
   .rows .line .tick {
     display: none;
@@ -513,27 +451,28 @@ a.name:hover {
   .selecting .rows .line .tick {
     display: flex;
     grid-row: 1 / 3;
-    width: 30px;
+    width: 26px;
   }
-  .tick input[type="checkbox"]:not([role]) {
-    width: 22px;
-    height: 22px;
+  .rows .line .lie {
+    grid-area: 1 / 2 / 2 / 4;
+    height: 30px;
+  }
+  .lie .shape {
+    height: 30px;
+    width: auto;
   }
   .rows .line .what {
-    grid-column: 2;
-    line-height: 23px;
+    grid-area: 2 / 2;
   }
   .rows .line .look {
-    grid-area: 2 / 2;
+    grid-area: 2 / 3;
     font-size: 14px;
   }
   .rows .line .when {
-    grid-area: 2 / 2;
-    justify-self: end;
-    font-size: 14px;
+    display: none;
   }
   .rows .line .last {
-    grid-area: 1 / 3 / 3;
+    grid-area: 1 / 4 / 3;
   }
   .dots,
   .day .dots {

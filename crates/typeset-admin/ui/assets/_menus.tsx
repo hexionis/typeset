@@ -4,7 +4,8 @@ import { useEffect, useState } from "preact/hooks";
 
 import { type MenuItem, type MenuOf, menus, type Overview, saveMenu, undoFiles } from "./_api";
 import { SaveBar, useDraft } from "./_draft";
-import { Pop, useFlip } from "./_parts";
+import { lookTabs } from "./_keys";
+import { Pop, Tabs, useFlip } from "./_parts";
 import { PagePicker } from "./_pickers";
 import { editing, type Facts, titleOf, useFacts } from "./_site";
 import { done, explain, say, t, useStore } from "./_store";
@@ -104,7 +105,8 @@ export function Menus() {
     return (
       <div class="pad content lists">
         <header class="head">
-          <h1>{t("Menüler", "Menus")}</h1>
+          <h1>{t("Görünüm", "Look")}</h1>
+          <Tabs tabs={lookTabs()} at="/menus" label={t("Bölüm", "Part")} />
         </header>
         {wrong && <p class="none">{wrong}</p>}
       </div>
@@ -291,9 +293,20 @@ function Tree({
   return (
     <div class="pad content lists">
       <header class="head">
-        <h1>{t("Menüler", "Menus")}</h1>
+        <h1>{t("Görünüm", "Look")}</h1>
+        <Tabs tabs={lookTabs()} at="/menus" label={t("Bölüm", "Part")} />
+        <SaveBar
+          dirty={draft.dirty}
+          stale={stale}
+          bad={bad}
+          busy={isBusy}
+          save={() => void save()}
+          back={draft.drop}
+        />
+      </header>
+      <div class="row kinds">
         {seen.languages.length > 1 && (
-          <nav class="order tabs" aria-label={t("Dil", "Language")}>
+          <nav class="seg" aria-label={t("Dil", "Language")}>
             {seen.languages.map((it) => (
               <a
                 key={it}
@@ -306,7 +319,7 @@ function Tree({
           </nav>
         )}
         {names.length > 1 && (
-          <nav class="order tabs" aria-label={t("Menü", "Menu")}>
+          <nav class="seg" aria-label={t("Menü", "Menu")}>
             {names.map((it) => (
               <a
                 key={it}
@@ -318,15 +331,7 @@ function Tree({
             ))}
           </nav>
         )}
-        <SaveBar
-          dirty={draft.dirty}
-          stale={stale}
-          bad={bad}
-          busy={isBusy}
-          save={() => void save()}
-          back={draft.drop}
-        />
-      </header>
+      </div>
       <Look rows={rows} title={seen.title} lang={lang} open={focus} />
       {menu.shared && (lang !== seen.lang || isElsewhere) && (
         <p class="hint">

@@ -43,7 +43,7 @@ export function Translations({ facts: { seen, look } }: { facts: Facts; act: Act
   const rows = open ? lacking : all;
   return (
     <>
-      <div class="over">
+      <div class="month-head">
         <p class="soft" role="status">
           {many(all.length, "sayfa", "page", "pages")}
           {", "}
@@ -86,7 +86,7 @@ export function Translations({ facts: { seen, look } }: { facts: Facts; act: Act
               ))}
             </div>
           </div>
-          <Rows count={rows.length} height={[46, 92]}>
+          <Rows count={rows.length} height={[46, 70]}>
             {(index) => {
               const row = rows[index];
               if (!row?.main) return null;
@@ -96,10 +96,9 @@ export function Translations({ facts: { seen, look } }: { facts: Facts; act: Act
                 row: (
                   <>
                     <span role="rowheader" class="what">
-                      <span class="name" lang={main.lang}>
+                      <span class="name" lang={main.lang} title={main.path}>
                         {titleOf(main)}
                       </span>
-                      <span class="mono faint">{main.path}</span>
                     </span>
                     {languages.map((lang) => {
                       const page = its.get(lang);
@@ -111,7 +110,6 @@ export function Translations({ facts: { seen, look } }: { facts: Facts; act: Act
                               {...linkTo(page, site)}
                               title={titleOf(page)}
                             >
-                              <i class={`pg ${look(page)}`} aria-hidden="true" />
                               <span class="code mono" aria-hidden="true">
                                 {lang}
                               </span>

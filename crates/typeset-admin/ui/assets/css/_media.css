@@ -1,85 +1,51 @@
-/* ---- Media: a contact sheet. The film is dark in both themes. ---- */
-.media {
-  --film: light-dark(#0c1114, #07090b);
-  --film-ink: #cfd7da;
-  --film-2: #9aa5aa;
-  --film-blue: #75c0f4;
-  height: 100%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  padding: 26px 0 0;
-}
-.media .head {
-  padding: 0 24px 0 28px;
-  margin-bottom: 20px;
-  align-items: center;
-}
-.media .head .btn {
-  margin: 0;
-}
-.media .head .end {
-  margin: 0 0 0 auto;
-  gap: 16px;
-}
-.media .head .input {
-  width: 150px;
-  min-height: 32px;
-  padding: 4px 10px;
-}
-.media select {
-  font: 420 13px/20px var(--mono);
-  color: var(--ink);
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  padding: 3px 2px;
-  max-width: 190px;
-}
-.media .tabs {
+/* ---- The pictures on a wall, and what the chosen one is. ---- */
+.to-folder {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  white-space: nowrap;
 }
-.tabs button[aria-pressed="true"] {
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
+.to-folder select {
+  width: auto;
+  max-width: 190px;
+  margin: 0 !important;
+}
+.chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
 }
 .contact {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 324px;
-  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+  margin-top: 18px;
 }
 .film {
-  background: var(--film);
-  color: var(--film-2);
-  overflow: auto;
-  padding: 24px 28px 40px;
-  scrollbar-width: thin;
-  scrollbar-color: #39434a transparent;
   position: relative;
+  min-height: 50vh;
+  border-radius: 10px;
 }
 .film.is-over {
-  box-shadow: 0 0 0 3px var(--film-blue) inset;
+  outline: 3px dashed var(--mark);
+  outline-offset: 6px;
 }
 .film .none {
-  color: var(--film-ink);
   display: grid;
   gap: 8px;
   padding: 40px 0;
 }
 .film .drop {
   position: sticky;
-  bottom: 8px;
+  bottom: 14px;
   width: fit-content;
   margin: 20px auto 0;
   padding: 9px 18px;
-  background: var(--film-blue);
-  color: #07131c;
-  border-radius: 4px;
-  font-weight: 600;
+  border-radius: var(--r);
+  background: var(--amber);
+  color: var(--on-amber);
+  font-weight: 650;
 }
 .frames:is(.film > *) {
   position: static;
@@ -87,70 +53,66 @@
   overflow: visible;
   display: flex;
   flex-wrap: wrap;
-  gap: 26px 14px;
+  gap: 6px;
 }
-/* Rows of about one height; the last one is not stretched. */
+/* Rows of one height; the last one is not stretched. */
 .film > .frames::after {
   content: "";
   flex: 12 1 0;
 }
 .frame {
   position: relative;
-  flex: var(--a) 1 calc(var(--a) * 150px);
-  min-width: 96px;
-  text-align: left;
-  align-self: flex-start;
+  flex: var(--a) 1 calc(var(--a) * 190px);
+  height: 190px;
+  overflow: hidden;
+  border-radius: 7px;
+}
+.shot,
+.frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .frame img {
-  width: 100%;
-  aspect-ratio: var(--a);
   object-fit: cover;
-  display: block;
   /* What is see-through is seen. */
-  background: repeating-conic-gradient(#20282d 0 25%, #171d21 0 50%) 0 0 / 14px 14px;
-  transition: filter var(--fast);
+  background: repeating-conic-gradient(var(--field) 0 25%, var(--paper) 0 50%) 0 0 / 14px 14px;
 }
-.frame:hover img {
-  filter: brightness(1.12);
-}
-.frame:focus-visible {
-  outline-color: var(--film-blue);
-  outline-offset: 4px;
-}
-.frame > span {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 10px;
-  font: 420 11px/16px var(--mono);
-  padding-top: 6px;
+.frame :is(b, em) {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  max-width: calc(100% - 14px);
+  padding: 1px 8px;
+  overflow: hidden;
+  border-radius: 5px;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 500;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.frame b {
-  flex: 1 1 88px;
-  font-weight: 500;
-  color: var(--film-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.frame :is(i, em) {
-  font-style: normal;
-}
 .frame em {
-  color: #fa7860;
+  background: var(--red-wash);
+  color: var(--red);
 }
-.shot {
-  display: block;
-  position: relative;
+.frame b {
+  top: 7px;
+  bottom: auto;
+  background: var(--night);
+  color: var(--on-night);
+  opacity: 0;
+  transition: opacity var(--fast);
 }
-.frame[aria-pressed="true"] .shot::after {
+.frame:is(:hover, :focus-visible) b {
+  opacity: 1;
+}
+.frame[aria-pressed="true"]::after {
   content: "";
   position: absolute;
-  inset: -14px -13px;
-  background: var(--film-blue);
-  mask: url("../marks/ring.webp") center / 100% 100% no-repeat;
-  animation: draw 300ms var(--ease) both;
-  pointer-events: none;
+  inset: 0;
+  border: 4px solid var(--amber);
+  border-radius: inherit;
 }
 /* A new picture comes up like one in the tray. */
 .frame.developing img {
@@ -171,12 +133,13 @@
 }
 
 .info {
-  padding: 22px 26px 40px;
-  overflow: auto;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 90px);
   display: grid;
-  grid-auto-rows: max-content;
-  gap: 16px;
+  gap: 14px;
   align-content: start;
+  overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
@@ -184,9 +147,9 @@
   min-width: 0;
 }
 .info h2 {
-  font-size: 18px;
+  font-size: 17px;
   line-height: 24px;
-  font-weight: 580;
+  font-weight: 750;
   overflow-wrap: anywhere;
 }
 .info .back {
@@ -203,7 +166,7 @@
   font-weight: 420;
 }
 .info .is-bad {
-  border-color: var(--red-mark);
+  border-color: var(--red);
 }
 .info .wraps {
   flex-wrap: wrap;
@@ -216,9 +179,9 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: 7px;
   cursor: zoom-in;
-  background: var(--field);
+  background: var(--ground);
   min-height: 80px;
 }
 .loupe img {
@@ -237,7 +200,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 6px 16px;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .facts dt {
   color: var(--ink-3);
@@ -253,7 +216,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 4px 12px;
   align-items: center;
-  font-size: 12px;
+  font-size: 13px;
 }
 .sizes i {
   height: 3px;
@@ -270,8 +233,8 @@ dialog.large {
   height: min(860px, calc(100vh - 32px));
   max-width: none;
   padding: 0;
-  background: #0c1114;
-  color: #cfd7da;
+  background: var(--night);
+  color: var(--on-night);
   overflow: hidden;
 }
 dialog.large .in {
@@ -298,15 +261,14 @@ dialog.large .in {
   padding: 12px 20px 14px;
 }
 .view .btn {
-  color: #cfd7da;
-  border-color: #39434a;
-  background: none;
+  color: var(--on-night);
+  background: rgb(255 255 255 / 0.1);
 }
 .view .btn:hover {
-  background: #1d2428;
+  background: rgb(255 255 255 / 0.2);
 }
 .view :focus-visible {
-  outline-color: #75c0f4;
+  outline-color: var(--amber);
 }
 
 @media (max-width: 1100px) {
@@ -315,33 +277,22 @@ dialog.large .in {
   }
 }
 @media (max-width: 860px) {
-  .media {
-    display: block;
-    height: auto;
-  }
-  .media .head {
-    padding: 0 20px;
-  }
-  .media .head .end {
-    margin: 0;
-    width: 100%;
-    justify-content: space-between;
+  .to-folder {
+    order: 2;
   }
   .contact {
-    display: block;
+    grid-template-columns: minmax(0, 1fr);
   }
   .film {
-    padding: 20px 16px 30px;
-  }
-  .frames:is(.film > *) {
-    gap: 22px 12px;
+    min-height: 0;
   }
   .frame {
-    flex-basis: calc(var(--a) * 104px);
+    flex-basis: calc(var(--a) * 130px);
+    height: 130px;
   }
   .info {
-    padding: 22px 20px;
-    overflow: visible;
+    position: static;
+    max-height: none;
   }
   .info .back {
     display: block;

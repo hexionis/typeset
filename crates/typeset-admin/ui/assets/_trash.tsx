@@ -37,7 +37,7 @@ export function Trash() {
   const name = (it: Deleted) => it.title ?? it.path.slice(it.path.lastIndexOf("/") + 1);
   return (
     <>
-      <div class="over">
+      <div class="month-head">
         <p class="soft">
           {t(
             "Silinenler siz boşaltana kadar burada durur.",
@@ -53,7 +53,7 @@ export function Trash() {
           <li key={it.id}>
             <span class="what">
               <b>{name(it)}</b>
-              <span class="mono faint">{it.path}</span>
+              <span class="faint">{it.path}</span>
             </span>
             <span class="soft">{ago(it.at)}</span>
             <span class="row">

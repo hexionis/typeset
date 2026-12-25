@@ -9,6 +9,7 @@ import {
   type Git,
   type Publication,
   type Overview,
+  type Shape,
   type Preferences,
   isOurs,
   check,
@@ -40,6 +41,7 @@ export interface State {
   /** The panel's program: does not answer, or was started again since. */
   lost?: "offline" | "restarted";
   checking: boolean;
+  shapes: Record<string, Shape>;
   /** How the last publication goes, or went. */
   publication?: Publication;
   lang: Lang;
@@ -54,6 +56,8 @@ export interface State {
   /** The pages that were opened last, the last first. */
   recent: string[];
   toast?: { text: string; undo: boolean };
+  /** Which pages the list is to show: a collection (`:blog`), or `-`. */
+  place?: string;
   /** A picture to put into the page that is opened next. */
   putting?: string;
   /** The URL of a page whose correction is to be shown. */
@@ -72,6 +76,7 @@ let state: State = {
   at: location.pathname,
   site: "",
   checking: false,
+  shapes: {},
   lang: root.lang === "tr" ? "tr" : "en",
   theme: root.dataset.theme as State["theme"],
   letters: root.dataset.letters !== "off",
@@ -159,6 +164,9 @@ export function followLinks() {
     document.querySelector<HTMLElement>(".sheet")?.scrollTo(0, 0);
   });
 }
+
+/** The list of pages shows only those of `place`. */
+export const showIn = (place: string) => set({ place });
 
 // ---- What is said. ----
 
@@ -255,8 +263,8 @@ export function explain(error: unknown): string {
       return t(`Yapılamadı. ${error.message}`, `It did not work. ${error.message}`);
     case "settings":
       return t(
-        "Sitenin ayarları okunamıyor; önce Panodaki hata düzeltilmeli.",
-        "The site's settings cannot be read; correct the error on the overview first.",
+        "Sitenin ayarları okunamıyor; önce Site ekranındaki hata düzeltilmeli.",
+        "The site's settings cannot be read; correct the error on the screen Site first.",
       );
     case "building":
       return t(
@@ -384,7 +392,7 @@ export function follow() {
       if (before && !state.at.startsWith("/edit/")) {
         if (builds.state === "failed") {
           hasFailed = true;
-          mention(t("Site derlenemedi; nedeni Panoda yazıyor.", "The site could not be built; the overview says why."));
+          mention(t("Site derlenemedi; nedeni Site ekranında yazıyor.", "The site could not be built; the screen Site says why."));
         } else if (builds.state === "ready" && hasFailed) {
           hasFailed = false;
           mention(t("Hata giderildi, site yeniden derlendi.", "The error is gone; the site was built again."));

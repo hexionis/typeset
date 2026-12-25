@@ -12,11 +12,10 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--table);
+  background: var(--ground);
   color: var(--ink);
-  font: 420 14.5px/21px var(--text);
-  font-optical-sizing: auto;
-  font-variant-numeric: lining-nums;
+  font: 450 15px/22px var(--text);
+  letter-spacing: -0.012em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -45,6 +44,7 @@ a {
 }
 button,
 input,
+select,
 textarea {
   font: inherit;
   color: inherit;
@@ -66,27 +66,30 @@ button:disabled {
 }
 code {
   font: 420 0.9em var(--mono);
+  font-variation-settings: "MONO" 1;
 }
 kbd {
   font: 500 11px/16px var(--mono);
+  font-variation-settings: "MONO" 1;
   color: var(--ink-3);
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 4px;
   padding: 0 4px;
   white-space: nowrap;
 }
 :focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--mark);
   outline-offset: 2px;
   border-radius: 2px;
 }
 ::selection {
-  background: var(--blue);
-  color: var(--paper);
+  background: var(--amber);
+  color: var(--on-amber);
 }
 
 .mono {
   font-family: var(--mono);
+  font-variation-settings: "MONO" 1;
   font-size: 12px;
   line-height: 18px;
   font-weight: 420;
@@ -98,17 +101,16 @@ kbd {
 .faint {
   color: var(--ink-3);
 }
-.is-blue {
-  color: var(--blue);
+.is-amber {
+  color: var(--mark);
 }
 .is-red {
   color: var(--red);
 }
 .h2 {
-  font-size: 21px;
-  line-height: 28px;
-  font-weight: 580;
-  letter-spacing: -0.014em;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 750;
 }
 .row {
   display: flex;
@@ -141,7 +143,8 @@ kbd {
   margin-bottom: 8px;
   font-size: 33px;
   line-height: 40px;
-  font-weight: 560;
+  font-weight: 850;
+  font-variation-settings: "CASL" 1;
   letter-spacing: -0.02em;
 }
 .locked p {
@@ -162,7 +165,8 @@ kbd {
   margin-bottom: 20px;
   font-size: 33px;
   line-height: 40px;
-  font-weight: 560;
+  font-weight: 850;
+  font-variation-settings: "CASL" 1;
   letter-spacing: -0.02em;
 }
 .login form {
@@ -184,14 +188,6 @@ kbd {
   margin-top: 16px;
 }
 
-@keyframes draw {
-  from {
-    clip-path: inset(-20% 100% -20% 0);
-  }
-  to {
-    clip-path: inset(-20% 0 -20% 0);
-  }
-}
 @keyframes up {
   from {
     opacity: 0;

@@ -45,13 +45,13 @@ const Publish = later(async () => (await import("./_publish")).Publish, <div cla
 type ComponentType = typeof NoScreen;
 
 const screens = (): [href: string, name: string, screen: ComponentType][] => [
-  ["/", t("Pano", "Overview"), Overview],
-  ["/content", t("İçerik", "Content"), Content],
-  ["/media", t("Medya", "Media"), Media],
+  ["/", "Site", Overview],
+  ["/content", t("Yazılar", "Pages"), Content],
+  ["/media", t("Görseller", "Pictures"), Media],
   ["/data", t("Veri", "Data"), Data],
   ["/terms", t("Etiketler", "Terms"), Terms],
   ["/menus", t("Menüler", "Menus"), Menus],
-  ["/theme", t("Görünüm", "Appearance"), Theme],
+  ["/theme", t("Görünüm", "Look"), Theme],
   ["/settings", t("Ayarlar", "Settings"), Settings],
   ["/publish", t("Yayımla", "Publish"), Publish],
   ["/edit", t("Yazı", "Page"), Editor],
@@ -63,7 +63,7 @@ const NoScreen = () => (
     <h1 class="state">{t("Böyle bir ekran yok.", "There is no such screen.")}</h1>
     <div class="acts">
       <a class="btn first" href="/">
-        {t("Panoya dön", "To the overview")}
+        {t("Ana ekrana dön", "To the first screen")}
       </a>
     </div>
   </div>

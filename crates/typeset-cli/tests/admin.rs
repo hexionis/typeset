@@ -49,7 +49,7 @@ fn the_link_opens_the_panel_and_it_follows_the_site() {
     let mut page = Page::open(&browser);
     page.goto(&link);
     page.wait(
-        "document.querySelector('h1.state') && document.querySelectorAll('.pages .pg').length === 2",
+        "document.querySelector('h1.state') && document.querySelectorAll('.hang .piece').length === 2",
     );
     // The key does not stay in the address.
     assert_eq!(page.eval("location.pathname + location.search"), "/");
@@ -57,28 +57,28 @@ fn the_link_opens_the_panel_and_it_follows_the_site() {
 
     // The site is shown at its own address, drafts too.
     let site_url = page
-        .eval("document.querySelector('header.top a.open').href")
+        .eval("document.querySelector('.acts a[target=_blank]').href")
         .as_str()
         .unwrap()
         .to_owned();
     let panel_url = link.split('?').next().unwrap();
     assert_ne!(site_url, panel_url);
     assert_eq!(
-        page.eval("document.querySelectorAll('.pages .pg.draft').length"),
+        page.eval("document.querySelectorAll('.hang .piece.draft').length"),
         1
     );
     assert_eq!(
-        page.eval("document.querySelectorAll('.pages .pg.bad').length"),
+        page.eval("document.querySelectorAll('.hang .piece.bad').length"),
         0
     );
 
     write(dir.path(), "content/index.typ", "#let x =");
     page.wait(
-        "document.querySelectorAll('.pages .pg.bad').length === 1 && document.querySelector('.slug .is-red')",
+        "document.querySelectorAll('.hang .piece.bad').length === 1 && document.querySelector('.wrong')",
     );
     write(dir.path(), "content/index.typ", "Fixed");
     page.wait(
-        "document.querySelectorAll('.pages .pg.bad').length === 0 && !document.querySelector('.slug .is-red')",
+        "document.querySelectorAll('.hang .piece.bad').length === 0 && !document.querySelector('.wrong')",
     );
     assert_eq!(page.problems, Vec::<String>::new());
 
@@ -123,23 +123,23 @@ fn overview_corrects_a_broken_link_creates_a_draft_and_undoes_both() {
     let mut page = Page::open(&browser);
     page.goto(&link);
     page.wait(
-        "document.querySelectorAll('.pages .pg.bad').length === 1 && document.querySelector('#notes .notes > li')",
+        "document.querySelectorAll('.hang .piece.bad').length === 1 && document.querySelector('#notes .notes > li')",
     );
 
     // Clicking the broken page opens its correction inline with the suggested fix.
-    page.eval("document.querySelector('.pages .pg.bad').click()");
+    page.eval("document.querySelector('.hang .piece.bad').click()");
     page.wait("document.querySelector('#notes .fixit .btn.first')");
     assert!(page.text("#notes .fixit").contains("/about/"));
 
     // Applying the fix updates the source file and clears the error.
     page.eval("document.querySelector('#notes .fixit .btn.first').click()");
-    page.wait("document.querySelectorAll('.pages .pg.bad').length === 0");
+    page.wait("document.querySelectorAll('.hang .piece.bad').length === 0");
     let text = fs::read_to_string(dir.path().join("content/index.typ")).unwrap();
     assert!(text.contains("/about/"), "{text}");
 
     // Undoing restores the original file without reopening the correction form.
     page.eval("document.querySelector('.toast button').click()");
-    page.wait("document.querySelectorAll('.pages .pg.bad').length === 1");
+    page.wait("document.querySelectorAll('.hang .piece.bad').length === 1");
     let text = fs::read_to_string(dir.path().join("content/index.typ")).unwrap();
     assert!(text.contains("/aboot/"), "{text}");
     assert_eq!(
@@ -159,11 +159,13 @@ fn overview_corrects_a_broken_link_creates_a_draft_and_undoes_both() {
     );
     page.wait("!document.querySelector('dialog.ask .btn.first').disabled");
     page.eval("document.querySelector('dialog.ask .btn.first').click()");
-    page.wait("document.querySelectorAll('.pages .pg').length === 3");
+    // It is there to be written at once.
+    page.wait("location.pathname === '/edit/content/second-note.typ' && document.querySelector('.cm-content')");
     assert!(dir.path().join("content/second-note.typ").is_file());
 
     page.eval("document.querySelector('.toast button').click()");
-    page.wait("document.querySelectorAll('.pages .pg').length === 2");
+    page.eval("document.querySelector('.nav a[href=\"/\"]').click()");
+    page.wait("document.querySelectorAll('.hang .piece').length === 2");
     assert!(!dir.path().join("content/second-note.typ").exists());
 
     // Running "Check the site" finishes cleanly.
@@ -171,8 +173,10 @@ fn overview_corrects_a_broken_link_creates_a_draft_and_undoes_both() {
     page.wait("document.querySelector('.toast.on') && !document.querySelectorAll('.acts .btn')[1].disabled");
 
     // Language and theme preferences persist across reloads.
-    page.eval("document.querySelector('footer.slug button[lang=\"tr\"]').click()");
-    page.eval("document.querySelector('footer.slug [role=\"group\"]:nth-of-type(2) button:nth-of-type(2)').click()");
+    page.eval("document.querySelector('.panel-menu').click()");
+    page.wait("document.querySelector('.about-panel button[lang=\"tr\"]')");
+    page.eval("document.querySelector('.about-panel button[lang=\"tr\"]').click()");
+    page.eval("document.querySelectorAll('.about-panel [role=\"group\"] button')[1].click()");
     page.wait("document.documentElement.lang === 'tr' && document.documentElement.dataset.theme === 'dark'");
     page.goto(&panel_url);
     page.wait("document.querySelector('h1.state') && document.documentElement.lang === 'tr' && document.documentElement.dataset.theme === 'dark'");
@@ -199,6 +203,19 @@ fn press(page: &mut Page, key: &str, modifiers: &str) {
         "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', \
            {{ key: '{key}', bubbles: true, cancelable: true, {modifiers} }}))"
     ));
+}
+
+/// The panel in English, whatever the browser speaks.
+fn in_english(page: &mut Page) {
+    if page.eval("document.documentElement.lang") == "en" {
+        return;
+    }
+    page.eval("document.querySelector('.panel-menu').click()");
+    page.wait("document.querySelector('.about-panel button[lang=\"en\"]')");
+    page.eval("document.querySelector('.about-panel button[lang=\"en\"]').click()");
+    page.wait("document.documentElement.lang === 'en'");
+    page.eval("document.querySelector('.panel-menu').click()");
+    page.wait("!document.querySelector('.about-panel')");
 }
 
 /// Clicks the first of `selector` that says `text`, once it is there.
@@ -253,26 +270,24 @@ fn content_is_found_moved_tagged_scheduled_translated_and_deleted() {
 
     let mut page = Page::open(&browser);
     page.goto(&link);
-    page.wait("document.querySelector('.margin a[href=\"/content\"]')");
-    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    page.wait("document.querySelector('.nav a[href=\"/content\"]')");
+    in_english(&mut page);
     // The screens change without loading the panel again.
-    page.eval(
-        "window.isSame = true; document.querySelector('.margin a[href=\"/content\"]').click()",
-    );
-    page.wait("document.querySelectorAll('.rows .line').length === 3");
+    page.eval("window.isSame = true; document.querySelector('.nav a[href=\"/content\"]').click()");
+    page.wait("document.querySelectorAll('.rows .line[aria-rowindex]:not(.titles)').length === 3");
     assert_eq!(page.eval("window.isSame && location.pathname"), "/content");
 
     // Searching offers the filters it could mean.
     fill(&mut page, ".ask-for .input", "rus");
-    page.wait("document.querySelectorAll('.rows .line').length === 1");
-    click(&mut page, ".chip", "");
-    page.wait("document.querySelector('.chip.on') && document.querySelector('.ask-for .input').value === ''");
+    page.wait("document.querySelectorAll('.rows .line[aria-rowindex]:not(.titles)').length === 1");
+    click(&mut page, ".chips .chip", "");
+    page.wait("document.querySelector('.chips .chip.on') && document.querySelector('.ask-for .input').value === ''");
     assert_eq!(
-        page.eval("document.querySelectorAll('.rows .line').length"),
+        page.eval("document.querySelectorAll('.rows .line[aria-rowindex]:not(.titles)').length"),
         1
     );
-    click(&mut page, ".chip.on", "");
-    page.wait("document.querySelectorAll('.rows .line').length === 3");
+    click(&mut page, ".chips .chip.on", "");
+    page.wait("document.querySelectorAll('.rows .line[aria-rowindex]:not(.titles)').length === 3");
 
     // The keyboard: down twice, select both with a range, look at one.
     page.eval("document.activeElement.blur()");
@@ -314,15 +329,15 @@ fn content_is_found_moved_tagged_scheduled_translated_and_deleted() {
     assert!(plan.contains("/notes/one/"), "{plan}");
     assert!(plan.contains("content/index.typ"), "{plan}");
     click(&mut page, "dialog .btn.first", "Move");
-    page.wait("document.querySelector('.rows').textContent.includes('notes/one.typ')");
+    page.wait("document.querySelector('.rows [title=\"content/notes/one.typ\"]')");
     assert!(read("content/index.typ").contains("/notes/one/"));
     assert!(read("content/notes/one.typ").contains("/notes/first/"));
 
     // Ctrl Z takes it back, on another screen too.
-    page.eval("document.querySelector('.tabs a[href=\"/content/translations\"]').click()");
+    page.eval("document.querySelector('.head .seg a[href=\"/content/translations\"]').click()");
     page.wait("document.querySelector('.matrix')");
     press(&mut page, "z", "ctrlKey: true");
-    page.wait("document.querySelector('.rows').textContent.includes('content/notes/first.typ')");
+    page.wait("document.querySelector('.rows [title=\"content/notes/first.typ\"]')");
     assert!(read("content/index.typ").contains("/notes/first/"));
 
     // A translation is started where it is missing.
@@ -330,14 +345,14 @@ fn content_is_found_moved_tagged_scheduled_translated_and_deleted() {
     page.wait("document.querySelectorAll('.matrix .there').length === 4");
 
     // In the calendar a page goes to another day.
-    page.eval("document.querySelector('.tabs a[href=\"/content/calendar\"]').click()");
+    page.eval("document.querySelector('.head .seg a[href=\"/content/calendar\"]').click()");
     page.wait("document.querySelector('.month')");
     let month = "document.querySelector('#month').textContent";
     for _ in 0..120 {
         if page.eval(month) == "March 2026" {
             break;
         }
-        click(&mut page, ".over .btn", "← Previous");
+        click(&mut page, ".month-head .btn", "← Previous");
     }
     page.wait("document.querySelector('.day [data-page=\"content/notes/second.typ\"]')");
     page.eval(
@@ -363,14 +378,14 @@ fn content_is_found_moved_tagged_scheduled_translated_and_deleted() {
     page.wait("document.activeElement.textContent === 'Second'");
 
     // Deleted pages can be brought back.
-    page.eval("document.querySelector('.tabs a[href=\"/content\"]').click()");
+    page.eval("document.querySelector('.head .seg a[href=\"/content\"]').click()");
     menu(&mut page, "First", "Delete");
     page.wait("document.querySelector('dialog .files')");
     assert!(page.text("dialog .files").contains("content/index.typ"));
     click(&mut page, "dialog .btn.first", "Delete");
-    page.wait("!document.querySelector('.rows').textContent.includes('content/notes/first.typ')");
+    page.wait("!document.querySelector('.rows [title=\"content/notes/first.typ\"]')");
     assert_eq!(read("content/notes/first.typ"), "");
-    page.eval("document.querySelector('.tabs a[href=\"/content/trash\"]').click()");
+    page.eval("document.querySelector('.head .seg a[href=\"/content/trash\"]').click()");
     click(&mut page, ".deleted .btn", "Restore");
     page.wait("document.querySelector('.nothing')");
     assert!(read("content/notes/first.typ").contains("First"));
@@ -379,7 +394,7 @@ fn content_is_found_moved_tagged_scheduled_translated_and_deleted() {
     page.resize(390, 844);
     for screen in ["", "/translations", "/calendar", "/trash"] {
         page.eval(&format!(
-            "document.querySelector('.tabs a[href=\"/content{screen}\"]').click()"
+            "document.querySelector('.head .seg a[href=\"/content{screen}\"]').click()"
         ));
         page.wait(&format!("location.pathname === '/content{screen}'"));
         assert_eq!(
@@ -438,11 +453,11 @@ fn a_page_is_written_with_its_preview_details_and_corrections() {
 
     let mut page = Page::open(&browser);
     page.goto(&link);
-    page.wait("document.querySelector('.margin a[href=\"/content\"]')");
-    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    page.wait("document.querySelector('.nav a[href=\"/content\"]')");
+    in_english(&mut page);
     page.eval(
         "window.heard = []; addEventListener('message', ({ data }) => window.heard.push(data.typeset)); \
-         document.querySelector('.margin a[href=\"/content\"]').click()",
+         document.querySelector('.nav a[href=\"/content\"]').click()",
     );
     // The list leads to the editor.
     click(&mut page, ".rows .name", "First");
@@ -1685,9 +1700,9 @@ fn pictures_are_uploaded_described_used_and_deleted() {
     let (mut server, link) = Server::admin(root);
     let mut page = Page::open(&browser);
     page.goto(&link);
-    page.wait("document.querySelector('.margin a[href=\"/media\"]')");
-    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
-    page.eval("document.querySelector('.margin a[href=\"/media\"]').click()");
+    page.wait("document.querySelector('.nav a[href=\"/media\"]')");
+    in_english(&mut page);
+    page.eval("document.querySelector('.nav a[href=\"/media\"]').click()");
     page.wait("document.querySelectorAll('.frame').length === 1");
 
     // Two are dropped; one is no picture.
@@ -1715,7 +1730,7 @@ fn pictures_are_uploaded_described_used_and_deleted() {
     wait_for(note, "#image(\"beside.svg\", alt: \"");
     assert!(root.join("content/notes/beside.svg").exists());
 
-    page.eval("document.querySelector('.margin a[href=\"/media\"]').click()");
+    page.eval("document.querySelector('.nav a[href=\"/media\"]').click()");
     let frame = |name: &str| format!("document.querySelector('.frame[data-key$=\"{name}\"]')");
     page.wait(&frame("beside.svg"));
     page.eval(&format!("{}.click()", frame("beside.svg")));
@@ -1732,7 +1747,7 @@ fn pictures_are_uploaded_described_used_and_deleted() {
     click(&mut page, "dialog.large button", "Close");
 
     // What nothing uses is deleted, and comes back.
-    click(&mut page, ".tabs button", "Unused");
+    click(&mut page, ".places button", "Unused");
     page.wait("document.querySelectorAll('.frame').length === 1");
     page.wait("document.querySelector('.info h2').textContent === 'free.svg'");
     click(&mut page, ".info button", "Delete");
@@ -1793,12 +1808,23 @@ fn data_menus_and_terms_are_edited_and_keep_their_comments() {
     let (mut server, link) = Server::admin(root);
     let mut page = Page::open(&browser);
     page.goto(&link);
-    page.wait("document.querySelector('.margin a[href=\"/data\"]')");
-    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    page.wait("document.querySelector('.nav a[href=\"/data\"]')");
+    in_english(&mut page);
+    // The menus are a part of the look of the site, the terms one of the pages.
     let open = |page: &mut Page, href: &str| {
+        let screen = match href {
+            "/menus" => "/theme",
+            "/terms" => "/content",
+            _ => href,
+        };
         page.eval(&format!(
-            "document.querySelector('.margin a[href=\"{href}\"]').click()"
+            "document.querySelector('.nav a[href=\"{screen}\"]').click()"
         ));
+        if screen != href {
+            let part = format!("document.querySelector('.head .seg a[href=\"{href}\"]')");
+            page.wait(&part);
+            page.eval(&format!("{part}.click()"));
+        }
     };
 
     // A row that is empty cannot be saved; a filled one can, above the others.
@@ -1924,8 +1950,8 @@ fn settings_and_the_theme_are_seen_before_they_are_saved() {
     let (mut server, link) = Server::admin(root);
     let mut page = Page::open(&browser);
     page.goto(&link);
-    page.wait("document.querySelector('.margin a[href=\"/settings\"]')");
-    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    page.wait("document.querySelector('.nav a[href=\"/settings\"]')");
+    in_english(&mut page);
     let open = |page: &mut Page, href: &str| {
         page.eval(&format!(
             "document.querySelector('a[href=\"{href}\"]').click()"
@@ -2027,7 +2053,7 @@ fn changes_are_published_and_an_earlier_release_comes_back() {
     let mut page = Page::open(&browser);
     page.goto(&link);
     page.wait("document.querySelector('.top a[href=\"/publish\"]')");
-    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    in_english(&mut page);
     page.eval("document.querySelector('.top a[href=\"/publish\"]').click()");
 
     // The page with an error is not chosen by itself.
@@ -2036,7 +2062,7 @@ fn changes_are_published_and_an_earlier_release_comes_back() {
     page.eval("document.querySelector('.file:not(.off) .name').click()");
     page.wait("document.querySelector('.words .del')?.textContent.trim() === 'two'");
     page.wait("document.querySelector('.words .ins')?.textContent.trim() === 'TWO'");
-    page.wait("document.querySelector('.steps textarea').value === 'Corrections in Home'");
+    page.wait("document.querySelector('.route textarea').value === 'Corrections in Home'");
 
     // Chosen all the same, it stops the publication.
     page.eval("document.querySelector('.file.off input').click()");
@@ -2045,7 +2071,7 @@ fn changes_are_published_and_an_earlier_release_comes_back() {
     assert_eq!(git(root, &["log", "--format=%s"]), "First");
 
     page.eval("document.querySelectorAll('.file input')[1].click()");
-    fill(&mut page, ".steps textarea", "Two is louder");
+    fill(&mut page, ".route textarea", "Two is louder");
     click(&mut page, ".route .btn", "Publish one change");
     page.wait("document.querySelectorAll('.steps .done').length === 3");
     page.wait("document.querySelector('.past li .name b').textContent === 'Two is louder'");
@@ -2083,10 +2109,10 @@ fn changes_are_published_and_an_earlier_release_comes_back() {
     // The site is built, with a report.
     write(root, "content/other.typ", &page_of("Other", "Words"));
     page.eval("history.back()");
-    page.wait("document.querySelector('.tabs a[href=\"/publish/build\"]')");
-    page.eval("document.querySelector('.tabs a[href=\"/publish/build\"]').click()");
-    page.wait("document.querySelector('.content .btn.first')");
-    click(&mut page, ".content .btn", "Build");
+    page.wait("document.querySelector('.head .seg a[href=\"/publish/build\"]')");
+    page.eval("document.querySelector('.head .seg a[href=\"/publish/build\"]').click()");
+    page.wait("document.querySelector('.row .btn.first')");
+    click(&mut page, ".row .btn", "Build");
     page.wait("document.querySelector('.two li .mono')");
     assert!(root.join("dist/index.html").exists());
     assert!(server.interrupt(Duration::from_secs(5)));
@@ -2116,9 +2142,9 @@ fn everything_is_found_from_one_field_and_by_keys() {
     let (mut server, link) = Server::admin(root);
     let mut page = Page::open(&browser);
     page.goto(&link);
-    page.wait("document.querySelector('.margin a[href=\"/settings\"]')");
-    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
-    page.wait("document.querySelector('.slug').textContent.includes('3 pages')");
+    page.wait("document.querySelector('.nav a[href=\"/settings\"]')");
+    in_english(&mut page);
+    page.wait("document.querySelectorAll('.hang .piece').length === 3");
     let find = |page: &mut Page, text: &str| {
         press(page, "k", "ctrlKey: true");
         fill(page, ".palette input", text);
@@ -2144,7 +2170,6 @@ fn everything_is_found_from_one_field_and_by_keys() {
     page.wait(&format!("{first}?.textContent.startsWith('AVIF quality')"));
     press(&mut page, "Enter", "");
     page.wait("document.activeElement.getAttribute('aria-label') === 'AVIF quality'");
-    page.wait("document.querySelector('.seen a')?.textContent === 'Other'");
 
     // Letters go to the screens, but not while somebody writes.
     press(&mut page, "g", "");
@@ -2152,9 +2177,20 @@ fn everything_is_found_from_one_field_and_by_keys() {
     assert_eq!(page.eval("location.pathname"), "/settings");
     page.eval("document.activeElement.blur()");
     press(&mut page, "g", "");
-    press(&mut page, "n", "");
+    press(&mut page, "m", "");
     page.wait("location.pathname === '/menus'");
     page.wait("!document.querySelector('dialog')");
+
+    // Without a word there is what was opened last.
+    press(&mut page, "k", "ctrlKey: true");
+    page.wait(&format!("{first}?.textContent.startsWith('Other')"));
+    page.wait("document.activeElement.closest('.palette')");
+    press(&mut page, "Enter", "");
+    page.wait(
+        "location.pathname === '/edit/content/other.typ' && !document.querySelector('.palette')",
+    );
+    page.eval("history.back()");
+    page.wait("location.pathname === '/menus'");
 
     // What is not there can be made.
     find(&mut page, "Brand new");
@@ -2238,7 +2274,7 @@ fn on_a_server_the_owner_comes_in_with_a_password() {
     );
     assert_eq!(page.eval("document.cookie"), "");
 
-    page.eval("document.documentElement.lang === 'en' || document.querySelector('.slug button[lang=en]').click()");
+    in_english(&mut page);
 
     // The preview comes through its own gate.
     click(&mut page, "button, [role=tab]", "Preview");
@@ -2257,11 +2293,15 @@ fn on_a_server_the_owner_comes_in_with_a_password() {
             "location.pathname === '{path}' && document.querySelector('main h1')"
         ));
         assert_eq!(page.eval(wide), 390, "{path}");
+        // The part that is open can be seen among the others.
+        let seen = "[...document.querySelectorAll('main nav.seg [aria-current]')]\
+                    .every((it) => it.getBoundingClientRect().right <= innerWidth)";
+        assert_eq!(page.eval(seen), true, "{path}");
     }
     page.eval(
         "window.heard = []; addEventListener('message', ({ data }) => window.heard.push(data.typeset))",
     );
-    page.eval("document.querySelector('.margin a[href=\"/content\"]').click()");
+    page.eval("document.querySelector('.nav a[href=\"/content\"]').click()");
     click(&mut page, ".rows .name", "Note");
     page.wait("window.heard.includes('ready')");
     assert_eq!(page.problems, Vec::<String>::new());

@@ -82,7 +82,7 @@ export function Data() {
   const name = decodeURIComponent(at.slice("/data/".length));
   const file = files?.find((it) => it.name === name) ?? files?.[0];
   const tabs = files && files.length > 1 && (
-    <nav class="order tabs" aria-label={t("Dosyalar", "Files")}>
+    <nav class="seg" aria-label={t("Dosyalar", "Files")}>
       {files.map((it) => (
         <a
           key={it.name}
@@ -212,7 +212,7 @@ function Sheet({
           )}
         </p>
         {canTable && (
-          <div class="order" role="group" aria-label={t("Görünüm", "View")}>
+          <div class="seg" role="group" aria-label={t("Görünüm", "View")}>
             <button
               type="button"
               aria-pressed={!showsText}
@@ -339,7 +339,7 @@ function Values({
   }
   if (input.type !== "object") {
     return (
-      <div class="details">
+      <div class="details sets">
         <span class="l">{t("Değerler", "Values")}</span>
         <div class="v">
           <Control {...around} input={input} value={value} set={(to) => set(plain(to) ?? [])} />
@@ -362,7 +362,7 @@ function Values({
   return (
     <>
       {others.length > 0 && (
-        <div class="details">
+        <div class="details sets">
           {others.map((field) => (
             <Field
               key={field.name}
@@ -423,18 +423,18 @@ export function Field({
   const why = inLanguage(field.description);
   return (
     <>
-      <span class="l" data-field={field.name}>
-        {name}
+      <div class="l" data-field={field.name}>
+        <b>{name}</b>
         {field.required && <span class="faint"> · {t("gerekli", "required")}</span>}
-      </span>
-      <div class={`v ${problems.length ? "bad" : ""}`}>
-        <Control {...around} input={field} value={value} set={set} label={name} />
-        {children}
         {why && (
           <p class="hint">
             <Said text={why} />
           </p>
         )}
+      </div>
+      <div class={`v ${problems.length ? "bad" : ""}`}>
+        <Control {...around} input={field} value={value} set={set} label={name} />
+        {children}
         {problems.map((it) => (
           <p key={it.path.join(".") + it.message} class="hint bad" role="alert">
             <Wrong it={it} field={field} value={value} />
@@ -670,7 +670,7 @@ function Table({
                   <tr class="inside-row">
                     <td />
                     <td colSpan={fields.length + 1}>
-                      <div class="details">
+                      <div class="details sets">
                         {fields
                           .filter((field) => !isSimple(field))
                           .map((field) => (

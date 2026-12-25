@@ -30,7 +30,8 @@ import {
 } from "./_api";
 import { Corrections } from "./_corrections";
 import { inWords } from "./_errors";
-import { Dialog, Said } from "./_parts";
+import { Dialog, Mark, Said, Tabs } from "./_parts";
+import { Shape, useShapes } from "./_shape";
 import { editing, type Facts, titleOf, useFacts } from "./_site";
 import { done, explain, inspect, onServer, refresh, runsPrograms, say, set, t, useStore } from "./_store";
 import { ago, clock, digits, inClock, many, size, upper, word } from "./_text";
@@ -43,18 +44,14 @@ export function Publish() {
   const git = useStore((state) => state.git);
   const gitError = useStore((state) => state.gitError);
   const nav = (
-    <nav class="order tabs" aria-label={t("Yayımla", "Publish")}>
-      {(
-        [
-          ["/publish", t("Yayımlama", "Publishing")],
-          ["/publish/build", t("Derleme ve denetim", "Build and checks")],
-        ] as const
-      ).map(([href, name]) => (
-        <a key={href} href={href} aria-current={at === href ? "page" : undefined}>
-          {name}
-        </a>
-      ))}
-    </nav>
+    <Tabs
+      tabs={[
+        ["/publish", t("Yayımlama", "Publishing")],
+        ["/publish/build", t("Derleme ve denetim", "Build and checks")],
+      ]}
+      at={at}
+      label={t("Yayımla", "Publish")}
+    />
   );
   if (!facts || git === undefined) return <Page nav={nav} title={t("Yayımla", "Publish")} />;
   if (at === "/publish/build") return <Built {...{ facts, nav }} />;
@@ -86,7 +83,7 @@ const Page = ({
   nav?: ComponentChildren;
   children?: ComponentChildren;
 }) => (
-  <div class="pad content lists">
+  <div class="pad lists">
     <header class="head">
       <h1>{title}</h1>
       {nav}
@@ -179,7 +176,7 @@ function suggest(chosen: Waiting[]): string {
           : /^(static|content)\//.test(path)
             ? t("dosyalar", "files")
             : /^(themes|templates|assets)\//.test(path)
-              ? t("görünüm", "appearance")
+              ? t("görünüm", "look")
               : nameOf(path),
     );
   said.push(...new Set(others));
@@ -261,7 +258,7 @@ function Press({ facts, git, nav }: { facts: Facts; git: Git; nav: ComponentChil
         )
       : t("Yayımlandı", "Published")
     : free.length
-      ? t("Yayımlanmayı bekleyenler", "Waiting to be published")
+      ? t("Bunlar yayına çıkacak", "Ready to be published")
       : t("Bekleyen değişiklik yok", "Nothing is waiting");
   const row = (it: Waiting) => (
     <Row
@@ -277,24 +274,15 @@ function Press({ facts, git, nav }: { facts: Facts; git: Git; nav: ComponentChil
   const free_ = free.filter((it) => !it.change.committed);
   const isAll = free_.every(isChosen);
   return (
-    <div class="press">
-      <div class="sheets content lists">
-        <header class="head">
-          <h1>{title}</h1>
-          {nav}
-        </header>
+    <div class="pad lists">
+      <header class="head">
+        <h1>{title}</h1>
+        {nav}
+      </header>
+      <div class="press">
+      <div class="sheets">
         {went ? (
-          <div class="row wraps between">
-            <p class="soft">
-              {t(`${inClock(went.at)} gönderildi.`, `Sent at ${clock(went.at)}.`)}
-            </p>
-            <div class="stamp" aria-hidden="true">
-              {t("YAYIMLANDI", "PUBLISHED")}
-              <small>
-                {new Date(went.at).toLocaleDateString(t("tr-TR", "en-GB"))} {clock(went.at)}
-              </small>
-            </div>
-          </div>
+          <p class="soft">{t(`${inClock(went.at)} gönderildi.`, `Sent at ${clock(went.at)}.`)}</p>
         ) : (
           <p class="soft">
             {!free.length
@@ -310,8 +298,8 @@ function Press({ facts, git, nav }: { facts: Facts; git: Git; nav: ComponentChil
                     "You went back to an earlier release. The later changes are still on this computer; choose those to publish.",
                   )
                 : t(
-                    "Kırmızıyla çizilenler siteden kalkar, mavi olanlar eklenir.",
-                    "What is struck in red leaves the site; what is blue is added.",
+                    "Kırmızıyla çizilenler siteden kalkar, sarı olanlar eklenir.",
+                    "What is struck in red leaves the site; what is yellow is added.",
                   )}
           </p>
         )}
@@ -355,18 +343,18 @@ function Press({ facts, git, nav }: { facts: Facts; git: Git; nav: ComponentChil
           }}
         />
       </div>
-      <aside class="route" aria-label={t("Yayımlama", "Publishing")}>
-        <Steps {...{ git, server, went, last }} change={() => setSetting(true)}>
-          {!went && !isRunning && needsNote && (
+      <aside class="route card" aria-label={t("Yayımlama", "Publishing")}>
+        {!went && !isRunning && needsNote && (
+          <label class="f">
+            <span class="l">{t("Yayım notu", "Release note")}</span>
             <textarea
               class="input"
               rows={2}
-              aria-label={t("Yayım notu", "Release note")}
               value={note}
               onInput={(event) => setWritten(event.currentTarget.value)}
             />
-          )}
-        </Steps>
+          </label>
+        )}
         {failed && (
           <Wrong
             failed={failed}
@@ -405,7 +393,9 @@ function Press({ facts, git, nav }: { facts: Facts; git: Git; nav: ComponentChil
                     : t("Yayımlanacak bir şey yok", "Nothing to publish")}
           </button>
         )}
+        <Steps {...{ git, server, went, last }} change={() => setSetting(true)} />
       </aside>
+      </div>
       {isSetting && server && (
         <ServerDialog {...{ server, setServer }} close={() => setSetting(false)} />
       )}
@@ -419,14 +409,12 @@ function Steps({
   went,
   last,
   change,
-  children,
 }: {
   git: Git;
   server?: Server;
   went?: Publication;
   last?: Publication;
   change: () => void;
-  children: ComponentChildren;
 }) {
   // What the last one did is told while it runs, and until the next begins.
   const told = last && (last.running || went || last.failed) ? last : undefined;
@@ -443,7 +431,7 @@ function Steps({
     ],
     [
       t("Not", "Note"),
-      t("Ne değişti? Geçmişte bu not görünür.", "What changed? The history shows this note."),
+      t("Seçtikleriniz notunuzla birlikte geçmişe yazılır.", "What you chose is written into the history with your note."),
       told && (told.note ? `“${told.note}”` : t("yeni bir şey yok", "nothing new")),
     ],
     [
@@ -481,12 +469,12 @@ function Steps({
         const isBad = told?.failed && i === told.ms.length;
         return (
           <li key={i} class={ended ? "done" : at === i ? "doing" : isBad ? "bad" : ""}>
+            <i>{ended ? <Mark name="check" /> : isBad && <Mark name="cross" />}</i>
             <b>{name}</b>
-            <span class="mono faint">
+            <span class="faint">
               {ended ? seconds(told.ms[i] ?? 0) : at === i ? t("sürüyor", "running") : ""}
             </span>
-            {ended && after ? <p class="mono">{after}</p> : <p>{before}</p>}
-            {i === 1 && children}
+            {ended && after ? <p>{after}</p> : <p>{before}</p>}
           </li>
         );
       })}
@@ -616,6 +604,7 @@ function Row({
   toggle: () => void;
 }) {
   const { path, from, kind, committed } = change;
+  const shape = useShapes()[path];
   const what = {
     added: t("yeni", "new"),
     modified: t("değişti", "changed"),
@@ -633,7 +622,7 @@ function Row({
     }
   };
   return (
-    <div class={`file ${isOn ? "" : "off"}`}>
+    <div class={`file card ${isOn ? "" : "off"}`}>
       <div class="file-head">
         <input
           type="checkbox"
@@ -647,11 +636,12 @@ function Row({
           }
           onChange={(event) => pick(event.currentTarget.checked)}
         />
+        <span class="lie">{shape && <Shape of={shape} width={32} lying />}</span>
         <button type="button" class="name" aria-expanded={isOpen} onClick={toggle}>
           <b>{title}</b>
-          <span class="mono faint">{path}</span>
+          <span class="faint">{path}</span>
         </button>
-        <span class={isBad ? "is-red" : "is-blue"}>{isBad ? t("hatalı", "has an error") : what}</span>
+        <span class={isBad ? "is-red" : "is-amber"}>{isBad ? t("hatalı", "has an error") : what}</span>
       </div>
       {isSecret && (
         <p class="hint inside-file">
@@ -785,7 +775,7 @@ function Past({
               onClick={() => toggle(release.id)}
             >
               <b>{release.note}</b>
-              <span class="mono faint">
+              <span class="faint">
                 {ago(release.at)}, {many(release.files, "dosya", "file", "files")}
               </span>
             </button>
@@ -888,7 +878,7 @@ function History({ path, facts }: { path: string; facts: Facts }) {
               onClick={() => setOpen(open === version.id ? "" : version.id)}
             >
               <b>{version.note}</b>
-              <span class="mono faint">
+              <span class="faint">
                 {ago(version.at)}
                 {version.path !== path && `, ${version.path}`}
               </span>
@@ -1192,7 +1182,7 @@ function Doctor() {
           const known = lang === "tr" ? DOCTOR.find(([said]) => said.test(message)) : undefined;
           return (
             <li key={i} lang={lang === "tr" && !known ? "en" : undefined}>
-              <span class={level === "error" ? "is-red" : level === "warning" ? "is-blue" : "soft"}>
+              <span class={level === "error" ? "is-red" : level === "warning" ? "is-amber" : "soft"}>
                 {level === "error"
                   ? t("Hata", "Error")
                   : level === "warning"

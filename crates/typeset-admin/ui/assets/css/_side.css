@@ -1,14 +1,6 @@
 /* Around the page in the new editor: the map of the text on its left, the
    margin on its right and the strip of time below. */
 
-.write {
-  --k-code: light-dark(#1c7f58, #57c295);
-  --k-picture: light-dark(#7a52cf, #a98af0);
-  --k-math: light-dark(#2563c9, #7eaaf5);
-  --k-quote: light-dark(#94621b, #d8a45a);
-  --k-table: light-dark(#b8377c, #ec7fb4);
-  --k-text: light-dark(rgb(37 34 27 / 0.42), rgb(237 234 224 / 0.42));
-}
 .shape {
   display: block;
   fill: var(--k-text);
@@ -120,7 +112,7 @@
   height: 3px;
   margin-top: -1.5px;
   border-radius: 2px;
-  background: var(--blue);
+  background: var(--mark);
   pointer-events: none;
 }
 
@@ -241,7 +233,7 @@
   outline: none;
 }
 .side-card:has(textarea:focus) {
-  box-shadow: inset 0 0 0 2px var(--blue);
+  box-shadow: inset 0 0 0 2px var(--mark);
 }
 .side-card textarea::placeholder {
   color: var(--ink-2);

@@ -14,37 +14,6 @@
   }
 }
 @media (max-width: 860px) {
-  body {
-    font-size: 16px;
-    line-height: 24px;
-  }
-  .shell {
-    grid: 54px auto auto minmax(0, 1fr) 44px / minmax(0, 1fr);
-  }
-  .top {
-    padding: 0 18px;
-  }
-  .margin {
-    grid-row: 3;
-    padding: 0 18px 6px;
-  }
-  .margin ul {
-    display: flex;
-    gap: 20px;
-  }
-  .sheet {
-    grid-row: 4;
-    border-radius: 3px 3px 0 0;
-  }
-  /* It fades out where it goes on. */
-  .slug {
-    grid-row: 5;
-    padding: 0 44px 0 18px;
-    mask: linear-gradient(90deg, #000 calc(100% - 44px), #0000);
-  }
-  .lost {
-    padding: 9px 18px;
-  }
   .btn,
   .btn.small {
     height: 44px;
@@ -61,49 +30,27 @@
   .item {
     min-height: 44px;
   }
-  .pad {
-    padding: 30px 20px 50px;
+  .acts .btn {
+    padding: 0 12px;
   }
-  .state {
-    font-size: 40px;
-    line-height: 1.24;
-    max-width: none;
+  .shelves {
+    gap: 28px;
+    margin-top: 30px;
   }
-  .forma {
-    margin-top: 40px;
+  .shelf {
+    width: 100%;
   }
-  .forma header {
-    gap: 12px 24px;
+  .hang {
+    flex-wrap: nowrap;
+    overflow: auto hidden;
+    margin-right: -16px;
+    scrollbar-width: none;
   }
-  .legend {
-    font-size: 14px;
+  .piece {
+    flex: none;
   }
-  .legend button,
-  .order button {
-    min-height: 36px;
-  }
-  .forma dl {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 8px;
-  }
-  .forma dt {
-    padding: 0;
-    display: flex;
-    gap: 8px;
-  }
-  .forma dt b {
-    line-height: 24px;
-  }
-  .forma dd {
-    margin-bottom: 8px;
-  }
-  .pages .pg {
-    width: 24px;
-    height: 31px;
-  }
-  .pages .pg::before {
-    left: 5px;
-    right: 5px;
+  .cut {
+    max-height: 230px;
   }
   .two {
     margin-top: 44px;
@@ -135,7 +82,7 @@
   .toast {
     right: 14px;
     left: 14px;
-    bottom: 58px;
+    bottom: calc(60px + env(safe-area-inset-bottom));
     justify-content: space-between;
   }
 }

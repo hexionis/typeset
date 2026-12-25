@@ -355,7 +355,7 @@ export function Find() {
             <b>
               <Marked text={command.text} spots={spots} />
             </b>
-            <span class="mono faint">{command.hint}</span>
+            <span class="faint">{command.hint}</span>
             {snippet?.text && (
               <span class="snippet soft">
                 <Marked {...snippet} />

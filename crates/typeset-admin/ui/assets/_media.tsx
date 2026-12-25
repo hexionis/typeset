@@ -86,7 +86,7 @@ export function Media() {
     setText("");
     setFresh(taken);
     setAt(taken[0]);
-    film.current?.scrollTo({ top: 0 });
+    film.current?.scrollIntoView({ block: "nearest" });
   };
   const choose = (path: string) => {
     setAt(path);
@@ -128,70 +128,65 @@ export function Media() {
 
   const tabs: [Kind, string][] = [
     ["all", t("Hepsi", "All")],
-    ["missing", t("Alt metni eksik", "No alternative text")],
+    ["missing", t("Açıklaması yok", "Not described")],
     ["unused", t("Kullanılmayan", "Unused")],
     ["large", t("Büyük", "Large")],
   ];
   const none: Record<Kind, string> = {
     all: text ? t("Böyle bir görsel yok.", "There is no such picture.") : t("Henüz görsel yok.", "No pictures yet."),
-    missing: t("Hepsinin alt metni var.", "All of them have an alternative text."),
+    missing: t("Hepsinin açıklaması var.", "All of them are described."),
     unused: t("Hepsi kullanılıyor.", "All of them are used."),
     large: t("Büyük görsel yok.", "There are no large pictures."),
   };
   return (
-    <div class="media content">
+    <div class="pad media">
       <header class="head">
-        <h1>{t("Medya", "Media")}</h1>
-        <div class="order tabs" role="group" aria-label={t("Hangileri", "Which ones")}>
-          {tabs.map(([id, name]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={kind === id}
-              onClick={() => setKind(id)}
-            >
-              {name} <span class="mono faint">{digits(all.filter(is[id]).length)}</span>
-            </button>
-          ))}
-        </div>
+        <h1>{t("Görseller", "Pictures")}</h1>
+        <button
+          type="button"
+          class="btn first"
+          disabled={isBusy}
+          onClick={() => chooser.current?.click()}
+        >
+          {isBusy ? t("Yükleniyor", "Uploading") : t("Görsel yükle", "Upload pictures")}
+        </button>
+        <input
+          ref={chooser}
+          type="file"
+          accept={PICTURES}
+          multiple
+          hidden
+          onChange={(event) => {
+            void take([...(event.currentTarget.files ?? [])]);
+            event.currentTarget.value = "";
+          }}
+        />
+      </header>
+      <div class="ask-for">
         <input
           class="input"
           type="search"
           value={text}
-          placeholder={t("Ara", "Search")}
+          placeholder={t("Görsellerde ara", "Search the pictures")}
           aria-label={t("Görsel ara", "Search pictures")}
           onInput={(event) => setText(event.currentTarget.value)}
         />
-        <div class="end row">
-          <label class="soft">
-            {t("Klasör", "Folder")}{" "}
-            <select value={target} onChange={(event) => setFolder(event.currentTarget.value)}>
-              {folders.map((it) => (
-                <option key={it}>{it}</option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            class="btn first"
-            disabled={isBusy}
-            onClick={() => chooser.current?.click()}
-          >
-            {isBusy ? t("Yükleniyor", "Uploading") : t("Görsel yükle", "Upload pictures")}
-          </button>
-          <input
-            ref={chooser}
-            type="file"
-            accept={PICTURES}
-            multiple
-            hidden
-            onChange={(event) => {
-              void take([...(event.currentTarget.files ?? [])]);
-              event.currentTarget.value = "";
-            }}
-          />
+        <div class="places" role="group" aria-label={t("Hangileri", "Which ones")}>
+          {tabs.map(([id, name]) => (
+            <button key={id} type="button" class="chip" aria-pressed={kind === id} onClick={() => setKind(id)}>
+              {name} <b>{digits(all.filter(is[id]).length)}</b>
+            </button>
+          ))}
         </div>
-      </header>
+        <label class="to-folder">
+          {t("Yüklenecek klasör", "Upload into")}{" "}
+          <select class="input" value={target} onChange={(event) => setFolder(event.currentTarget.value)}>
+            {folders.map((it) => (
+              <option key={it}>{it}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div class="contact">
         <div
           class={`film ${isOver ? "is-over" : ""}`}
@@ -286,16 +281,12 @@ function Frame({
           }}
         />
       </i>
-      <span>
-        <b>{nameOf(it.path)}</b>
-        {isMissing(it) ? (
-          <em>{t("alt metni eksik", "no alternative text")}</em>
-        ) : isLarge ? (
-          <em>{size(it.bytes)}</em>
-        ) : (
-          <i>{size(it.bytes)}</i>
-        )}
-      </span>
+      <b>{nameOf(it.path)}</b>
+      {isMissing(it) ? (
+        <em>{t("açıklaması yok", "not described")}</em>
+      ) : (
+        isLarge && <em>{size(it.bytes)}</em>
+      )}
     </button>
   );
 }
@@ -316,7 +307,7 @@ function Info({ it, facts, enlarge }: { it: Picture; facts: Facts; enlarge: () =
   const isShown = it.uses.some((use) => use.alt.is !== "none");
   const code = `#image("/${it.path}", alt: "${t("görselde ne var", "what is in the picture")}")`;
   return (
-    <aside class="info" aria-label={nameOf(it.path)}>
+    <aside class="info card" aria-label={nameOf(it.path)}>
       <button
         type="button"
         class="act back"
@@ -341,8 +332,8 @@ function Info({ it, facts, enlarge }: { it: Picture; facts: Facts; enlarge: () =
       {!texts.size && (
         <p class="hint">
           {t(
-            "Alt metin yazının içinde durur; görsel bir yazıya eklenince buradan yazılır.",
-            "The alternative text is in the page; it is written here once the picture is in one.",
+            "Açıklama yazının içinde durur; görsel bir yazıya eklenince buradan yazılır.",
+            "The description is in the page; it is written here once the picture is in one.",
           )}
         </p>
       )}
@@ -454,12 +445,12 @@ function Describe({
         value: text.trim(),
       }),
     );
-    void correct(t("Alt metin yazıldı.", "The alternative text was written."), edits);
+    void correct(t("Açıklama yazıldı.", "The description was written."), edits);
   };
   return (
     <form class="f" onSubmit={save}>
       <label for={id}>
-        {t("Alt metin", "Alternative text")}
+        {t("Açıklama", "Description")}
         {where && <span class="soft"> · {[...new Set(where)].join(", ")}</span>}
       </label>
       <textarea
@@ -477,7 +468,7 @@ function Describe({
         <p class="hint">
           {isDirty && uses.length > 1
             ? t(
-                `${digits(uses.length)} yerdeki alt metin değişir.`,
+                `${digits(uses.length)} yerdeki açıklama değişir.`,
                 `It changes in ${digits(uses.length)} places.`,
               )
             : was === ""
@@ -634,9 +625,9 @@ function Large({
         <img src={picture(it.path)} alt={said ?? ""} />
         <div class="row between">
           <p>
-            <b class="mono">{nameOf(it.path)}</b>
+            <b>{nameOf(it.path)}</b>
             <br />
-            {said ?? t("Alt metni yok", "No alternative text")}
+            {said ?? t("Açıklaması yok", "Not described")}
           </p>
           <div class="row">
             <button

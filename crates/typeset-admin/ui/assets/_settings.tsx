@@ -26,6 +26,7 @@ import { useWriting } from "./_draft";
 import { dated } from "./_form";
 import { type Facts, SECTIONS, useFacts } from "./_site";
 import { explain, inspect, onServer, runsPrograms, say, set as arrive, t, useStore } from "./_store";
+import { Tabs } from "./_parts";
 import { ago, digits } from "./_text";
 
 export type Values = Record<string, unknown>;
@@ -95,15 +96,7 @@ export function Settings() {
     ["/settings/hooks", t("Kancalar", "Hooks")],
   ];
   if (onServer) tabs.push(["/settings/sessions", t("Oturumlar", "Sessions")]);
-  const nav = (
-    <nav class="order tabs" aria-label={t("Ayarlar", "Settings")}>
-      {tabs.map(([href, name]) => (
-        <a key={href} href={href} aria-current={at === href ? "page" : undefined}>
-          {name}
-        </a>
-      ))}
-    </nav>
-  );
+  const nav = <Tabs tabs={tabs} at={at} label={t("Ayarlar", "Settings")} />;
   if (at === "/settings/sessions" && onServer) {
     return (
       <Page nav={nav}>
@@ -142,7 +135,7 @@ const Page = ({
   bar?: ComponentChildren;
   children: ComponentChildren;
 }) => (
-  <div class="pad content lists">
+  <div class="pad lists mid">
     <header class="head">
       <h1>{t("Ayarlar", "Settings")}</h1>
       {nav}
@@ -231,7 +224,7 @@ function Site({
     return (
       <section key={name} id={`s-${name || "site"}`} class="of-list">
         <h2>{title}</h2>
-        <div class="details">
+        <div class="details sets">
           {fields.map((field) => {
             const path = isTop ? [field.name] : [name, field.name];
             const mine = problems.filter((it) => path.every((part, i) => it.path[i] === part));
@@ -275,7 +268,7 @@ function Site({
       )}
       <div class="beside of-form">
         <div>{shown}</div>
-        <aside>
+        <aside class="card">
           <nav class="sections" aria-label={t("Bölümler", "Sections")}>
             {sections.map(({ name, title }) => (
               <button
@@ -302,7 +295,7 @@ function Site({
             </a>
             {", "}
             <a class="act" href="/theme">
-              {t("Görünüm", "Appearance")}
+              {t("Görünüm", "Look")}
             </a>
           </p>
         </aside>
@@ -708,8 +701,8 @@ function HookList({ facts: { seen }, opened }: { facts: Facts; opened: Opened })
           </p>
           <p class="hint">
             {t(
-              "Site yayımlanacağı gibi derlenir ama hiçbir yere yüklenmez. Hatalar Panoda görünür.",
-              "The site is built as it is published, but not put anywhere. Errors are on the overview.",
+              "Site yayımlanacağı gibi derlenir ama hiçbir yere yüklenmez. Hatalar Site ekranında görünür.",
+              "The site is built as it is published, but not put anywhere. Errors are on the screen Site.",
             )}
           </p>
         </>

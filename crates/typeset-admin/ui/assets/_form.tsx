@@ -396,12 +396,13 @@ export function Control(props: ControlProps) {
     case "page":
     case "collected": {
       const written = textOf(value);
-      const at = facts.seen.pages.find(
-        ({ path, url }) => `/${path}` === written || url === written || path === written,
-      );
       const pages = facts.seen.pages.filter(
         (it) => !("collection" in input) || it.collection === input.collection,
       );
+      // By hand it may also be the end of the address: `typeset` for `/projects/typeset/`.
+      const at =
+        pages.find(({ path, url }) => `/${path}` === written || url === written || path === written) ??
+        pages.find(({ url }) => written && !written.startsWith("/") && url.endsWith(`/${written}/`));
       return (
         <>
           <span>{at ? titleOf(at) : written || t("seçilmedi", "none")}</span>

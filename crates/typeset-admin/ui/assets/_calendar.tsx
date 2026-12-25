@@ -111,7 +111,7 @@ export function Calendar({ facts, act }: { facts: Facts; act: Act }) {
   return (
     <div class="calendar" ref={box}>
       <section aria-labelledby="month">
-        <div class="over">
+        <div class="month-head">
           <h2 class="h2" id="month" aria-live="polite">
             {upper(month(m - 1, "long"))} {year}
           </h2>

@@ -4,7 +4,8 @@
 import { useEffect, useState } from "preact/hooks";
 
 import { changeTerm, type Page, type Term, type TermChange, undoFiles } from "./_api";
-import { Dialog, Pop, useFlip } from "./_parts";
+import { pageTabs } from "./_keys";
+import { Dialog, Pop, Tabs, useFlip } from "./_parts";
 import { editing, type Facts, newest, titleOf, useFacts } from "./_site";
 import { done, explain, go, say, t, useStore } from "./_store";
 import { compare, day, digits, language, low, upper } from "./_text";
@@ -26,7 +27,7 @@ export function Terms() {
   if (!taxonomy) {
     return (
       <div class="pad content lists">
-        <h1>{t("Etiketler", "Terms")}</h1>
+        <Head />
         <p class="soft">
           {t(
             "Site ayarlarında etiketler kapatılmış ([taxonomies] boş).",
@@ -47,6 +48,13 @@ export function Terms() {
     />
   );
 }
+
+const Head = () => (
+  <header class="head">
+    <h1>{t("Yazılar", "Pages")}</h1>
+    <Tabs tabs={pageTabs()} at="/terms" label={t("Görünüş", "View")} />
+  </header>
+);
 
 function List({
   facts,
@@ -89,10 +97,10 @@ function List({
   };
   return (
     <div class="pad content lists">
-      <header class="head">
-        <h1>{t("Etiketler", "Terms")}</h1>
+      <Head />
+      <div class="row kinds">
         {seen.taxonomies.length > 1 && (
-          <nav class="order tabs" aria-label={t("Tür", "Kind")}>
+          <nav class="seg" aria-label={t("Tür", "Kind")}>
             {seen.taxonomies.map((it) => (
               <a
                 key={it.name}
@@ -100,7 +108,7 @@ function List({
                 aria-current={it.name === taxonomy.name ? "page" : undefined}
               >
                 {it.titles[lang] ?? it.name}{" "}
-                <span class="mono faint">
+                <span class="faint">
                   {digits(it.terms.filter((term) => term.lang === lang).length)}
                 </span>
               </a>
@@ -108,7 +116,7 @@ function List({
           </nav>
         )}
         {seen.languages.length > 1 && (
-          <nav class="order tabs end" aria-label={t("Dil", "Language")}>
+          <nav class="seg" aria-label={t("Dil", "Language")}>
             {seen.languages.map((it) => (
               <a
                 key={it}
@@ -120,7 +128,7 @@ function List({
             ))}
           </nav>
         )}
-      </header>
+      </div>
       {!all.length ? (
         <div class="none">
           <p class="h2">{t("Burada henüz bir şey yok.", "There is nothing here yet.")}</p>
@@ -143,7 +151,7 @@ function List({
                 aria-label={t("Etiket ara", "Search terms")}
                 onInput={(event) => setText(event.currentTarget.value)}
               />
-              <div class="order" role="group" aria-label={t("Sıralama", "Order")}>
+              <div class="seg" role="group" aria-label={t("Sıralama", "Order")}>
                 {[false, true].map((it) => (
                   <button
                     key={String(it)}
@@ -344,7 +352,7 @@ function One({
             {page.from ? (
               <span>{titleOf(page)}</span>
             ) : (
-              <a class={`act ${page.draft ? "is-blue" : ""}`} href={editing(page.path)}>
+              <a class={`act ${page.draft ? "is-amber" : ""}`} href={editing(page.path)}>
                 {titleOf(page)}
               </a>
             )}{" "}

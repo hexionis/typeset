@@ -798,12 +798,12 @@ function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile 
     <div class="desk-edit" data-show={tab}>
       <div class="bar">
         <div class="crumb">
-          <a href="/content">{t("İçerik", "Content")}</a>
+          <a href="/content">{t("Yazılar", "Pages")}</a>
           <span class="faint"> / </span>
           <h1>{title ?? titleOf(page)}</h1>
           {facts.seen.languages.length > 1 && <span class="faint"> · {language(page.lang)}</span>}
         </div>
-        <span class={`mono saved ${isDirty ? "is-blue" : "faint"}`} role="status">
+        <span class={`mono saved ${isDirty ? "is-amber" : "faint"}`} role="status">
           {isDirty
             ? t("kaydedilmedi", "not saved")
             : saved.at

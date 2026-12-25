@@ -1,29 +1,26 @@
-// What is around every screen: the top, the column on the left, the line at
-// the foot, notices and dialogs.
+// What is around every screen: the top, notices and dialogs.
 
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import type { Change, Folder, Page } from "./_api";
-import { SCREENS, screenAt, titleOfScreen } from "./_keys";
-import { Dialog, keepPlace, later, Mark, Pop, Said, useSlow } from "./_parts";
-import { editing, newest, titleOf, useFacts } from "./_site";
+import type { Build, Change, Folder, Page } from "./_api";
+import { partOf, SCREENS, screenAt, titleOfScreen } from "./_keys";
+import { Dialog, keepPlace, later, Mark, Pop, Said, Sign } from "./_parts";
+import { editing, newest, useFacts } from "./_site";
 import { create, get, go, hold, letGo, onServer, opened, prefer, set, t, undo, useStore } from "./_store";
 import { clock, digits, language, low, many, slug } from "./_text";
 
-/** Whether the address `at` is the screen at `href`, or a part of it. */
-const isIn = (at: string, href: string) =>
-  at === href ||
-  (href !== "/" && at.startsWith(`${href}/`)) ||
-  (href === "/content" && at.startsWith("/edit/"));
-
 export function Shell({ children }: { children: ComponentChildren }) {
   const title = useStore((state) => state.seen?.title);
-  const site = useStore((state) => state.site);
   const lost = useStore((state) => state.lost);
   const at = useStore((state) => state.at);
   const letters = useStore((state) => state.letters);
   const sheet = useRef<HTMLElement>(null);
+  const pages = useStore((state) => state.seen?.pages);
+  const here = pages?.find((page) => editing(page.path) === at)?.path;
+  useEffect(() => {
+    if (here) opened(here);
+  }, [here]);
   useKeys();
   useEffect(() => (sheet.current ? keepPlace(sheet.current) : undefined), []);
   return (
@@ -32,20 +29,30 @@ export function Shell({ children }: { children: ComponentChildren }) {
         <a class="site" href="/">
           {title ?? "Typeset"}
         </a>
+        <nav class="nav" aria-label={t("Panel", "Panel")}>
+          {SCREENS.filter((it) => !it.of).map((screen) => (
+            <a
+              key={screen.href}
+              href={screen.href}
+              aria-current={partOf(at) === screen.href ? "page" : undefined}
+              title={letters ? `G ${t(screen.tr[1], screen.en[1])}` : undefined}
+            >
+              {titleOfScreen(screen)}
+            </a>
+          ))}
+        </nav>
+        <Wrong />
         <button
           class="find"
           aria-label={t("Bul ya da yap Ctrl K", "Find or do Ctrl K")}
           onClick={() => set({ dialog: "find" })}
         >
-          <span>{t("Bul ya da yap", "Find or do")}</span>{" "}
+          <Sign d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M20 20l-4.7-4.7" />
+          <span>{t("Bul ya da yap", "Find or do")}</span>
           <kbd>Ctrl K</kbd>
         </button>
+        <PanelMenu />
         <PublishLink />
-        {site && (
-          <a class="open" href={site} target="_blank" rel="noopener">
-            {t("Siteyi aç", "Open the site")} <span aria-hidden="true">↗</span>
-          </a>
-        )}
       </header>
       {lost && (
         <p class="lost" role="alert">
@@ -77,56 +84,11 @@ export function Shell({ children }: { children: ComponentChildren }) {
           )}
         </p>
       )}
-      <nav class="margin" aria-label={t("Panel", "Panel")}>
-        <ul>
-          {SCREENS.filter((it) => it.href !== "/publish").map((screen) => (
-            <li key={screen.href}>
-              <a
-                href={screen.href}
-                aria-current={isIn(at, screen.href) ? "page" : undefined}
-                title={letters ? `G ${t(screen.tr[1], screen.en[1])}` : undefined}
-              >
-                <span>{titleOfScreen(screen)}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <Recent />
-      </nav>
       <main class="sheet" ref={sheet} tabIndex={-1}>
         {children}
       </main>
-      <Slug />
       <Dialogs />
       <Toast />
-    </div>
-  );
-}
-
-/** The pages opened last, but the one that is open. */
-function Recent() {
-  const at = useStore((state) => state.at);
-  const recent = useStore((state) => state.recent);
-  const pages = useStore((state) => state.seen?.pages);
-  const here = pages?.find((page) => editing(page.path) === at)?.path;
-  useEffect(() => {
-    if (here) opened(here);
-  }, [here]);
-  const shown = recent
-    .filter((path) => path !== here)
-    .flatMap((path) => pages?.find((page) => page.path === path) ?? [])
-    .slice(0, 4);
-  if (!shown.length) return null;
-  return (
-    <div class="seen">
-      <p>{t("Son açılanlar", "Opened last")}</p>
-      <ul>
-        {shown.map((page) => (
-          <li key={page.path}>
-            <a href={editing(page.path)}>{titleOf(page)}</a>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -138,7 +100,7 @@ function PublishLink() {
   if (!git) return null;
   const count = facts?.waiting.length ?? 0;
   return (
-    <a class={`btn small ${count ? "first" : ""}`} href="/publish">
+    <a class={`btn to-publish ${count ? "first" : ""}`} href="/publish">
       {isRunning ? t("Yayımlanıyor", "Publishing") : t("Yayımla", "Publish")}
       {count > 0 && !isRunning && (
         <span class="count-of">
@@ -150,8 +112,6 @@ function PublishLink() {
   );
 }
 
-// ---- The line at the foot. ----
-
 /** Shows what is to be corrected. */
 export function toNotes() {
   go("/");
@@ -161,69 +121,67 @@ export function toNotes() {
   );
 }
 
-function Slug() {
+/** The errors of the site, wherever one is. */
+function Wrong() {
   const facts = useFacts();
-  const site = useStore((state) => state.site);
+  const bad = facts?.notes.filter((note) => note.isError).length ?? 0;
+  if (!bad) return null;
+  return (
+    <button class="wrong" onClick={toNotes}>
+      {many(bad, "hata", "error", "errors")}
+    </button>
+  );
+}
+
+/** How the panel itself is. */
+function PanelMenu() {
   const lang = useStore((state) => state.lang);
   const isDark = useDark();
-  const bad = facts?.notes.filter((note) => note.isError).length ?? 0;
-  const more = (facts?.notes.length ?? 0) - bad;
   return (
-    <footer class="slug mono">
-      <BuildsPart />
-      {facts && <span class="part">{many(facts.seen.pages.length, "sayfa", "page", "pages")}</span>}
-      {bad > 0 && (
-        <button class="part is-red" onClick={toNotes}>
-          {many(bad, "hata", "error", "errors")}
-        </button>
+    <Pop
+      kind="icon panel-menu"
+      end
+      label={
+        <>
+          <Sign d="M4 7h9m5 0h2M4 17h2m5 0h9M15.5 4.5v5m-7 5v5" />
+          <span class="sr">{t("Panelin ayarları", "Settings of the panel")}</span>
+        </>
+      }
+    >
+      {(close) => (
+        <div class="slip about-panel">
+          <div>
+            <h3 id="its-look">{t("Panelin görünüşü", "How the panel looks")}</h3>
+            <div class="seg" role="group" aria-labelledby="its-look">
+              {(["light", "dark"] as const).map((theme) => (
+                <button key={theme} aria-pressed={isDark === (theme === "dark")} onClick={() => prefer({ theme })}>
+                  {theme === "light" ? t("Açık", "Light") : t("Koyu", "Dark")}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h3 id="its-lang">{t("Panelin dili", "Language of the panel")}</h3>
+            <div class="seg" role="group" aria-labelledby="its-lang">
+              {(["tr", "en"] as const).map((code) => (
+                <button key={code} lang={code} aria-pressed={lang === code} onClick={() => prefer({ lang: code })}>
+                  {code === "tr" ? "Türkçe" : "English"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button
+            class="btn"
+            onClick={() => {
+              close();
+              set({ dialog: "keys" });
+            }}
+          >
+            {t("Klavye kısayolları", "Keyboard shortcuts")}
+          </button>
+        </div>
       )}
-      {more > 0 && (
-        <button class="part" onClick={toNotes}>
-          {many(more, "öneri", "suggestion", "suggestions")}
-        </button>
-      )}
-      <span class="end">
-        <GitPart />
-        {site && (
-          <a class="part" href={site} target="_blank" rel="noopener">
-            {new URL(site).host}
-          </a>
-        )}
-        <span role="group" aria-label={t("Dil", "Language")}>
-          {(["tr", "en"] as const).map((code) => (
-            <button
-              key={code}
-              class="part"
-              lang={code}
-              aria-pressed={lang === code}
-              aria-label={code === "tr" ? "TR, Türkçe" : "EN, English"}
-              onClick={() => prefer({ lang: code })}
-            >
-              {code.toUpperCase()}
-            </button>
-          ))}
-        </span>
-        <span role="group" aria-label={t("Görünüm", "Appearance")}>
-          {(["light", "dark"] as const).map((theme) => (
-            <button
-              key={theme}
-              class="part"
-              aria-pressed={isDark === (theme === "dark")}
-              onClick={() => prefer({ theme })}
-            >
-              {theme === "light" ? t("açık", "light") : t("koyu", "dark")}
-            </button>
-          ))}
-        </span>
-        <button
-          class="part"
-          aria-label={t("Klavye kısayolları", "Keyboard shortcuts")}
-          onClick={() => set({ dialog: "keys" })}
-        >
-          ?
-        </button>
-      </span>
-    </footer>
+    </Pop>
   );
 }
 
@@ -240,79 +198,32 @@ export function useDark(): boolean {
   return theme ? theme === "dark" : dark;
 }
 
-function BuildsPart() {
-  const builds = useStore((state) => state.builds);
-  const isBuilding = useSlow(builds?.state === "building");
-  const last = builds?.builds[0];
-  const building = t("derleniyor", "building");
-  if (!last) return <span class="part">{building}</span>;
+/** The last builds, for a sheet beside a button. */
+export function LastBuilds({ builds }: { builds: Build[] }) {
   return (
-    <>
-      {isBuilding && <span class="run" aria-hidden="true" />}
-      <Pop
-        kind={`part ${last.succeeded || isBuilding ? "" : "is-red"}`}
-        label={
-          isBuilding
-            ? building
-            : last.succeeded
-              ? t(
-                  `derlendi ${clock(last.at)}, ${last.ms} ms`,
-                  `built ${clock(last.at)}, ${last.ms} ms`,
-                )
-              : t(`derlenemedi ${clock(last.at)}`, `failed ${clock(last.at)}`)
-        }
-      >
-        {() => (
-          <div class="slip">
-            <h3>{t("Son derlemeler", "Last builds")}</h3>
-            <ul class="log builds">
-              {builds.builds.map((build) => (
-                <li key={build.at}>
-                  <span>{clock(build.at)}</span>
-                  <span>
-                    {build.changed[0] ?? t("panel açıldı", "the panel was opened")}
-                    {build.changes > 1 &&
-                      t(` ve ${build.changes - 1} dosya`, ` and ${build.changes - 1} more`)}
-                  </span>
-                  {build.succeeded ? (
-                    <span>{many(build.rebuilt, "sayfa", "page", "pages")}</span>
-                  ) : (
-                    <span class="is-red">{t("hata", "error")}</span>
-                  )}
-                  <span>{build.ms ? `${digits(build.ms)} ms` : ""}</span>
-                </li>
-              ))}
-            </ul>
-            <p class="hint">
-              {t(
-                "Yalnız değişen sayfalar yeniden derlenir.",
-                "Only changed pages are built again.",
-              )}
-            </p>
-          </div>
-        )}
-      </Pop>
-    </>
-  );
-}
-
-function GitPart() {
-  const git = useStore((state) => state.git);
-  const error = useStore((state) => state.gitError);
-  if (git === undefined) return null;
-  const changes = git?.changes.length ?? 0;
-  const name = git?.branch ?? "git";
-  const label = git
-    ? changes
-      ? `${name}, ${many(changes, "değişiklik", "change", "changes")}`
-      : `${name}, ${t("değişiklik yok", "no changes")}`
-    : error
-      ? t("git okunamadı", "git: an error")
-      : t("git yok", "no git");
-  return (
-    <Pop kind={`part ${error ? "is-red" : ""}`} end label={label}>
-      {() => <Changes />}
-    </Pop>
+    <div class="slip">
+      <h3>{t("Son derlemeler", "Last builds")}</h3>
+      <ul class="log builds">
+        {builds.map((build) => (
+          <li key={build.at}>
+            <span>{clock(build.at)}</span>
+            <span>
+              {build.changed[0] ?? t("panel açıldı", "the panel was opened")}
+              {build.changes > 1 && t(` ve ${build.changes - 1} dosya`, ` and ${build.changes - 1} more`)}
+            </span>
+            {build.succeeded ? (
+              <span>{many(build.rebuilt, "sayfa", "page", "pages")}</span>
+            ) : (
+              <span class="is-red">{t("hata", "error")}</span>
+            )}
+            <span>{build.ms ? `${digits(build.ms)} ms` : ""}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="hint">
+        {t("Yalnız değişen sayfalar yeniden derlenir.", "Only changed pages are built again.")}
+      </p>
+    </div>
   );
 }
 
@@ -385,7 +296,7 @@ function ChangeLine({ change, isDraft }: { change: Change; isDraft: boolean }) {
   }[change.kind];
   return (
     <li>
-      <span class="is-blue" role="img" aria-label={what} title={what}>
+      <span class="is-amber" role="img" aria-label={what} title={what}>
         {sign}
       </span>
       <span>
@@ -463,7 +374,9 @@ function NewPage({ close }: { close: () => void }) {
     const text = t(`Taslak oluşturuldu: ${path}`, `Draft made: ${path}`);
     const error = await create(text, path, name);
     setWrong(error);
-    if (!error) close();
+    if (error) return;
+    close();
+    go(editing(path));
   };
   return (
     <Dialog close={close} label={t("Yeni yazı", "New page")} kind="ask">
@@ -592,19 +505,12 @@ function Keys({ close }: { close: () => void }) {
       ],
     ],
     [
-      t("İçerik listesinde", "In the list of pages"),
+      t("Yazılar listesinde", "In the list of pages"),
       [
         ["J K", t("Sonraki, önceki yazı", "The next, the previous page")],
         ["X", t("Yazıyı seç ya da bırak", "Select the page, or not")],
         ["/", t("Ara", "Search")],
         ["Alt ← →", t("Takvimde yazıyı bir gün taşı", "In the calendar, move the page by a day")],
-      ],
-    ],
-    [
-      t("Sayfaların üstünde", "On the pages"),
-      [
-        ["← → ↑ ↓", t("Yandaki sayfa", "The page beside it")],
-        ["Enter", t("Sayfayı sitede aç", "Open the page on the site")],
       ],
     ],
   ];

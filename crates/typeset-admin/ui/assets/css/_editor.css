@@ -155,6 +155,7 @@
 }
 .details .mono:is(input) {
   font-family: var(--mono);
+  font-variation-settings: "MONO" 1;
   font-size: 13.5px;
 }
 .details :is(input, textarea)::placeholder {
@@ -165,17 +166,17 @@
 }
 .details :is(input:not([type="checkbox"]), textarea, select):focus {
   background: var(--paper);
-  border-color: var(--blue);
+  border-color: var(--mark);
   outline: 0;
-  box-shadow: 0 0 0 1px var(--blue);
+  box-shadow: 0 0 0 1px var(--mark);
 }
 .details .bad :is(input:not([type="checkbox"]), textarea, select) {
-  border-color: var(--red-mark);
+  border-color: var(--red);
 }
 .details .big input {
   font-size: 22px;
   line-height: 28px;
-  font-weight: 560;
+  font-weight: 600;
   letter-spacing: -0.016em;
   padding: 1px 8px;
 }
@@ -366,6 +367,7 @@
    win over it. ---- */
 .code .cm-editor.cm-editor {
   font: 420 13.5px/23px var(--mono);
+  font-variation-settings: "MONO" 1;
   color: var(--ink);
   outline: 0;
   background: none;
@@ -377,7 +379,7 @@
 }
 .code .cm-editor .cm-content.cm-content {
   padding: 0 0 90px;
-  caret-color: var(--blue);
+  caret-color: var(--mark);
   min-height: 220px;
 }
 .code .cm-editor .cm-line.cm-line {
@@ -417,7 +419,7 @@
   background: none;
 }
 .code .cm-editor .cm-cursor.cm-cursor {
-  border-left: 2px solid var(--blue);
+  border-left: 2px solid var(--mark);
   margin-left: -1px;
 }
 .code .cm-editor .cm-selectionBackground.cm-selectionBackground,
@@ -426,7 +428,7 @@
   > .cm-scroller
   > .cm-selectionLayer
   .cm-selectionBackground.cm-selectionBackground {
-  background: color-mix(in oklab, var(--blue), transparent 76%);
+  background: color-mix(in oklab, var(--mark), transparent 76%);
 }
 .code .cm-editor .cm-matchingBracket.cm-matchingBracket {
   background: none;
@@ -437,7 +439,7 @@
   color: var(--red);
 }
 .code .cm-editor :is(.cm-selectionMatch, .cm-searchMatch).cm-content :is(.cm-searchMatch) {
-  background: var(--blue-wash);
+  background: var(--wash);
 }
 .folded {
   margin: 0 3px;
@@ -485,7 +487,7 @@
   text-underline-offset: 4px;
 }
 .wrong {
-  text-decoration: underline wavy var(--red-mark) 1.2px;
+  text-decoration: underline wavy var(--red) 1.2px;
   text-underline-offset: 5px;
   text-decoration-skip-ink: none;
 }
@@ -501,7 +503,7 @@
   line-height: 22px;
   white-space: normal;
   color: var(--ink);
-  background: linear-gradient(var(--red-mark) 0 0) 0 8px / 3px calc(100% - 18px) no-repeat;
+  background: linear-gradient(var(--red) 0 0) 0 8px / 3px calc(100% - 18px) no-repeat;
 }
 .note.advice {
   background-image: linear-gradient(var(--ink-3) 0 0);
@@ -514,6 +516,7 @@
 }
 .note code {
   font: 420 13px/20px var(--mono);
+  font-variation-settings: "MONO" 1;
 }
 .note form {
   display: flex;
@@ -537,6 +540,7 @@
 }
 .cm-tooltip.cm-tooltip.cm-tooltip-autocomplete > ul {
   font: 420 13px/20px var(--mono);
+  font-variation-settings: "MONO" 1;
   max-height: 240px;
   min-width: 280px;
 }
@@ -552,7 +556,7 @@
 .cm-tooltip.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
   background: var(--field);
   color: var(--ink);
-  box-shadow: 2px 0 0 var(--blue) inset;
+  box-shadow: 2px 0 0 var(--mark) inset;
 }
 .cm-completionMatchedText.cm-completionMatchedText {
   text-underline-offset: 3px;
@@ -567,7 +571,7 @@
   max-width: 240px;
 }
 .code .cm-editor .cm-snippetField.cm-snippetField {
-  background: var(--blue-wash);
+  background: var(--wash);
 }
 .code .cm-editor .cm-panels.cm-panels {
   background: var(--field);
@@ -605,7 +609,7 @@
 
 /* ---- The page beside it. ---- */
 .proof {
-  background: var(--table);
+  background: var(--ground);
   display: grid;
   grid-template-rows: 44px 26px minmax(0, 1fr);
   min-width: 0;
@@ -665,6 +669,7 @@
   position: absolute;
   top: 1px;
   font: 420 10.5px/13px var(--mono);
+  font-variation-settings: "MONO" 1;
   color: var(--ink-2);
   padding-left: 4px;
 }
@@ -741,7 +746,7 @@
 [data-focus] .shell {
   grid: 0 0 minmax(0, 1fr) 0 / 0 minmax(0, 1fr);
 }
-[data-focus] :is(.top, .margin, .slug) {
+[data-focus] .top {
   visibility: hidden;
   overflow: hidden;
   padding: 0;
@@ -790,6 +795,7 @@
 }
 .tag {
   font: 420 13px/20px var(--mono);
+  font-variation-settings: "MONO" 1;
   color: var(--ink-2);
   white-space: nowrap;
 }

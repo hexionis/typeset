@@ -1,21 +1,21 @@
 // The first screen: what is waiting, every page of the site, what to correct.
 
-import { Fragment } from "preact";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import type { Overview as Seen, Page } from "./_api";
 import { Corrections, inShort } from "./_corrections";
-import { Mark, Pop, Said, useFlip } from "./_parts";
-import { Changes, toNotes } from "./_shell";
+import { Mark, Pop, Said, useSlow } from "./_parts";
+import { Shape, useShapes } from "./_shape";
+import { Changes, LastBuilds, toNotes } from "./_shell";
 import { errorsOf, type Facts, known, linkTo, type Look, newest, titleOf, useFacts } from "./_site";
-import { get, inspect, say, set, t, useStore } from "./_store";
+import { get, inspect, say, set, showIn, t, useStore } from "./_store";
 import {
   ago,
   clock,
   day,
   daysTo,
   digits,
-  inClock,
+  language,
   locative,
   many,
   month,
@@ -44,11 +44,11 @@ export function Overview() {
     );
   }
   return (
-    <div class="pad">
+    <div class="pad home">
       <Sentence facts={facts} />
-      <LastBuild />
       <Acts facts={facts} />
-      <PageMap facts={facts} />
+      <LastBuild />
+      <Shelves facts={facts} />
       <div class="two">
         <Corrections facts={facts} />
         <div class="side">
@@ -149,48 +149,46 @@ function Sentence({ facts: { seen, waiting, badPages, otherErrors } }: { facts: 
 
 function LastBuild() {
   const builds = useStore((state) => state.builds);
+  const isBuilding = useSlow(builds?.state === "building");
   const last = builds?.builds[0];
   if (!last) return null;
-  const { at, ms, pages, rebuilt, succeeded } = last;
-  if (!succeeded) {
-    return (
-      <p class="lead">
-        {builds.served
-          ? t(
-              `Son derleme saat ${inClock(at)} hatayla bitti; site son sağlam haliyle duruyor.`,
-              `The last build ended at ${clock(at)} with errors; the site is still as it was before them.`,
-            )
-          : t(
-              `Son derleme saat ${inClock(at)} hatayla bitti. Hatalar düzeltilince site açılır.`,
-              `The last build ended at ${clock(at)} with errors. Once they are corrected, the site opens.`,
-            )}
-      </p>
-    );
-  }
+  const { at, pages, rebuilt, succeeded } = last;
+  const label = isBuilding
+    ? t("Site derleniyor", "The site is being built")
+    : succeeded
+      ? t(`Son derleme ${clock(at)}`, `Last built at ${clock(at)}`)
+      : t(`Son derleme ${clock(at)}, hatayla bitti`, `Last built at ${clock(at)}, with errors`);
   return (
     <p class="lead">
-      {t(
-        `Son derleme saat ${inClock(at)} bitti ve ${digits(ms)} milisaniye sürdü. `,
-        `The last build ended at ${clock(at)} and took ${digits(ms)} milliseconds. `,
-      )}
-      {rebuilt === 0
-        ? t("Hiçbir sayfayı yeniden derlemek gerekmedi.", "No page had to be built again.")
-        : rebuilt === pages
-          ? t("Bütün sayfalar derlendi.", "Every page was built.")
-          : t(
-              `${upper(word(rebuilt))} sayfa yeniden derlendi, gerisi olduğu gibi kaldı.`,
-              `${upper(word(rebuilt))} ${rebuilt === 1 ? "page was" : "pages were"} built again; the rest stayed as they were.`,
-            )}
+      <Pop kind={`act ${succeeded || isBuilding ? "" : "is-red"}`} label={label}>
+        {() => <LastBuilds builds={builds.builds} />}
+      </Pop>
+      {!isBuilding &&
+        (succeeded
+          ? rebuilt === pages
+            ? t(". Bütün sayfalar derlendi.", ". Every page was built.")
+            : `. ${many(rebuilt, "sayfa yenilendi.", "page was built again.", "pages were built again.")}`
+          : builds.served
+            ? t("; site son sağlam hâliyle duruyor.", "; the site is still as it was before them.")
+            : t(". Hatalar düzeltilince site açılır.", ". Once they are corrected, the site opens."))}
     </p>
   );
 }
 
 function Acts({ facts }: { facts: Facts }) {
   const checking = useStore((state) => state.checking);
+  const site = useStore((state) => state.site);
+  const git = useStore((state) => state.git);
+  const isWaiting = git && facts.waiting.length > 0;
   return (
     <div class="acts">
+      {isWaiting && (
+        <a class="btn first" href="/publish">
+          {t("Değişikliklere bak", "See the changes")}
+        </a>
+      )}
       <button
-        class="btn first"
+        class={`btn new ${isWaiting ? "" : "first"}`}
         disabled={!facts.seen.folders.length}
         onClick={() => set({ dialog: "new", title: undefined })}
       >
@@ -199,6 +197,11 @@ function Acts({ facts }: { facts: Facts }) {
       <button class="btn" disabled={checking} onClick={() => void checkSite()}>
         {checking ? t("Denetleniyor", "Checking") : t("Siteyi denetle", "Check the site")}
       </button>
+      {site && (
+        <a class="btn" href={site} target="_blank" rel="noopener">
+          {t("Siteyi aç", "Open the site")} <span aria-hidden="true">↗</span>
+        </a>
+      )}
     </div>
   );
 }
@@ -231,74 +234,31 @@ async function checkSite() {
   );
 }
 
-// ---- Every page as a sheet. ----
-
-type Order = "group" | "date" | "length";
+// ---- The pages, hung by where they are. ----
 
 interface Row {
   name: string;
+  /** What the list of all pages calls it. */
+  place: string;
   lang?: string;
   pages: Page[];
 }
 
-/** How many sheets a row shows at most. */
-const MOST = 400;
+/** How many pages hang on a shelf; the list has all of them. */
+const MOST = 14;
 
-function arrange(seen: Seen, order: Order): Row[] {
-  if (order === "group") {
-    return seen.languages.flatMap((lang) => {
-      const collections = seen.collections.filter((it) => it.lang === lang);
-      return [...collections, { name: null, title: null }].map(({ name, title }) => ({
+const arrange = (seen: Seen): Row[] =>
+  seen.languages.flatMap((lang) => {
+    const collections = seen.collections.filter((it) => it.lang === lang);
+    return [...collections, { name: null, title: null }]
+      .map(({ name, title }) => ({
         name: title || name || t("Sayfalar", "Pages"),
+        place: name ? `:${name}` : "-",
         lang: seen.languages.length > 1 ? lang : undefined,
-        pages: seen.pages
-          .filter((page) => page.lang === lang && page.collection === name)
-          .sort(newest),
-      }));
-    });
-  }
-  // Nothing is known of a page that does not compile.
-  const built = seen.pages.filter((page) => !page.failed);
-  return [
-    ...(order === "date" ? byDate(built) : byLength(built)),
-    { name: t("Derlenmeyen", "Not built"), pages: seen.pages.filter((page) => page.failed) },
-  ];
-}
-
-/** This year by quarters, other years whole; the newest first. */
-function byDate(pages: Page[]): Row[] {
-  const rows = new Map<string, Page[]>();
-  for (const page of pages.filter((page) => page.date).sort(newest)) {
-    const year = Number(page.date?.slice(0, 4));
-    const from = Math.floor((Number(page.date?.slice(5, 7)) - 1) / 3) * 3;
-    const isThis = year === new Date().getFullYear();
-    const quarter = `${month(from, "short")}–${month(from + 2, "short")} `;
-    const name = `${isThis ? quarter : ""}${year}`;
-    rows.set(name, [...(rows.get(name) ?? []), page]);
-  }
-  rows.set(
-    t("Tarihsiz", "No date"),
-    pages.filter((page) => !page.date),
-  );
-  return [...rows].map(([name, pages]) => ({ name, pages }));
-}
-
-function byLength(pages: Page[]): Row[] {
-  const rows: [name: string, from: number, to: number][] = [
-    [t("1.000+ sözcük", "1,000+ words"), 1000, Infinity],
-    [t("500–1.000", "500–1,000"), 500, 1000],
-    ["200–500", 200, 500],
-    [t("200'den az", "under 200"), 0, 200],
-  ];
-  return rows.map(([name, from, to]) => ({
-    name,
-    pages: pages
-      .filter((page) => page.words >= from && page.words < to)
-      .sort((a, b) => b.words - a.words),
-  }));
-}
-
-const LOOKS: Look[] = ["live", "changed", "draft", "later", "bad"];
+        pages: seen.pages.filter((page) => page.lang === lang && page.collection === name).sort(newest),
+      }))
+      .filter((row) => row.pages.length);
+  });
 
 export const lookName = (look: Look) =>
   ({
@@ -310,174 +270,66 @@ export const lookName = (look: Look) =>
     bad: t("Düzeltme istiyor", "Needs correcting"),
   })[look];
 
-function PageMap({ facts }: { facts: Facts }) {
+function Shelves({ facts }: { facts: Facts }) {
   const { seen, look } = facts;
   const site = useStore((state) => state.site);
-  const lang = useStore((state) => state.lang);
   const checking = useStore((state) => state.checking);
-  const [order, setOrder] = useState<Order>("group");
-  const [chosen, setChosen] = useState<Look>();
-  const [peek, setPeek] = useState<{ page: Page; box: DOMRect }>();
-  const [sheets, keep] = useFlip<HTMLDListElement>([order]);
-  const timer = useRef(0);
-
-  const counts = useMemo(() => {
-    const counts = new Map<Look, number>();
-    for (const page of seen.pages) counts.set(look(page), (counts.get(look(page)) ?? 0) + 1);
-    return counts;
-  }, [facts]);
-  const only = chosen && counts.has(chosen) ? chosen : undefined;
-
-  const rows = useMemo(() => {
-    let n = 0;
-    return arrange(seen, order)
-      .filter((row) => row.pages.length)
-      .map(({ name, lang, pages }) => (
-        <Fragment key={`${name} ${lang}`}>
-          <dt>
-            {name}
-            <b>
-              {digits(pages.length)}
-              {lang && ` ${lang}`}
-            </b>
-          </dt>
-          <dd>
-            <div class="pages" role="group" aria-label={name}>
-              {pages.slice(0, MOST).map((page, i) => {
-                const its = look(page);
-                return (
-                  <a
-                    key={page.path}
-                    data-key={page.path}
-                    class={`pg ${its} ${only === its ? "hit" : ""}`}
-                    style={`--n:${Math.min(7, 2 + Math.floor(page.words / 150))};--d:${(n++ % 46) * 17}ms`}
-                    {...linkTo(page, site)}
-                    tabIndex={i ? -1 : 0}
-                    aria-label={`${titleOf(page)}, ${lookName(its)}`}
-                  />
-                );
-              })}
-              {pages.length > MOST && (
-                <a class="act" href="/content">
-                  {t(
-                    `ve ${digits(pages.length - MOST)} sayfa daha`,
-                    `and ${digits(pages.length - MOST)} more`,
-                  )}
-                </a>
-              )}
-            </div>
-          </dd>
-        </Fragment>
-      ));
-  }, [facts, order, only, site, lang]);
-
-  const pageOf = (el: Element | null | undefined) => {
-    const path = el?.closest<HTMLElement>(".pages .pg")?.dataset.key;
-    return seen.pages.find((page) => page.path === path);
-  };
-  const close = () => {
-    clearTimeout(timer.current);
-    setPeek(undefined);
-  };
-  const over = (event: PointerEvent | FocusEvent) => {
-    if ("pointerType" in event && event.pointerType === "touch") return;
-    const el = event.target as Element;
-    const page = pageOf(el);
-    clearTimeout(timer.current);
-    const show = () => setPeek(page && { page, box: el.getBoundingClientRect() });
-    // From one to the next there is no wait; the gap between two closes nothing.
-    if (page && (peek || event.type === "focusin")) show();
-    else timer.current = window.setTimeout(show, page ? 160 : 60);
-  };
-  const click = (event: MouseEvent) => {
-    const page = pageOf(event.target as Element);
-    if (!page) return;
-    close();
-    if (look(page) !== "bad" || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault();
-    set({ correct: page.url });
-  };
-  useEffect(() => close, []);
-
+  const shapes = useShapes();
   return (
-    <section class="forma" aria-labelledby="pages">
-      <header>
-        <h2 class="h2" id="pages">
-          {t("Sitenin bütün sayfaları", "Every page of the site")}
-        </h2>
-        <div class="order" role="group" aria-label={t("Sıralama", "Order")}>
-          {(["group", "date", "length"] as const).map((it) => (
-            <button
-              key={it}
-              aria-pressed={order === it}
-              onClick={() => {
-                keep();
-                close();
-                setOrder(it);
-              }}
-            >
-              {
-                {
-                  group: t("Koleksiyona göre", "By collection"),
-                  date: t("Tarihe göre", "By date"),
-                  length: t("Uzunluğa göre", "By length"),
-                }[it]
-              }
-            </button>
-          ))}
-        </div>
-        <div class="legend" role="group" aria-label={t("Yalnız bunları göster", "Show only these")}>
-          {LOOKS.filter((it) => counts.has(it)).map((it) => (
-            <button
-              key={it}
-              aria-pressed={only === it}
-              onClick={() => setChosen(only === it ? undefined : it)}
-            >
-              <i class={`pg ${it}`} />
-              <span>{lookName(it)}</span>
-              <span class="n">{digits(counts.get(it) ?? 0)}</span>
-            </button>
-          ))}
-        </div>
-      </header>
-      <dl
-        ref={sheets}
-        class={`${checking ? "scan" : ""} ${only ? "only" : ""}`}
-        onPointerOver={over}
-        onPointerLeave={close}
-        onFocusIn={over}
-        onFocusOut={close}
-        onClick={click}
-        onKeyDown={(event) => (event.key === "Escape" ? close() : walk(event, sheets.current))}
-      >
-        {rows}
-      </dl>
-      {peek && <Peek {...peek} facts={facts} site={site} />}
-    </section>
+    <div class={`shelves ${checking ? "scan" : ""}`} onKeyDown={walk}>
+      {arrange(seen).map(({ name, place, lang, pages }) => (
+        <section key={`${place} ${lang}`} class="shelf" aria-label={lang ? `${name}, ${language(lang)}` : name}>
+          <h2 class="h2">
+            {name} <span class="faint">{digits(pages.length)}</span>
+            {lang && <span class="faint"> {language(lang)}</span>}
+          </h2>
+          <div class="hang">
+            {pages.slice(0, MOST).map((page, i) => {
+              const its = look(page);
+              return (
+                <a
+                  key={page.path}
+                  class={`piece ${its}`}
+                  {...linkTo(page, site)}
+                  tabIndex={i ? -1 : 0}
+                  lang={page.lang}
+                  style={`--d:${(i % 14) * 60}ms`}
+                  onClick={(event) => {
+                    if (its !== "bad" || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                    event.preventDefault();
+                    set({ correct: page.url });
+                  }}
+                >
+                  <span class="cut">
+                    <Shape of={shapes[page.path]} width={76} />
+                  </span>
+                  <b>{titleOf(page)}</b>
+                  <small lang={get().lang}>{lookName(its)}</small>
+                </a>
+              );
+            })}
+          </div>
+          {pages.length > MOST && (
+            <a class="act" href="/content" onClick={() => showIn(place)}>
+              {t(`Hepsini göster (${digits(pages.length)})`, `Show all ${digits(pages.length)}`)}
+            </a>
+          )}
+        </section>
+      ))}
+    </div>
   );
 }
 
-/** The arrow keys go from sheet to sheet; each row is one stop for Tab. */
-function walk(event: KeyboardEvent, within: HTMLElement | null) {
+/** The arrow keys go from page to page; each shelf is one stop for Tab. */
+function walk(event: KeyboardEvent & { currentTarget: HTMLElement }) {
   const at = event.target as HTMLElement;
-  if (!within || !at.matches(".pg") || !event.key.startsWith("Arrow")) return;
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (!step || !at.matches(".piece")) return;
   event.preventDefault();
-  const all = [...within.querySelectorAll<HTMLElement>(".pg")];
-  let next: HTMLElement | undefined;
-  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-    next = all[all.indexOf(at) + (event.key === "ArrowRight" ? 1 : -1)];
-  } else {
-    const from = at.getBoundingClientRect();
-    let least = Infinity;
-    for (const el of all) {
-      const box = el.getBoundingClientRect();
-      const down = event.key === "ArrowDown" ? box.top - from.top : from.top - box.top;
-      const far = down * 100 + Math.abs(box.left - from.left);
-      if (down > 4 && far < least) [next, least] = [el, far];
-    }
-  }
+  const all = [...event.currentTarget.querySelectorAll<HTMLElement>(".piece")];
+  const next = all[all.indexOf(at) + step];
   if (!next) return;
-  at.tabIndex = -1;
+  for (const it of next.parentElement?.children ?? []) (it as HTMLElement).tabIndex = -1;
   next.tabIndex = 0;
   next.focus();
 }
@@ -525,7 +377,7 @@ export function Peek({
       )}
       <div class="about">
         <b>{titleOf(page)}</b>
-        <span class="mono faint">{its.filter(Boolean).join(", ")}</span>
+        <span class="faint">{its.filter(Boolean).join(", ")}</span>
         {errorsOf(page, facts.notes).map((note) => (
           <p key={note.key} class="why">
             <Mark name="cross" />
@@ -550,7 +402,7 @@ function Desk({ facts: { seen } }: { facts: Facts }) {
   const all = [...later, ...drafts];
   return (
     <section>
-      <h2 class="h2">{t("Taslaklar ve zamanlananlar", "Drafts and scheduled")}</h2>
+      <h2 class="h2">{t("Sırada ne var", "What comes next")}</h2>
       {!all.length && (
         <p class="none">
           {t(
@@ -563,12 +415,12 @@ function Desk({ facts: { seen } }: { facts: Facts }) {
         {all.slice(0, DRAFTS).map((page) => (
           <li key={page.path}>
             <a
-              class="is-blue"
+              class="is-amber"
               {...linkTo(page, site)}
             >
               {titleOf(page)}
             </a>
-            <span class="mono faint">{many(page.words, "sözcük", "word", "words")}</span>
+            <span class="faint">{many(page.words, "sözcük", "word", "words")}</span>
             <span class="soft">{page.draft ? draftLine(page) : laterLine(page.date ?? "")}</span>
           </li>
         ))}
@@ -607,7 +459,7 @@ function laterLine(date: string) {
   );
 }
 
-/** The year as tally marks: four strokes and one across. */
+/** The year, a bar for each month. */
 function Tally({ facts: { seen } }: { facts: Facts }) {
   const [over, setOver] = useState<number>();
   const [chosen, setChosen] = useState<number>();
@@ -646,12 +498,7 @@ function Tally({ facts: { seen } }: { facts: Facts }) {
             onPointerEnter={() => setOver(m)}
             onClick={() => setChosen(chosen === m ? undefined : m)}
           >
-            <span class="marks" aria-hidden="true">
-              {Array.from({ length: Math.min(4, Math.ceil(pages.length / 5)) }, (_, group) => (
-                <Strokes key={group} n={pages.length - group * 5} seed={m * 7 + group} />
-              ))}
-              {pages.length > 20 && digits(pages.length)}
-            </span>
+            <i aria-hidden="true" style={`--of:${pages.length / best.length}`} />
             <span class="m" aria-hidden="true">
               {month(m, "narrow")}
             </span>
@@ -667,22 +514,6 @@ function Tally({ facts: { seen } }: { facts: Facts }) {
           : `${month(shown, "long")}: ${about(months[shown] ?? [])}`}
       </p>
     </section>
-  );
-}
-
-/** Up to five strokes, none quite straight. */
-function Strokes({ n, seed }: { n: number; seed: number }) {
-  const shake = (i: number) => (((seed * 31 + i * 17) % 7) - 3) * 0.28;
-  return (
-    <svg width="23" height="17" viewBox="0 0 23 17">
-      {Array.from({ length: Math.min(4, n) }, (_, i) => (
-        <path
-          key={i}
-          d={`M${4 + i * 5 + shake(i)} ${2 + Math.abs(shake(i + 2))}L${3.4 + i * 5 - shake(i + 1)} ${15 - Math.abs(shake(i + 4))}`}
-        />
-      ))}
-      {n > 4 && <path d={`M.8 ${12.5 + shake(5)}L21.6 ${4 + shake(6)}`} />}
-    </svg>
   );
 }
 
@@ -713,7 +544,7 @@ function Releases() {
         {git?.releases.slice(0, 3).map((release) => (
           <li key={release.id}>
             <b>{release.note}</b>
-            <span class="mono faint">{ago(release.at)}</span>
+            <span class="faint">{ago(release.at)}</span>
             <span class="soft">{many(release.files, "dosya", "file", "files")}</span>
           </li>
         ))}

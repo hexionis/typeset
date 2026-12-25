@@ -1,10 +1,11 @@
-// The shape of a text: each part as it looks from far away, for the map beside
-// the page and wherever texts are told apart at a glance.
+// The map beside the page: its shape, with each part of it to go to and to
+// move.
 
 import type { TargetedPointerEvent } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import type { Block } from "./_api";
+import { Paths, WIDE } from "./_shape";
 import { t } from "./_store";
 
 /** A text and what it is made of. */
@@ -16,116 +17,11 @@ export interface Parts {
 /** Where a block is on the page, from its top; none if it shows nothing. */
 export type Spot = [top: number, bottom: number] | null;
 
-type Rect = [x: number, y: number, width: number, height: number, kind?: string];
-
-interface Seen {
-  block: Block;
-  top: number;
-  tall: number;
-  rects: Rect[];
-}
-
-/** The width of a shape; its lines have about this many letters. */
-const WIDE = 64;
-const PER_LINE = 62;
-
 const lettersOf = (field: Block["fields"][number]) => field.runs.map((run) => run.text ?? "··").join("");
 
 /** The words of a block; its Typst if it has none. */
 export const wordsOf = (text: string, block: Block) =>
   block.fields.length ? block.fields.map(lettersOf).join("\n") : text.slice(block.start, block.end);
-
-function drawn(text: string, block: Block): { tall: number; rects: Rect[] } {
-  const rects: Rect[] = [];
-  let y = 0;
-  const lines = (length: number, x = 0, width = WIDE - x, kind?: string) => {
-    const most = (PER_LINE * width) / WIDE;
-    for (let left = Math.max(length, 1); left > 0; left -= most) {
-      rects.push([x, y, Math.max(2, width * Math.min(1, left / most)), 1.6, kind]);
-      y += 3.4;
-    }
-  };
-  const source = text.slice(block.start, block.end);
-  const name = block.name ?? "";
-  const is = (pattern: RegExp) => pattern.test(source);
-  switch (block.kind) {
-    case "rule":
-    case "comment":
-      return { tall: 0, rects };
-    case "heading":
-      y = block.level === 1 ? 4.4 : 3;
-      rects.push([0, 0, Math.min(WIDE, 6 + lettersOf(block.fields[0] ?? { start: 0, end: 0, runs: [] }).length * 1.3), y, "heading"]);
-      return { tall: y, rects };
-    case "text":
-      lines(block.fields.reduce((sum, field) => sum + lettersOf(field).length, 0));
-      return { tall: y, rects };
-    case "list":
-    case "terms":
-      for (const field of block.fields) {
-        const x = 5 + (field.item?.depth ?? 0) * 5;
-        if (field.item) rects.push([x - 4, y, 2, 1.6]);
-        lines(lettersOf(field).length, x);
-      }
-      return { tall: y, rects };
-    case "quote":
-    case "box": {
-      const isBox = block.kind === "box";
-      if (isBox) y = 3;
-      for (const field of block.fields) lines(lettersOf(field).length, isBox ? 4 : 8, WIDE - 12, block.kind);
-      if (isBox) rects.unshift([0, 0, WIDE, (y += 1.6), "ground"]);
-      else rects.unshift([3, 0, 1.6, y - 1.8, "quote"]);
-      return { tall: y, rects };
-    }
-    case "code":
-      for (const line of source.split("\n").slice(1, -1)) {
-        const x = line.length - line.trimStart().length;
-        if (line.trim()) rects.push([Math.min(x, 40), y, Math.min(line.trim().length, WIDE - Math.min(x, 40)), 1.6, "code"]);
-        y += 3;
-      }
-      return { tall: Math.max(y, 3), rects };
-    case "math":
-      return { tall: 3.4, rects: [[WIDE * 0.3, 0, WIDE * 0.4, 3.4, "math"]] };
-  }
-  if (block.kind === "table" || block.kind === "grid" || (name === "figure" && is(/\btable\(/))) {
-    const [, count, list] = /columns:\s*(?:(\d+)|\(([^()]*(?:\([^()]*\)[^()]*)*)\))/.exec(source) ?? [];
-    const columns = Math.max(1, Math.min(12, Number(count) || (list?.split(",").filter((it) => it.trim()).length ?? 1)));
-    const cells = Math.max(columns, block.fields.length || source.split("[").length - 1);
-    const width = WIDE / columns;
-    const [tall, step] = block.kind === "grid" ? [9, 11] : [3, 4.2];
-    for (let i = 0; i < cells; i += 1) {
-      rects.push([(i % columns) * width, Math.floor(i / columns) * step, width - 1.4, tall, block.kind === "grid" ? undefined : "table"]);
-    }
-    return { tall: Math.ceil(cells / columns) * step, rects };
-  }
-  if (is(/\b(?:image|video|rect|circle|ellipse|polygon|curve|line|path)\(/)) return { tall: 24, rects: [[0, 0, WIDE, 24, "picture"]] };
-  if (name === "divider") return { tall: 1, rects: [[0, 0, WIDE, 1]] };
-  if (name === "outline" || name === "bibliography") {
-    for (const length of [40, 28, 34]) lines(length, 4);
-    return { tall: y, rects };
-  }
-  return { tall: 5, rects: [[0, 0, WIDE, 5, "ground"]] };
-}
-
-export function shapeOf({ text, blocks }: Parts): { parts: Seen[]; tall: number } {
-  let tall = 0;
-  const parts = blocks.map((block) => {
-    const it = drawn(text, block);
-    const top = tall;
-    if (it.tall) tall += it.tall + 3;
-    return { block, top, ...it };
-  });
-  return { parts, tall: Math.max(1, tall) };
-}
-
-export const Shape = ({ shape: { parts, tall }, scale }: { shape: ReturnType<typeof shapeOf>; scale: number }) => (
-  <svg class="shape" viewBox={`0 0 ${WIDE} ${tall}`} width={WIDE * scale} height={tall * scale} aria-hidden="true">
-    {parts.flatMap(({ top, rects }, i) =>
-      rects.map(([x, y, width, height, kind], j) => (
-        <rect key={`${i}.${j}`} class={kind} x={x} y={top + y} width={width} height={height} rx={0.6} />
-      )),
-    )}
-  </svg>
-);
 
 const kindName = ({ kind, name }: Block) =>
   ({
@@ -182,7 +78,14 @@ export function TextMap({
   move?: Move;
 }) {
   const { blocks } = known;
-  const shape = shapeOf(known);
+  let tall = 0;
+  const seen = blocks.flatMap((block, i) => {
+    if (!block.shape.tall) return [];
+    const top = tall;
+    // As far apart as the program draws them (`GAP`).
+    tall += block.shape.tall + 3;
+    return [{ block, i, top, tall: block.shape.tall }];
+  });
   const box = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(600);
   useLayoutEffect(() => {
@@ -191,8 +94,7 @@ export function TextMap({
     sized.observe(box.current);
     return () => sized.disconnect();
   }, []);
-  const scale = Math.max(0.55, Math.min(1.6, (room - 12) / shape.tall));
-  const seen = shape.parts.map((part, i) => ({ ...part, i })).filter((part) => part.tall);
+  const scale = Math.max(0.55, Math.min(1.6, (room - 12) / Math.max(1, tall)));
 
   // From a place on the page to one on the map.
   const onMap = (y: number) => {
@@ -288,7 +190,7 @@ export function TextMap({
   const now = current === undefined ? -1 : blocks.findIndex((it) => current >= it.start && current <= it.end);
   const focus = seen.some((it) => it.i === now) ? now : seen[0]?.i;
   const last = held && blocks[held.from] ? endOf(blocks, held.from) : 0;
-  const line = held && (seen.find((it) => it.i >= held.to)?.top ?? shape.tall);
+  const line = held && (seen.find((it) => it.i >= held.to)?.top ?? tall);
   return (
     <div class="map" ref={box}>
       <div
@@ -296,12 +198,18 @@ export function TextMap({
         role="toolbar"
         aria-orientation="vertical"
         aria-label={t("Yazının haritası", "Map of the text")}
-        style={{ height: `${shape.tall * scale}px` }}
+        style={{ height: `${tall * scale}px` }}
         data-held={held !== undefined}
         onPointerDown={grab}
         onKeyDown={keys}
       >
-        <Shape shape={shape} scale={scale} />
+        <svg class="shape" viewBox={`0 0 ${WIDE} ${Math.max(1, tall)}`} width={WIDE * scale} height={tall * scale} aria-hidden="true">
+          {seen.map(({ block, i, top }) => (
+            <g key={i} transform={`translate(0 ${top})`}>
+              <Paths of={block.shape} />
+            </g>
+          ))}
+        </svg>
         {seen.map(({ block, i, top, tall }) => {
           const own = marks.filter((it) => it.at === block.start).map((it) => it.kind);
           const name = titleOfPart(block);

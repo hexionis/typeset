@@ -1,67 +1,64 @@
-/* Every colour and measure of the panel: the rest uses only these. */
+/* Every colour and measure of the panel (docs/decisions/21-panel-design.md):
+   the rest uses only these. */
 
 @font-face {
-  font-family: "Literata";
-  src: url("../fonts/literata.woff2") format("woff2");
-  font-weight: 400 700;
+  font-family: "Recursive";
+  src: url("../fonts/recursive-latin.woff2") format("woff2");
+  font-weight: 300 1000;
   font-display: swap;
 }
 @font-face {
-  font-family: "Literata";
-  src: url("../fonts/literata-italic.woff2") format("woff2");
-  font-weight: 400 700;
-  font-style: italic;
+  font-family: "Recursive";
+  src: url("../fonts/recursive-latin-ext.woff2") format("woff2");
+  font-weight: 300 1000;
   font-display: swap;
-}
-@font-face {
-  font-family: "Typeset Mono";
-  src: url("../fonts/typeset-mono.woff2") format("woff2");
-  font-weight: 400 700;
-  font-style: oblique 0deg 11deg;
-  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
 }
 
 :root {
   /* As the system is, until somebody chooses. */
   color-scheme: light dark;
 
-  /* The table the sheet lies on, the sheet, and what is cut into it. */
-  --table: light-dark(#dae1e4, #0a0f12);
-  --table-2: light-dark(#cdd6da, #151b1f);
-  --paper: light-dark(#fafbfc, #151a1e);
-  --field: light-dark(#f0f3f4, #1d2428);
-  --line: light-dark(#c4ccd0, #39434a);
-  --hair: light-dark(#dde3e6, #262e33);
+  /* The ground, what lies on it, and paper: the lightest. */
+  --ground: light-dark(#e4dbc3, #232629);
+  --field: light-dark(#f1ead8, #2c3034);
+  --paper: light-dark(#fcf8ed, #393e43);
+  --line: light-dark(#cfc4a8, #4a5056);
+  --hair: light-dark(rgb(37 34 27 / 0.16), rgb(237 234 224 / 0.14));
 
-  /* Ink: published, done, said. The third is not for text on the table. */
-  --ink: light-dark(#12181c, #e4e9eb);
-  --ink-2: light-dark(#454f55, #aab3b7);
-  --ink-3: light-dark(#606b71, #8a9499);
+  --ink: light-dark(#25221b, #edeae0);
+  --ink-2: light-dark(#5e5747, #b1aea4);
+  --ink-3: light-dark(#5e5747, #b1aea4);
 
-  /* The two ends of the pencil. Blue: not published yet. Red: needs
-     correcting. Neither is ever decoration. The marks may be brighter than
-     the text. */
-  --blue: light-dark(#165993, #75c0f4);
-  --blue-mark: light-dark(#2575bd, #75c0f4);
-  --blue-wash: light-dark(#e3edf5, #17293a);
-  --red: light-dark(#b62b14, #fa7860);
-  --red-mark: light-dark(#dd3612, #fa7860);
-  --red-wash: light-dark(#fae7e2, #35201c);
+  /* Amber: the button that matters, where one is, what is not published. */
+  --amber: #ffbf1f;
+  --on-amber: #25221b;
+  --mark: light-dark(#855300, #ffbf1f);
+  --wash: light-dark(#f7e3b0, #54472a);
+  --red: light-dark(#a5290b, #ff8767);
+  --red-wash: light-dark(#f7dccf, #4a2c25);
 
-  --edge: light-dark(rgb(18 24 28 / 0.07), rgb(255 255 255 / 0.05));
-  --shade: light-dark(rgb(18 24 28 / 0.35), #000);
-  --shadow: 0 0 0 1px var(--edge), 0 18px 40px -24px var(--shade);
-  --lift-edge: light-dark(rgb(18 24 28 / 0.1), rgb(255 255 255 / 0.1));
-  --lift-shade: light-dark(rgb(8 12 14 / 0.42), #000);
-  --lift: 0 0 0 1px var(--lift-edge), 0 18px 44px -16px var(--lift-shade);
+  /* The kinds of parts: only in shapes. */
+  --k-code: light-dark(#1c7f58, #57c295);
+  --k-picture: light-dark(#7a52cf, #a98af0);
+  --k-math: light-dark(#2563c9, #7eaaf5);
+  --k-quote: light-dark(#94621b, #d8a45a);
+  --k-table: light-dark(#b8377c, #ec7fb4);
+  --k-text: light-dark(rgb(37 34 27 / 0.42), rgb(237 234 224 / 0.42));
 
-  --text: "Literata", Georgia, "Noto Serif", serif;
-  --mono: "Typeset Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  /* What lies over the page, in either face. */
+  --night: #26292c;
+  --on-night: #f1ede2;
+  --shade: light-dark(rgb(60 50 20 / 0.36), rgb(0 0 0 / 0.6));
+  --lift: 0 1px 2px var(--shade), 0 14px 34px -10px var(--shade);
+
+  --text: "Recursive", system-ui, sans-serif;
+  --mono: "Recursive", ui-monospace, monospace;
 
   --fast: 120ms;
   --draw: 260ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --r: 4px;
+  --r: 7px;
 }
 
 :root[data-theme="light"] {

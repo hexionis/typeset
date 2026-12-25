@@ -7,7 +7,9 @@ import type { Page } from "./_api";
 import { Calendar } from "./_calendar";
 import { type Act, Asked, type Asking, canChange, Menu, prepare } from "./_changes";
 import { lookName, Peek } from "./_overview";
-import { Pop } from "./_parts";
+import { pageTabs } from "./_keys";
+import { Pop, Tabs } from "./_parts";
+import { Shape, useShapes } from "./_shape";
 import { type Facts, linkTo, type Look, newest, titleOf, useFacts } from "./_site";
 import { get, go, set, t, useStore } from "./_store";
 import { compare, day, digits, language, low, many } from "./_text";
@@ -19,24 +21,13 @@ export function Content() {
   const at = useStore((state) => state.at);
   const [asking, setAsking] = useState<Asking>();
   const act: Act = (kind, pages, lang) => setAsking({ kind, pages, lang });
-  const tabs = [
-    ["/content", t("Liste", "List")],
-    ["/content/translations", t("Çeviriler", "Translations")],
-    ["/content/calendar", t("Takvim", "Calendar")],
-    ["/content/trash", t("Çöp kutusu", "Trash")],
-  ] as const;
+  const tabs = pageTabs();
   const tab = tabs.find(([href]) => href === at)?.[0] ?? "/content";
   return (
     <div class="pad content">
       <header class="head">
-        <h1>{t("İçerik", "Content")}</h1>
-        <nav class="order tabs" aria-label={t("Görünüş", "View")}>
-          {tabs.map(([href, name]) => (
-            <a key={href} href={href} aria-current={tab === href ? "page" : undefined}>
-              {name}
-            </a>
-          ))}
-        </nav>
+        <h1>{t("Yazılar", "Pages")}</h1>
+        <Tabs tabs={tabs} at={tab} label={t("Görünüş", "View")} />
         <button
           class="btn first"
           disabled={!facts?.seen.folders.length}
@@ -220,7 +211,13 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
   const { seen, look } = facts;
   const site = useStore((state) => state.site);
   const lang = useStore((state) => state.lang);
-  const [{ text, filters, place, order }, setAsked] = useState(kept);
+  const shapes = useShapes();
+  const [{ text, filters, place, order }, setAsked] = useState(() => {
+    const { place } = get();
+    if (place !== undefined) kept = { ...kept, text: "", filters: [], place };
+    set({ place: undefined });
+    return kept;
+  });
   const change = (it: Partial<typeof kept>) => {
     kept = { ...kept, ...it };
     setAsked(kept);
@@ -341,36 +338,21 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
   type Column = [by: string, name: string, least: number, share?: number];
   const columns: Column[] = [
     ["title", t("Başlık", "Title"), 170, 3],
-    ["look", t("Durum", "State"), 118],
-    ["date", t("Tarih", "Date"), 122],
     ...(terms ? [["terms", terms, 90, 1.6] as Column] : []),
     ...fields.map((name): Column => [`field:${name}`, name, 80, 1]),
-    ["words", t("Sözcük", "Words"), 58],
+    ["date", t("Tarih", "Date"), 130],
+    ["look", t("Durum", "State"), 124],
+    ["words", t("Sözcük", "Words"), 62],
   ];
   const sizes = columns.map(([, , least, share]) =>
     share ? `minmax(${least}px, ${share}fr)` : `${least}px`,
   );
   // The boxes, the menu and the gaps are the rest.
-  const least = columns.reduce((sum, [, , least]) => sum + least + 12, 28 + 32 + 12);
+  const least = columns.reduce((sum, [, , least]) => sum + least + 14, 24 + 140 + 34 + 28);
   const isAll = chosen.length > 0 && chosen.length === pages.length;
 
   return (
-    <div class="browse">
-      <nav class="tree" aria-label={t("Nerede?", "Where?")}>
-        <ul>
-          {tree.map((it) => (
-            <li key={it.id} style={`--deep:${it.deep}`}>
-              <button
-                aria-current={it.id === here ? "true" : undefined}
-                onClick={() => change({ place: it.id })}
-              >
-                <span>{it.name}</span> <b>{digits(it.count)}</b>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <section class="found" aria-label={t("Sayfalar", "Pages")}>
+    <section class="found" aria-label={t("Sayfalar", "Pages")}>
         <div class="ask-for">
           <input
             ref={search}
@@ -387,6 +369,18 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
               }
             }}
           />
+          <nav class="places" aria-label={t("Nerede?", "Where?")}>
+            {tree.map((it) => (
+              <button
+                key={it.id}
+                class="chip"
+                aria-current={it.id === here ? "true" : undefined}
+                onClick={() => change({ place: it.id })}
+              >
+                <span>{it.name}</span> <b>{digits(it.count)}</b>
+              </button>
+            ))}
+          </nav>
           <Pop kind="btn" end label={t("Süz", "Filter")}>
             {() => (
               <div class="slip filters">
@@ -398,11 +392,7 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
                         const on = filters.some((o) => o.kind === it.kind && o.value === it.value);
                         return (
                           <label key={it.value} class="item check">
-                            <input
-                              type="checkbox"
-                              checked={on}
-                              onChange={() => (on ? drop(it) : add(it))}
-                            />
+                            <input type="checkbox" checked={on} onChange={() => (on ? drop(it) : add(it))} />
                             {it.label}
                           </label>
                         );
@@ -456,7 +446,7 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
             class={`table ${selecting ? "selecting" : ""}`}
             role="table"
             aria-rowcount={pages.length + 1}
-            style={`--columns:28px ${sizes.join(" ")} 32px;--least:${least}px`}
+            style={`--columns:24px 140px ${sizes.join(" ")} 34px;--least:${least}px`}
           >
             <div role="rowgroup">
               <div class="line titles" role="row" aria-rowindex={1}>
@@ -472,6 +462,9 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
                       setPicked(new Set(isAll ? [] : pages.map((page) => page.path)))
                     }
                   />
+                </span>
+                <span role="columnheader">
+                  <span class="sr">{t("Şekli", "Shape")}</span>
                 </span>
                 {columns.map(([by, name]) => {
                   const isIt = order.by === by;
@@ -507,7 +500,7 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
                 </span>
               </div>
             </div>
-            <Rows count={pages.length} height={[46, 88]} also={at}>
+            <Rows count={pages.length} height={[54, 104]} also={at}>
               {(index) => {
                 const page = pages[index];
                 if (!page) return null;
@@ -529,10 +522,14 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
                           }}
                         />
                       </span>
+                      <span role="cell" class="lie">
+                        <Shape of={shapes[page.path]} width={40} lying />
+                      </span>
                       <span role="cell" class="what">
                         <a
                           class="name"
                           {...linkTo(page, site)}
+                          title={page.path}
                           tabIndex={index === at ? 0 : -1}
                           lang={page.lang}
                           onFocus={() => setAt(index)}
@@ -540,10 +537,21 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
                         >
                           {titleOf(page)}
                         </a>
-                        <span class="mono faint">{page.path}</span>
+                      </span>
+                      {terms && (
+                        <span role="cell" class="soft more">
+                          {[...new Set(Object.values(page.terms).flat())].join(", ")}
+                        </span>
+                      )}
+                      {fields.map((name) => (
+                        <span key={name} role="cell" class="soft more">
+                          {shown(page.fields[name])}
+                        </span>
+                      ))}
+                      <span role="cell" class="soft when">
+                        {page.date && day(page.date)}
                       </span>
                       <span role="cell" class={`look ${its}`}>
-                        <i class={`pg ${its}`} aria-hidden="true" />
                         {its === "bad" ? (
                           <button
                             class="act"
@@ -558,19 +566,6 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
                           lookName(its)
                         )}
                       </span>
-                      <span role="cell" class="soft when">
-                        {page.date && day(page.date)}
-                      </span>
-                      {terms && (
-                        <span role="cell" class="soft more">
-                          {[...new Set(Object.values(page.terms).flat())].join(", ")}
-                        </span>
-                      )}
-                      {fields.map((name) => (
-                        <span key={name} role="cell" class="soft more">
-                          {shown(page.fields[name])}
-                        </span>
-                      ))}
                       <span role="cell" class="soft number more">
                         {!page.failed && digits(page.words)}
                       </span>
@@ -601,9 +596,8 @@ function List({ facts, act }: { facts: Facts; act: Act }) {
           </div>
         )}
         {chosen.length > 0 && <Bulk pages={chosen} act={act} none={none} />}
-      </section>
       {peek && <Peek {...peek} facts={facts} site={site} />}
-    </div>
+    </section>
   );
 }
 
@@ -702,7 +696,7 @@ export function Rows({
           it && (
             <div
               key={it.key}
-              class="line"
+              class={`line ${n % 2 ? "" : "odd"}`}
               role="row"
               data-row={n}
               aria-rowindex={n + 2}

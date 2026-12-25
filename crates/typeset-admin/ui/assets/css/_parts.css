@@ -1,109 +1,108 @@
-/* ---- The pencil: masks, in the colour of what they mark. ---- */
-.pencil {
-  position: relative;
-  white-space: nowrap;
-  isolation: isolate;
-}
-.pencil::after {
-  content: "";
-  position: absolute;
-  inset: auto -0.06em -0.17em;
-  height: 0.38em;
-  z-index: -1;
-  background: var(--mark, var(--blue-mark));
-  mask: url("../marks/under-m.webp") 0 0 / 100% 100% no-repeat;
-  transition: translate var(--fast) var(--ease);
-  animation: draw var(--draw) var(--ease) var(--wait, 0ms) both;
-}
-.pencil:hover::after {
-  translate: 0 2px;
-}
-.pencil.red {
-  --mark: var(--red-mark);
-}
-.pencil.red::after {
-  height: 0.42em;
-  bottom: -0.25em;
-  mask-image: url("../marks/under-2.webp");
-}
+/* ---- Signs. ---- */
 .mark {
   display: inline-block;
   flex: none;
-  width: 15px;
-  height: 14px;
-  background: var(--mark, currentColor);
-  mask: center / contain no-repeat;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .mark.cross {
-  mask-image: url("../marks/cross.webp");
-  --mark: var(--red-mark);
-}
-.mark.check {
-  mask-image: url("../marks/check.webp");
-  width: 18px;
-  height: 15px;
-  animation: draw 220ms var(--ease) both;
+  color: var(--red);
 }
 .mark.caret {
-  mask-image: url("../marks/caret.webp");
+  color: var(--mark);
+}
+.icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r);
+  transition: background var(--fast);
+}
+.icon:hover,
+.icon[aria-expanded="true"] {
+  background: var(--field);
+}
+.icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Words that open something. */
+.pencil {
+  text-decoration: underline;
+  text-decoration-color: var(--amber);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.14em;
+}
+.pencil:hover {
+  text-decoration-color: currentColor;
+}
+.pencil.red {
+  text-decoration-color: var(--red);
 }
 .del {
+  background: var(--red-wash);
   color: var(--red);
-  background: linear-gradient(var(--red-mark), var(--red-mark)) 0 54% / 100% 1.5px no-repeat;
+  text-decoration: line-through;
 }
 .ins {
-  color: var(--blue);
-  font-weight: 560;
-  text-decoration: underline;
-  text-decoration-color: var(--blue-mark);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
+  background: var(--wash);
 }
 
-/* ---- Controls. ---- */
+/* ---- Controls. What lies on a card or over the page has the ground's
+   colour, so that it can be told from what is around it. ---- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  height: 34px;
-  padding: 0 14px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 13px;
   border-radius: var(--r);
-  border: 1px solid var(--line);
-  font-weight: 560;
+  background: var(--on, var(--field));
+  font-weight: 600;
   white-space: nowrap;
-  transition:
-    background var(--fast),
-    border-color var(--fast),
-    color var(--fast);
+  transition: background var(--fast);
 }
 .btn.small {
-  height: 28px;
+  height: 32px;
   padding: 0 11px;
-  font-size: 13.5px;
-  gap: 7px;
+  font-size: 14px;
 }
 .btn:hover {
-  border-color: var(--ink-3);
-  background: var(--field);
+  background: var(--line);
 }
 .btn:active {
   translate: 0 1px;
 }
 .btn.first {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+  background: var(--amber);
+  color: var(--on-amber);
+  font-weight: 700;
 }
 .btn.first:hover {
-  background: color-mix(in oklab, var(--ink), var(--paper) 16%);
+  background: #ffce54;
 }
 .btn.first kbd {
-  border-color: color-mix(in oklab, var(--paper), transparent 70%);
-  color: color-mix(in oklab, var(--paper), transparent 25%);
+  border-color: rgb(37 34 27 / 0.35);
+  color: inherit;
 }
 .btn.quiet {
-  border-color: transparent;
+  background: none;
+}
+.btn.quiet:hover {
+  background: var(--on, var(--field));
 }
 .btn:disabled {
   opacity: 0.5;
@@ -111,52 +110,79 @@
 }
 .act {
   min-height: 24px;
-  color: var(--ink);
-  font-weight: 560;
+  font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: var(--line);
+  text-decoration-color: var(--mark);
   text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
-  transition: text-decoration-color var(--fast);
+  text-decoration-thickness: 1.5px;
 }
 .act:hover {
   text-decoration-color: currentColor;
 }
 .act.mono {
-  font-weight: 420;
+  font-weight: 450;
+}
+
+/* One of a few: the views of a screen. */
+.seg {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--field);
+}
+.seg > * {
+  flex: none;
+  min-height: 30px;
+  padding: 4px 11px;
+  border-radius: 7px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.seg > *:hover {
+  color: var(--ink);
+}
+.seg > :is([aria-current], [aria-pressed="true"]) {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 650;
 }
 
 .input {
   width: 100%;
-  min-height: 36px;
-  padding: 7px 11px;
-  background: var(--field);
+  min-height: 38px;
+  padding: 8px 12px;
+  background: var(--on, var(--field));
   border: 1px solid transparent;
-  border-bottom-color: var(--line);
-  border-radius: var(--r) var(--r) 0 0;
-  transition:
-    border-color var(--fast),
-    background var(--fast);
+  border-radius: var(--r);
+  transition: border-color var(--fast);
 }
 .input:hover {
-  border-bottom-color: var(--ink-3);
+  border-color: var(--line);
 }
 .input:focus {
   outline: 0;
-  background: var(--paper);
-  border-color: var(--blue);
-  border-radius: var(--r);
-  box-shadow: 0 0 0 1px var(--blue);
+  border-color: var(--mark);
+  box-shadow: 0 0 0 1px var(--mark);
 }
 .input.big {
   font-size: 20px;
   line-height: 28px;
-  font-weight: 560;
-  letter-spacing: -0.014em;
+  font-weight: 700;
 }
 textarea.input {
   resize: vertical;
   display: block;
+}
+input:is([type="checkbox"], [type="radio"]):not([role]) {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--mark);
+  flex: none;
 }
 .switch {
   display: inline-flex;
@@ -166,11 +192,11 @@ textarea.input {
 }
 .switch input {
   appearance: none;
-  width: 34px;
-  height: 20px;
+  width: 38px;
+  height: 22px;
   margin: 0;
-  border-radius: 10px;
-  border: 1px solid var(--ink-3);
+  border-radius: 11px;
+  background: var(--line);
   position: relative;
   transition: background var(--fast);
   flex: none;
@@ -181,52 +207,56 @@ textarea.input {
   position: absolute;
   left: 3px;
   top: 3px;
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: var(--ink-3);
-  transition:
-    translate var(--fast) var(--ease),
-    background var(--fast);
+  background: var(--ink);
+  transition: translate var(--fast) var(--ease);
 }
 .switch input:checked {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--amber);
 }
 .switch input:checked::after {
-  translate: 14px 0;
-  background: var(--paper);
+  translate: 16px 0;
+  background: var(--on-amber);
 }
 .picks {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 .picks label {
   display: inline-flex;
   align-items: center;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
+  min-height: 34px;
+  padding: 4px 12px;
+  background: var(--on, var(--field));
   border-radius: var(--r);
   cursor: pointer;
-  transition: border-color var(--fast);
+  transition: background var(--fast);
 }
 .picks label:hover {
-  border-color: var(--ink-3);
+  background: var(--line);
 }
 .picks input {
   position: absolute;
   opacity: 0;
 }
 .picks label:has(:checked) {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
-  font-weight: 600;
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 650;
 }
 .picks label:has(:focus-visible) {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--mark);
   outline-offset: 2px;
+}
+/* On it stands what belongs together. */
+.card {
+  --on: var(--paper);
+  background: var(--field);
+  border-radius: 12px;
+  padding: 16px 18px;
 }
 .f {
   display: grid;
@@ -241,14 +271,9 @@ textarea.input {
   padding-bottom: 6px;
 }
 .hint {
-  font-style: italic;
   color: var(--ink-2);
   font-size: 14px;
   line-height: 20px;
-}
-.hint .mono,
-.hint code {
-  font-style: normal;
 }
 .hint.bad {
   color: var(--red);
@@ -256,6 +281,7 @@ textarea.input {
 
 /* ---- What opens beside a button. ---- */
 .pop {
+  --on: var(--ground);
   text-align: left;
   position: fixed;
   inset: auto;
@@ -268,9 +294,9 @@ textarea.input {
   padding: 6px;
   background: var(--paper);
   color: var(--ink);
-  border-radius: 6px;
+  border-radius: 12px;
   box-shadow: var(--lift);
-  font: 420 14.5px/21px var(--text);
+  font: 450 15px/22px var(--text);
   letter-spacing: normal;
   white-space: normal;
   animation: up 110ms var(--ease) both;
@@ -281,13 +307,13 @@ textarea.input {
   display: block;
   width: 100%;
   padding: 5px 10px;
-  border-radius: 3px;
-  min-height: 30px;
+  border-radius: var(--r);
+  min-height: 34px;
   overflow-wrap: anywhere;
 }
 .item:hover,
 .item:focus-visible {
-  background: var(--field);
+  background: var(--ground);
   outline-offset: -2px;
 }
 .slip {
@@ -305,6 +331,7 @@ textarea.input {
   display: grid;
   gap: 4px 14px;
   font: 420 12px/18px var(--mono);
+  font-variation-settings: "MONO" 1;
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
@@ -332,16 +359,17 @@ textarea.input {
 }
 
 dialog {
+  --on: var(--ground);
   border: 0;
   padding: 0;
   color: inherit;
   background: var(--paper);
   box-shadow: var(--lift);
-  border-radius: 6px;
+  border-radius: 14px;
   max-width: calc(100vw - 24px);
 }
 dialog::backdrop {
-  background: color-mix(in oklab, var(--table), transparent 28%);
+  background: light-dark(rgb(60 50 25 / 0.32), rgb(10 11 12 / 0.55));
 }
 dialog[open] {
   animation: up 110ms var(--ease) both;
@@ -409,12 +437,13 @@ dialog.keys {
 .toast {
   position: fixed;
   right: 24px;
-  bottom: 48px;
+  bottom: 24px;
   z-index: 50;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--night);
+  color: var(--on-night);
+  box-shadow: var(--lift);
   padding: 11px 16px;
-  border-radius: 5px;
+  border-radius: 11px;
   display: flex;
   gap: 16px;
   align-items: center;
@@ -433,11 +462,10 @@ dialog.keys {
   pointer-events: auto;
 }
 .toast button {
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: var(--amber);
+  font-weight: 700;
   white-space: nowrap;
 }
 .toast button:focus-visible {
-  outline-color: var(--paper);
+  outline-color: var(--amber);
 }

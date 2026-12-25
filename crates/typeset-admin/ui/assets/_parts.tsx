@@ -8,8 +8,20 @@ import { explain, say } from "./_store";
 /** Whether somebody asked for less motion. */
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export const Mark = ({ name }: { name: "cross" | "check" | "caret" }) => (
-  <span class={`mark ${name}`} aria-hidden="true" />
+const MARKS = { cross: "m6 6 12 12M18 6 6 18", check: "m4 12.5 5 5L20 6.5", caret: "M12 4v10m0 5.5v.1" };
+
+/** What is wrong, done, or worth a look. */
+export const Mark = ({ name }: { name: keyof typeof MARKS }) => (
+  <svg class={`mark ${name}`} viewBox="0 0 24 24" aria-hidden="true">
+    <path d={MARKS[name]} />
+  </svg>
+);
+
+/** A button that is a sign. */
+export const Sign = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d={d} />
+  </svg>
 );
 
 /** Text of typeset or Typst, where `…` is code. */
@@ -230,6 +242,25 @@ export function useFlip<T extends HTMLElement>(deps: unknown[]): [RefObject<T | 
     was.current = new Map(keyed().map((el) => [el.dataset.key ?? "", el.getBoundingClientRect()]));
   };
   return [ref, keep];
+}
+
+/** The parts of a screen; `at` is the one that is shown. */
+export function Tabs({ tabs, at, label }: { tabs: [href: string, name: string][]; at: string; label: string }) {
+  const nav = useRef<HTMLElement>(null);
+  // On a phone they are wider than the screen: the one that is shown is in it.
+  useLayoutEffect(() => {
+    const open = nav.current?.querySelector<HTMLElement>("[aria-current]");
+    if (open) nav.current!.scrollLeft = open.offsetLeft + open.offsetWidth - nav.current!.clientWidth + 3;
+  }, [at]);
+  return (
+    <nav class="seg" aria-label={label} ref={nav}>
+      {tabs.map(([href, name]) => (
+        <a key={href} href={href} aria-current={at === href ? "page" : undefined}>
+          {name}
+        </a>
+      ))}
+    </nav>
+  );
 }
 
 /** What is loaded when it is shown first; meanwhile `empty`. */

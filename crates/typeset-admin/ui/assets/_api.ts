@@ -344,6 +344,15 @@ export const status = () => request<Status>("GET", "status");
 /** `null` before the first build ends. */
 export const overview = () => request<Overview | null>("GET", "overview");
 
+/** What a page, or a part of it, looks like from far away: SVG paths by the
+    kind of what they show. */
+export interface Shape {
+  tall: number;
+  drawn: [kind: string, path: string][];
+}
+/** By path. */
+export const shapes = () => request<Record<string, Shape>>("GET", "shapes");
+
 /** `null` if the site is in no repository. */
 export const git = () => request<Git | null>("GET", "git");
 
@@ -435,6 +444,7 @@ export interface Block {
   /** The function it calls, if it is one. */
   name?: string;
   fields: { start: number; end: number; runs: Letters[]; item?: { depth: number } }[];
+  shape: Shape;
 }
 /** Letters with the same looks, or Typst among them (`atom`). */
 export interface Letters {

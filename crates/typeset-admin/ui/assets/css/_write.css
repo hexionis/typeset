@@ -1,34 +1,6 @@
-/* The new editor (docs/decisions/21-panel-design.md). It has colours and a
-   typeface of its own; the rest of the panel gets them later in phase 21. */
-
-@font-face {
-  font-family: "Recursive";
-  src: url("../fonts/recursive-latin.woff2") format("woff2");
-  font-weight: 300 1000;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Recursive";
-  src: url("../fonts/recursive-latin-ext.woff2") format("woff2");
-  font-weight: 300 1000;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
-}
+/* The editor on the page itself (docs/decisions/21-panel-design.md). */
 
 .write {
-  --ground: light-dark(#e4dbc3, #232629);
-  --paper: light-dark(#fcf8ed, #393e43);
-  --field: light-dark(#f1ead8, #2c3034);
-  --line: light-dark(#cfc4a8, #4a5056);
-  --ink: light-dark(#25221b, #edeae0);
-  --ink-2: light-dark(#5e5747, #b1aea4);
-  --ink-3: light-dark(#5e5747, #b1aea4);
-  --amber: #ffbf1f;
-  --blue: light-dark(#855300, #ffbf1f);
-  --blue-wash: light-dark(#f7e3b0, #54472a);
-  --red: light-dark(#a5290b, #ff8767);
-  --mono: "Recursive", ui-monospace, monospace;
-
   position: fixed;
   inset: 0;
   display: flex;
@@ -38,7 +10,7 @@
   font: 450 15px/22px "Recursive", system-ui, sans-serif;
 }
 .write :focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--mark);
   outline-offset: 2px;
 }
 .write button,
@@ -429,7 +401,7 @@
 }
 .write .swatches button[aria-pressed="true"] {
   background: var(--it);
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--mark);
   outline-offset: 2px;
 }
 
@@ -530,7 +502,7 @@
 }
 .slide input {
   width: 100%;
-  accent-color: var(--blue);
+  accent-color: var(--mark);
 }
 
 /* Sources and their form. */

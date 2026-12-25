@@ -17,7 +17,8 @@ import {
   upgradeTheme,
 } from "./_api";
 import { Field, isObject, plain } from "./_data";
-import { Dialog, Pop, Said } from "./_parts";
+import { lookTabs } from "./_keys";
+import { Dialog, Pop, Said, Tabs } from "./_parts";
 import { PagePicker } from "./_pickers";
 import { type Follower, Preview } from "./_proof";
 import { Lines, useSettings, useSite, type Values, withValue } from "./_settings";
@@ -43,7 +44,8 @@ export function Theme() {
     return (
       <div class="pad content lists">
         <header class="head">
-          <h1>{t("Görünüm", "Appearance")}</h1>
+          <h1>{t("Görünüm", "Look")}</h1>
+          <Tabs tabs={lookTabs()} at="/theme" label={t("Bölüm", "Part")} />
         </header>
         {(wrong || bad) && <p class="none">{wrong || bad}</p>}
         {opened && !opened.value && (
@@ -174,7 +176,11 @@ function Look({
   return (
     <div class="pad content lists look-screen">
       <header class="head">
-        <h1>{t("Görünüm", "Appearance")}</h1>
+        <h1>{t("Görünüm", "Look")}</h1>
+        <Tabs tabs={lookTabs()} at="/theme" label={t("Bölüm", "Part")} />
+        {bar}
+      </header>
+      <div class="theme-of">
         <p class="soft">
           {now.name ? (
             <>
@@ -182,13 +188,12 @@ function Look({
             </>
           ) : (
             t("Sitenin teması yok, kendi şablonları var", "The site has no theme, only its own templates")
-          )}{" "}
-          <button type="button" class="act" onClick={() => setChoosing(true)}>
+          )}
+          </p>
+          <button type="button" class="btn small" onClick={() => setChoosing(true)}>
             {t("Temalar", "Themes")}
           </button>
-        </p>
-        {bar}
-      </header>
+      </div>
       {isText ? (
         <p class="hint">
           {t(
@@ -208,7 +213,7 @@ function Look({
               </p>
             ))}
             {fields.length > 0 ? (
-              <div class="details">
+              <div class="details sets">
                 {fields.map((field) => {
                   const value = now.options[field.name] ?? field.default ?? undefined;
                   const better = readable(field.name, value);
@@ -262,7 +267,7 @@ function Look({
           </div>
           <aside>
             <div class="row between wraps">
-              <div class="order" role="group" aria-label={t("Gösterilen sayfa", "Page shown")}>
+              <div class="seg" role="group" aria-label={t("Gösterilen sayfa", "Page shown")}>
                 {home && (
                   <button
                     type="button"
