@@ -33,7 +33,10 @@
   overflow: hidden;
 }
 .file.off :is(.name, .is-amber) {
-  opacity: 0.6;
+  color: var(--ink-2);
+}
+.file.off .name b {
+  font-weight: 400;
 }
 :is(.file, .rows-of) .name {
   display: grid;

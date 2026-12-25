@@ -5,12 +5,12 @@
 // follows.
 
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, redo, undo } from "@codemirror/commands";
-import { search, searchKeymap } from "@codemirror/search";
 import { EditorState } from "@codemirror/state";
-import { drawSelection, EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
+import { About } from "./_about";
 import {
   ApiError,
   type Bar,
@@ -20,7 +20,9 @@ import {
   notesOf,
   openFile,
   type Page,
+  pictures,
   proof,
+  type Proof,
   savedText,
   saveFile,
   saveNotes,
@@ -29,17 +31,20 @@ import {
   type TextFile,
   writeOn,
 } from "./_api";
-import { canChange } from "./_changes";
+import { type Act, Asked, type Asking, canChange, Menu } from "./_changes";
+import { foldDetails, keys, source as code } from "./_code";
 import { type Parts, type Spot, TextMap } from "./_map";
 import * as margin from "./_margin";
 import { Dialog, Mark, Said } from "./_parts";
 import { aboutPart, barInWords, compare, type Difference, PastPage, TimeStrip, whenIn, Words } from "./_past";
 import { type Card, newNote, NoteCard, RemarkCard, settled, Side } from "./_side";
-import { titleOf, useFacts } from "./_site";
-import { explain, t, useStore } from "./_store";
+import { Lost } from "./_shell";
+import { type Facts, pathFrom, titleOf, useFacts } from "./_site";
+import { explain, get, go as goTo, say, set, t, useStore } from "./_store";
 import { Bubble, type Looks, PartPanel, type Run, Strip, Tools } from "./_strip";
-import { clock } from "./_text";
-import { missingImport, typst } from "./_typst";
+import { clock, language, many } from "./_text";
+import { missingImport } from "./_typst";
+import { hasFiles, takeIn } from "./_upload";
 
 type View = "page" | "both" | "text";
 
@@ -51,10 +56,12 @@ addEventListener("beforeunload", (event) => {
   if (unsaved.size || isNoting) event.preventDefault();
 });
 
+const AUTOSAVE = "typeset-autosave";
+
 export function Write() {
   const facts = useFacts();
   const at = useStore((state) => state.at);
-  const path = at.slice("/write/".length).split("/").map(decodeURIComponent).join("/");
+  const path = at.slice("/edit/".length).split("/").map(decodeURIComponent).join("/");
   const page = facts?.seen.pages.find((it) => it.path === path);
   const [file, setFile] = useState<TextFile>();
   const [wrong, setWrong] = useState("");
@@ -70,17 +77,30 @@ export function Write() {
       isLast = false;
     };
   }, [path]);
-  if (page && canChange(page) && file?.path === path) return <Desk key={path} page={page} pages={(facts?.seen.pages ?? []).filter((it) => it.path !== path)} file={file} />;
-  const isMissing = facts && (wrong || !page || !canChange(page));
+  if (facts && page && canChange(page) && file?.path === path) return <Desk key={path} page={page} facts={facts} file={file} />;
+  // A page that is new is in the file before it is in the site.
+  const isMissing = facts && (wrong || (page ? !canChange(page) : !file));
   return (
-    <div class="write">
-      <p class="write-note">
-        {isMissing
-          ? t("Bu yazı burada açılamıyor. ", "This page cannot be opened here. ")
-          : t("Yazı açılıyor.", "The page is being opened.")}
-        {isMissing && <a href="/content">{t("Yazılara dön", "Back to the pages")}</a>}
-      </p>
-    </div>
+    <main class="write">
+      <Lost />
+      <div class="write-note">
+        {!isMissing || (!page && !wrong) ? (
+          <p>{t("Yazı açılıyor.", "The page is being opened.")}</p>
+        ) : (
+          <>
+            <h1>
+              {page && !canChange(page)
+                ? t("Bu sayfa bir veri dosyasından üretiliyor.", "This page is made from a data file.")
+                : t("Bu yazı yok.", "There is no such page.")}
+            </h1>
+            <p>
+              <a href="/content">{t("Yazılara dön", "Back to the pages")}</a>{" "}
+              <a href="/content/trash">{t("Çöp kutusuna bak", "Look in the trash")}</a>
+            </p>
+          </>
+        )}
+      </div>
+    </main>
   );
 }
 
@@ -104,11 +124,11 @@ interface Talk {
 }
 type Range = Pick<Change, "start" | "end" | "text">;
 
-function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile }) {
+function Desk({ page, facts, file }: { page: Page; facts: Facts; file: TextFile }) {
   const { path } = page;
+  const pages = facts.seen.pages.filter((it) => it.path !== path);
   const site = useStore((state) => state.site);
   const lang = useStore((state) => state.lang);
-  const lost = useStore((state) => state.lost);
   // The text has the browser's line ends here, and its own in the file.
   const ends = file.text.includes("\r\n") ? "\r\n" : "\n";
   const [start] = useState(() => unsaved.get(path) ?? { text: file.text, base: file.hash });
@@ -121,7 +141,15 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
   const [isReady, setReady] = useState(false);
   const [remarks, setRemarks] = useState<margin.Remark[]>([]);
   const [others, setOthers] = useState<string[]>([]);
-  const [words, setWords] = useState(0);
+  /** What is known of the page; its words are those of the last that could be made. */
+  const [seen, setSeen] = useState<Pick<Proof, "words" | "minutes" | "url" | "frontmatter">>({ url: page.url, words: page.words, minutes: 0, frontmatter: null });
+  const [isAuto, setAuto] = useState(() => localStorage.getItem(AUTOSAVE) !== "off");
+  const [asking, setAsking] = useState<Asking>();
+  /** The width of the page, as on a phone; without one as wide as there is room. */
+  const [width, setWidth] = useState<number>();
+  /** The page this one is a translation of. */
+  const original = page.lang === facts.seen.lang ? undefined : facts.seen.pages.find((it) => it.group === page.group && it.lang === facts.seen.lang);
+  const [isBeside, setBeside] = useState(page.draft && original !== undefined && matchMedia("(min-width: 1000px)").matches);
   const [said, setSaid] = useState("");
   const [conflict, setConflict] = useState<TextFile | null>();
   /** What is selected on the page. */
@@ -136,7 +164,7 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
   const [parts, setParts] = useState<Parts>({ text: "", blocks: [] });
   const [spots, setSpots] = useState<Spot[]>([]);
   const [scroll, setScroll] = useState({ y: 0, height: 0 });
-  const [sheet, setSheet] = useState<"map" | "side" | "time">();
+  const [sheet, setSheet] = useState<"map" | "side" | "time" | "about">();
   /** What was just done, with a way back. */
   const [told, setTold] = useState<{ text: string; undo: () => void }>();
   const room = useRef<HTMLDivElement>(null);
@@ -159,8 +187,9 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
     caret: 0,
     flushes: new Map(),
   });
-  const live = useRef({ base: start.base, saved: saved.text, isDark, isReady: false, isSaving: false, sent: "" });
+  const live = useRef({ base: start.base, saved: saved.text, isDark, isReady: false, isSaving: false, sent: "", names: { pages: [] as [string, string][], pictures: [] as string[] }, leave: () => {}, bring: (_files: File[], _after?: number) => {} });
   live.current.isDark = isDark;
+  live.current.names.pages = pages.filter(canChange).map((it) => [pathFrom(path, it.path, ""), titleOf(it)]);
   const [tries, setTries] = useState(0);
   const isDirty = text !== saved.text;
   const errors = remarks.filter((it) => it.isError);
@@ -199,11 +228,17 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
           remarksOf.current = version;
           setRemarks(found.remarks);
           setOthers(
-            found.others.filter((it) => it.severity === "error").map((it) => margin.said(it.message)),
+            found.others
+              .filter((it) => it.severity === "error")
+              .map(({ message, location }) => (location ? `\`${location.file}\`, ${location.line}: ${margin.said(message)}` : margin.said(message))),
           );
+          find(now.blocks, now.shown !== null);
         }
+        setSeen((before) => {
+          const { words, minutes } = now.shown ? now : before;
+          return { words, minutes, url: now.url || before.url, frontmatter: now.frontmatter ?? before.frontmatter };
+        });
         if (now.shown) {
-          setWords(now.words);
           await showVersion(version, now.shown);
         }
       } catch (error) {
@@ -217,9 +252,28 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
       }
     }, after);
   };
-  /** The frame takes over `version`, before there is another one. */
   /** What is shown as soon as the page has it. */
   const toShow = useRef<number>(undefined);
+  /** Goes to the line an address names, `/edit/content/a.typ#12`: on the page,
+      or in the text if it is not to be seen there. */
+  const line = useRef(Number(location.hash.slice(1)));
+  const find = (blocks: Block[], isShown: boolean) => {
+    const v = editor.current;
+    const n = line.current;
+    line.current = 0;
+    if (!v || !n || n > v.state.doc.lines) return;
+    const { from, to } = v.state.doc.line(n);
+    const block = blocks.find((it) => it.start <= to && it.end >= from);
+    if (isShown && block) toShow.current = block.start;
+    else openAt(from);
+  };
+  /** Shows a place in the text. */
+  const openAt = (place: number) => {
+    setView((view) => (view === "page" ? (isSmall ? "text" : "both") : view));
+    talk.current.caret = place;
+    requestAnimationFrame(() => editor.current && margin.jump(editor.current, place));
+  };
+  /** The frame takes over `version`, before there is another one. */
   const showVersion = async (version: number, shown: string) => {
     const it = talk.current;
     const done = new Promise<void>((updated) => {
@@ -391,6 +445,9 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
         case "ask":
           room.current?.parentElement?.querySelector<HTMLElement>(`.strip .opens.${data.name}`)?.click();
           break;
+        case "files":
+          live.current.bring(data.files, data.after);
+          break;
         case "refused":
           setSaid(
             t(
@@ -428,21 +485,8 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
       state: EditorState.create({
         doc: editor.current?.state.doc ?? text,
         extensions: [
-          lineNumbers(),
+          code(() => live.current.names, page.lang),
           history(),
-          drawSelection(),
-          search({ top: true }),
-          EditorView.lineWrapping,
-          EditorView.cspNonce.of(
-            document.querySelector<HTMLMetaElement>('meta[name="typeset-nonce"]')?.content ?? "",
-          ),
-          EditorView.contentAttributes.of({
-            "aria-label": t("Typst metni", "Typst text"),
-            spellcheck: "true",
-            lang: page.lang,
-          }),
-          typst,
-          margin.margin,
           keymap.of([
             {
               key: "Mod-s",
@@ -452,11 +496,28 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
                 return true;
               },
             },
-            ...searchKeymap,
+            ...keys,
             ...defaultKeymap,
             ...historyKeymap,
+            // Esc and then Tab leaves the text.
             indentWithTab,
           ]),
+          EditorView.domEventHandlers({
+            paste({ clipboardData }) {
+              const files = [...(clipboardData?.files ?? [])];
+              // A table copied from a program is a picture too: its text is meant.
+              if (!files.length || clipboardData?.types.includes("text/plain")) return false;
+              live.current.bring(files);
+              return true;
+            },
+            drop(event, view) {
+              if (!hasFiles(event)) return false;
+              event.preventDefault();
+              const at = view.posAtCoords({ x: event.clientX, y: event.clientY });
+              live.current.bring([...(event.dataTransfer?.files ?? [])], at ?? undefined);
+              return true;
+            },
+          }),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return;
             const it = talk.current;
@@ -480,6 +541,7 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
         ],
       }),
     });
+    foldDetails(v);
     editor.current = v;
     look(0);
     return () => v.destroy();
@@ -487,10 +549,19 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
   useEffect(
     () => () => {
       clearTimeout(looking.current.timer);
+      live.current.leave();
       editor.current = null;
     },
     [],
   );
+  useEffect(() => {
+    pictures().then(
+      (all) => {
+        live.current.names.pictures = all.map((it) => pathFrom(path, it, ""));
+      },
+      () => {},
+    );
+  }, [facts.seen]);
 
   // ---- Saving. ----
 
@@ -502,7 +573,8 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
     await flush();
     const it = live.current;
     const now = editor.current?.state.doc.toString();
-    if (now === undefined || it.isSaving || (now === it.saved && !over)) return;
+    if (now === undefined || it.isSaving) return;
+    if (now === it.saved && !over) return setSaid("");
     it.isSaving = true;
     it.sent = now;
     try {
@@ -534,12 +606,24 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
     unsaved.delete(path);
   };
   useEffect(() => {
-    if (!isDirty || hasErrors || conflict !== undefined) return;
+    if (!isAuto || !isDirty || hasErrors || conflict !== undefined) return;
     const timer = setTimeout(() => void save(), 1500);
     return () => clearTimeout(timer);
     // `saved`: what was typed during a slow save is saved after it; `tries`:
     // a save that did not work is tried again.
-  }, [text, saved, tries, isDirty, hasErrors, conflict]);
+  }, [text, saved, tries, isAuto, isDirty, hasErrors, conflict]);
+  /** What was written last is saved also when another screen opens. */
+  live.current.leave = () => {
+    const last = unsaved.get(path);
+    if (!last) return;
+    const isKept = () =>
+      say(t(`${titleOf(page)} kaydedilmedi, ama yazdıklarınız duruyor.`, `${titleOf(page)} is not saved, but what you wrote is kept.`));
+    if (!isAuto || hasErrors || conflict !== undefined || live.current.isSaving) return isKept();
+    saveFile(path, last.text.replaceAll("\n", ends), last.base).then(
+      () => unsaved.get(path) === last && unsaved.delete(path),
+      isKept,
+    );
+  };
   // Somebody else changed the file: without changes of one's own, that is it.
   const built = useStore((state) => state.builds?.builds[0]?.at);
   useEffect(() => {
@@ -553,11 +637,12 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
         if (live.current.base !== base || live.current.isSaving) return;
         if (there.hash === base || now === undefined) return;
         const text = there.text.replaceAll("\r\n", "\n");
-        if (text === live.current.sent) {
+        if (text === live.current.sent || text === now) {
           // It is one's own save, whose answer got lost.
           Object.assign(live.current, { base: there.hash, saved: text });
           setSaved({ text, at: Date.now() });
           setSaid("");
+          keep(now);
           return;
         }
         if (now === live.current.saved) take(there);
@@ -591,6 +676,28 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
     return { refused, change };
   };
   const folder = path.slice(0, path.lastIndexOf("/"));
+  /** Puts pictures after the part where `place` is, else where somebody writes. */
+  const putIn = async (list: string[], place = looks?.start) => {
+    for (const picture of list.reverse()) {
+      const text = `#image("${pathFrom(path, picture, "").replace(/["\\]/g, "\\$&")}", alt: "")`;
+      for (let i = 0; i < 5; i += 1) {
+        await flush();
+        await readBlocks();
+        const { blocks } = talk.current;
+        const block = blocks.find((it) => place !== undefined && place >= it.start && place <= it.end) ?? blocks.at(-1);
+        const { refused, change } = await make({ do: "insert", after: block?.start ?? null, parts: [{ kind: "typst", runs: [{ text }] }] });
+        if (change) toShow.current = change.start;
+        if (refused !== "later") break;
+      }
+    }
+  };
+  live.current.bring = (files, place) => void takeIn(files, folder).then((list) => putIn(list, place));
+  useEffect(() => {
+    const { putting } = get();
+    if (!putting) return;
+    set({ putting: undefined });
+    void putIn([putting], Number.MAX_SAFE_INTEGER);
+  }, []);
   const citing = {
     list: async () => {
       await flush();
@@ -635,6 +742,46 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
 
   /** Undo and redo from here: the page did not ask for them. */
   const act = (isUndo: boolean) => void flush().then(() => travel(-1, isUndo));
+  const ownKeys = useRef<(event: KeyboardEvent) => void>(undefined);
+  ownKeys.current = (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.defaultPrevented) return;
+    const key = event.key.toLowerCase();
+    if (key === "s") {
+      event.preventDefault();
+      void save();
+    }
+    // In a field it is about that field.
+    const isField = (event.target as Element).matches("input:not([type=range]), textarea, [contenteditable]");
+    if (isField || document.querySelector("dialog[open]") || !/^[zy]$/.test(key)) return;
+    event.preventDefault();
+    act(key === "z" && !event.shiftKey);
+  };
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => ownKeys.current?.(event);
+    addEventListener("keydown", press);
+    return () => removeEventListener("keydown", press);
+  }, []);
+  /** What is done to the file is done to all that is written. */
+  const ask: Act = async (kind, pages, lang) => {
+    if (isDirty) await save();
+    if (live.current.saved === editor.current?.state.doc.toString()) setAsking({ kind, pages, lang });
+  };
+  /** The text as a PDF, in a tab of its own: a browser shows none in a sandbox. */
+  const print = async () => {
+    const tab = open("", "_blank");
+    try {
+      await flush();
+      const now = await proof(path, editor.current?.state.doc.toString() ?? "", `${draft.slice(0, 31)}p`, true);
+      if (now.shown && site && tab) tab.location = new URL(now.shown, site).href;
+      else {
+        tab?.close();
+        setSaid(t("Yazıda bir hata var; PDF'i düzelince açılır.", "There is an error in the text; the PDF opens once it is corrected."));
+      }
+    } catch (error) {
+      tab?.close();
+      setSaid(explain(error));
+    }
+  };
 
   // ---- The map. ----
 
@@ -806,7 +953,8 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
               <RemarkCard
                 remark={remark}
                 show={() => {
-                  if (at !== undefined) go(at);
+                  if (remark.field) setSheet("about");
+                  else if (at !== undefined) go(at);
                 }}
                 solve={(alt) => void solve(remark, alt)}
               />
@@ -872,10 +1020,17 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
     : hasErrors && isDirty
       ? t("Hata düzelince kaydedilir", "Saved once the error is corrected")
       : isDirty
-        ? t("Kaydediliyor", "Being saved")
+        ? isAuto
+          ? t("Kaydediliyor", "Being saved")
+          : t("Kaydedilmedi", "Not saved")
         : saved.at
           ? t(`Kaydedildi, ${clock(saved.at)}`, `Saved, ${clock(saved.at)}`)
           : t("Kayıtlı", "Saved");
+  const widths: [size: number | undefined, name: string, d: string][] = [
+    [390, t("Telefon", "Phone"), "M8 3h8v18H8zm3 15h2"],
+    [768, t("Tablet", "Tablet"), "M5 3h14v18H5zm5 15h4"],
+    [undefined, t("Geniş", "Wide"), "M3 5h18v11H3zm5 15h8"],
+  ];
   const views: [View, string][] = [
     ["page", t("Sayfa", "Page")],
     ["both", t("Yan yana", "Side by side")],
@@ -883,17 +1038,18 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
   ];
   const [first] = errors;
   return (
-    <div
+    <main
       class="write"
       data-view={view}
       onFocusCapture={(event) => (event.target as Element).matches("textarea, input:not([type=range])") && tell({ typeset: "away" })}
+      data-beside={isBeside && !past}
       style={height ? { height: `${height}px`, bottom: "auto" } : undefined}
     >
       <header class="write-top">
         <a class="write-back" href="/content" aria-label={t("Yazılara dön", "Back to the pages")}>
           <Arrow d="M19 12H5m6-6-6 6 6 6" />
         </a>
-        <h1>{titleOf(page)}</h1>
+        <h1>{typeof seen.frontmatter?.title === "string" && seen.frontmatter.title ? seen.frontmatter.title : titleOf(page)}</h1>
         <p class="write-state" role="status" data-dirty={isDirty}>
           {state}
         </p>
@@ -912,13 +1068,44 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
             </button>
           ))}
         </div>
-        <button type="button" class="write-dark" aria-pressed={isDark} onClick={() => setDark(!isDark)}>
+        {original && (
+          <button type="button" class="write-dark" aria-pressed={isBeside} onClick={() => setBeside(!isBeside)}>
+            {t("Aslı", "Original")}
+          </button>
+        )}
+        <div class="write-seg write-widths" role="group" aria-label={t("Sayfanın genişliği", "Width of the page")}>
+          {widths.map(([size, name, d]) => (
+            <button key={name} type="button" aria-pressed={width === size} aria-label={name} title={name} onClick={() => setWidth(size)}>
+              <Arrow d={d} />
+            </button>
+          ))}
+        </div>
+        <button type="button" class="write-dark dark-page" aria-pressed={isDark} onClick={() => setDark(!isDark)}>
           {t("Koyu sayfa", "Dark page")}
         </button>
+        <button type="button" class="write-about" aria-haspopup="dialog" onClick={() => setSheet("about")}>
+          {t("Bilgiler", "Details")}
+        </button>
+        <Menu
+          page={page}
+          facts={facts}
+          act={ask}
+          more={(item) => (
+            <>
+              {item(t("PDF'ini aç", "Open its PDF"), () => void print())}
+              {item(t("Yayımlanmış hâlleri", "Its published versions"), () => goTo(`/publish/history/${encodeURI(path)}`))}
+              {item(isAuto ? t("Kendiliğinden kaydetmeyi kapat", "Stop saving by itself") : t("Kendiliğinden kaydet", "Save by itself"), () => {
+                localStorage.setItem(AUTOSAVE, isAuto ? "off" : "on");
+                setAuto(!isAuto);
+              })}
+            </>
+          )}
+        />
         <button type="button" class="write-save" disabled={!isDirty} onClick={() => void save()}>
           {t("Kaydet", "Save")}
         </button>
       </header>
+      <Lost />
       {conflict !== undefined && (
         <div class="write-alert" role="alert">
           <p>
@@ -929,7 +1116,7 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
                 )
               : t("Bu dosya bu arada silindi.", "This file was deleted meanwhile.")}
           </p>
-          {conflict && (
+          {conflict ? (
             <>
               <button type="button" onClick={() => void save(conflict.hash)}>
                 {t("Buradaki", "The one here")}
@@ -938,6 +1125,16 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
                 {t("Dosyadaki", "The one in the file")}
               </button>
             </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                unsaved.delete(path);
+                goTo("/content");
+              }}
+            >
+              {t("Yazılara dön", "Back to the pages")}
+            </button>
           )}
         </div>
       )}
@@ -956,9 +1153,14 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
       ) : (
         view !== "text" && <Strip {...strip} note={writeNote} isSmall={isSmall} />
       )}
-      <main class="write-room" ref={room}>
-        {view === "page" && hasMap && map}
-        <div class="write-page" aria-busy={!isReady} data-past={past !== undefined}>
+      <div class="write-room" ref={room}>
+        {view === "page" && hasMap && !(isBeside && !past) && map}
+        {isBeside && !past && original && (
+          <section class="write-original" aria-label={t(`Aslı, ${language(original.lang)}`, `Original, ${language(original.lang)}`)}>
+            {site && <iframe title={t("Aslı", "Original")} src={new URL(original.url, site).href} sandbox="allow-same-origin allow-scripts" />}
+          </section>
+        )}
+        <div class="write-page" aria-busy={!isReady} data-past={past !== undefined} style={width && view !== "text" ? { width: `${width}px` } : undefined}>
           {site && src && (
             <iframe
               ref={frame}
@@ -988,8 +1190,8 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
           )}
         </div>
         <div class="write-text code" ref={host} />
-        {view === "page" && hasSide && side(false)}
-      </main>
+        {view === "page" && hasSide && !(isBeside && !past) && side(false)}
+      </div>
       {sheet === "map" && !hasMap && (
         <Sheet label={t("Yazının haritası", "Map of the text")} close={() => setSheet(undefined)}>
           {map}
@@ -1005,6 +1207,25 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
           )}
         </Sheet>
       )}
+      {sheet === "about" && (
+        <Sheet label={t("Yazının bilgileri", "Details of the page")} close={() => setSheet(undefined)} kind="about">
+          <About
+            page={page}
+            facts={facts}
+            values={seen.frontmatter ?? {}}
+            url={seen.url}
+            remarks={remarks}
+            text={() => editor.current?.state.doc.toString()}
+            change={(after) => {
+              const v = editor.current;
+              const { start, end, text } = difference(v?.state.doc.toString() ?? after, after);
+              v?.dispatch({ changes: { from: start, to: end, insert: text }, userEvent: "input.form" });
+            }}
+            act={ask}
+          />
+        </Sheet>
+      )}
+      {asking && <Asked {...asking} facts={facts} close={() => setAsking(undefined)} />}
       {view !== "text" && !past && area && !isSmall && (
         <>
           <Bubble {...strip} frame={area} />
@@ -1032,8 +1253,8 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
         </Beside>
       )}
       <footer class="write-foot">
-        {lost || said ? (
-          <p role="alert">{said || t("Program yanıt vermiyor.", "The program does not answer.")}</p>
+        {said ? (
+          <p role="alert">{said}</p>
         ) : hasErrors ? (
           <p role="alert" class="write-wrong">
             <Said text={first ? first.text : (others[0] ?? "")} />
@@ -1041,9 +1262,8 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
               <button
                 type="button"
                 onClick={() => {
-                  if (view === "page") setView("both");
-                  const v = editor.current;
-                  if (v) requestAnimationFrame(() => margin.jump(v, first.from));
+                  if (first.field) setSheet("about");
+                  else openAt(first.from);
                 }}
               >
                 {t("Yerini göster", "Show where")}
@@ -1066,11 +1286,22 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
         ) : (
           <p>
             {past && t("Şimdi ", "Now ")}
-            {t(`${words} sözcük`, `${words} words`)}
+            {many(seen.words, "sözcük", "word", "words")}
+            {seen.minutes > 0 && t(`, ${seen.minutes} dk okuma`, `, ${seen.minutes} min read`)}
           </p>
         )}
         {(!isSmall || sheet === "time" || past) && <TimeStrip bars={bars} at={past?.at} go={(at) => void goBack(at)} />}
         <div class="foot-opens">
+          {isSmall && !past && (
+            <button type="button" aria-haspopup="dialog" onClick={() => setSheet("about")}>
+              {t("Bilgiler", "Details")}
+            </button>
+          )}
+          {isSmall && !past && original && (
+            <button type="button" aria-pressed={isBeside} onClick={() => setBeside(!isBeside)}>
+              {t("Aslı", "Original")}
+            </button>
+          )}
           {!hasMap && view === "page" && (
             <button type="button" aria-haspopup="dialog" onClick={() => setSheet("map")}>
               {t("Harita", "Map")}
@@ -1089,7 +1320,7 @@ function Desk({ page, pages, file }: { page: Page; pages: Page[]; file: TextFile
           )}
         </div>
       </footer>
-    </div>
+    </main>
   );
 }
 
@@ -1157,18 +1388,21 @@ type Edit = { do: string; parts?: unknown[]; copy?: number };
 
 function useMedia(text: string) {
   const [query] = useState(() => matchMedia(text));
-  const [isSmall, setSmall] = useState(query.matches);
+  // Whoever reads it between a change and its event takes the event away.
+  const [isSmall, setSmall] = useState(() => query.matches);
   useEffect(() => {
     const follow = () => setSmall(query.matches);
     query.addEventListener("change", follow);
+    // It may have changed since it was drawn.
+    follow();
     return () => query.removeEventListener("change", follow);
   }, [query]);
   return isSmall;
 }
 
 /** What stands beside the page, over it where there is no room. */
-const Sheet = ({ label, close, children }: { label: string; close: () => void; children: ComponentChildren }) => (
-  <Dialog kind="write-sheet" label={label} close={close}>
+const Sheet = ({ label, close, kind = "", children }: { label: string; close: () => void; kind?: string; children: ComponentChildren }) => (
+  <Dialog kind={`write-sheet ${kind}`} label={label} close={close}>
     <div class="sheet-top">
       <h2>{label}</h2>
       <button type="button" aria-label={t("Kapat", "Close")} onClick={close}>

@@ -232,7 +232,7 @@ function ColourPop({ looks, run, isShort }: Props & { isShort?: boolean }) {
         };
         return (
           <div class="colours">
-            <h4>{t("Yazının rengi", "Colour of the text")}</h4>
+            <h2>{t("Yazının rengi", "Colour of the text")}</h2>
             <Swatches id="color" list={COLOURS()} now={color} take={(it) => take("color", it)} />
             <div class="pair">
               <label>
@@ -249,7 +249,7 @@ function ColourPop({ looks, run, isShort }: Props & { isShort?: boolean }) {
             </div>
             {!isShort && (
               <>
-                <h4>{t("Vurgunun rengi", "Colour of the highlight")}</h4>
+                <h2>{t("Vurgunun rengi", "Colour of the highlight")}</h2>
                 <Swatches id="marker" list={MARKERS()} now={highlight} take={(it) => take("highlight", it)} />
                 <div class="pair">
                   <button type="button" data-do="own-marker" onClick={() => take("highlight", "")}>
@@ -440,7 +440,7 @@ export function Strip(
                     {name}
                   </button>
                 ))}
-                <h4>{t("Yazının boyu", "Size of the text")}</h4>
+                <h2>{t("Yazının boyu", "Size of the text")}</h2>
                 <div class="pair">
                   {SIZES().map(([size, name]) => (
                     <button
@@ -717,7 +717,7 @@ function CellMenu({ looks, run }: { looks: Looks; run: Run }) {
           </button>
         ))}
       </div>
-      <h4>{t("Arka plan rengi", "Colour behind it")}</h4>
+      <h2>{t("Arka plan rengi", "Colour behind it")}</h2>
       <div class="pair">
         {(
           [
@@ -739,7 +739,7 @@ function CellMenu({ looks, run }: { looks: Looks; run: Run }) {
       </div>
       {looks.kind === "table" && (
         <>
-          <h4>{t("Tablonun çizgileri", "Lines of the table")}</h4>
+          <h2>{t("Tablonun çizgileri", "Lines of the table")}</h2>
           <div class="pair">
             {(
               [
@@ -772,7 +772,7 @@ function CountMenu({ looks, run }: { looks: Looks; run: Run }) {
         run("numbers", { numbering, first });
       }}
     >
-      <h4>{t("Numara biçimi", "How it counts")}</h4>
+      <h2>{t("Numara biçimi", "How it counts")}</h2>
       <div class="pair">
         {["1.", "1)", "a.", "a)", "A.", "i.", "I."].map((it) => (
           <button key={it} type="button" data-count={it} aria-pressed={numbering === it} onClick={() => run("numbers", { numbering: it, first })}>
@@ -867,7 +867,7 @@ function AddMenu({
     [going, "contents", t("İçindekiler", "Table of contents"), t("Başlıklardan kendisi olur", "Made of the headings"), () => put("#outline()")],
   ];
   const wanted = low(text.trim().replace(/^\//, ""));
-  const found = all.filter(([group, , name, hint]) => low(`${name} ${hint} ${group}`).includes(wanted));
+  const found = all.filter(([group, id, name, hint]) => low(`${name} ${hint} ${group} ${id}`).includes(wanted));
   const groups = [...new Set(found.map(([group]) => group))];
   const choose = ([, id, , , act]: (typeof all)[number]) => (act ? act() : setStep(id));
   if (step) {
@@ -959,7 +959,7 @@ function AddMenu({
       <div class="add-list">
         {groups.map((group) => (
           <section key={group}>
-            <h4>{group}</h4>
+            <h2>{group}</h2>
             {found
               .filter(([own]) => own === group)
               .map((it) => (

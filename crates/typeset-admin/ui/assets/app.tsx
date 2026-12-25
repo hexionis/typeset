@@ -5,7 +5,7 @@ import { useEffect } from "preact/hooks";
 
 import { Overview } from "./_overview";
 import { later } from "./_parts";
-import { Shell } from "./_shell";
+import { Everywhere, Shell } from "./_shell";
 import { follow, followLinks, t, useStore } from "./_store";
 
 function App() {
@@ -21,20 +21,24 @@ function App() {
     document.title = `${name} · ${title || "Typeset"}`;
   }, [title, lang, name]);
   const Screen = screen?.[2] ?? NoScreen;
-  // The new editor (21.3) has the window for itself; no menu leads there yet.
-  if (Screen === Write) return <Write />;
   return (
-    <Shell>
-      <Screen />
-    </Shell>
+    <>
+      {/* Who writes has the window for it. */}
+      {Screen === Write ? (
+        <Write />
+      ) : (
+        <Shell>
+          <Screen />
+        </Shell>
+      )}
+      <Everywhere />
+    </>
   );
 }
 
 const Content = later(async () => (await import("./_content")).Content, <div class="pad" />);
 const Media = later(async () => (await import("./_media")).Media, <div class="pad" />);
-const Editor = later(async () => (await import("./_editor")).Editor, <div class="pad" />);
-
-const Write = later(async () => (await import("./_write")).Write, <div class="write" />);
+const Write = later(async () => (await import("./_write")).Write, <main class="write" />);
 const Data = later(async () => (await import("./_data")).Data, <div class="pad" />);
 const Terms = later(async () => (await import("./_terms")).Terms, <div class="pad" />);
 const Menus = later(async () => (await import("./_menus")).Menus, <div class="pad" />);
@@ -54,8 +58,7 @@ const screens = (): [href: string, name: string, screen: ComponentType][] => [
   ["/theme", t("Görünüm", "Look"), Theme],
   ["/settings", t("Ayarlar", "Settings"), Settings],
   ["/publish", t("Yayımla", "Publish"), Publish],
-  ["/edit", t("Yazı", "Page"), Editor],
-  ["/write", t("Yazı", "Page"), Write],
+  ["/edit", t("Yazı", "Page"), Write],
 ];
 
 const NoScreen = () => (

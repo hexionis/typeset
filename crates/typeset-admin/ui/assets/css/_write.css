@@ -44,6 +44,15 @@
   place-items: center;
   text-decoration: none;
 }
+.write-top .dots {
+  min-width: 40px;
+}
+.write-widths button {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  padding: 0;
+}
 .write-top h1 {
   margin: 0;
   overflow: hidden;
@@ -154,6 +163,83 @@
 .write-note a {
   color: inherit;
 }
+.write-note h1 {
+  margin: 0 0 10px;
+  font: 700 22px/28px "Recursive", system-ui, sans-serif;
+}
+.write-note a + a {
+  margin-left: 14px;
+}
+
+/* As on a phone or a tablet; and the page this one is a translation of. */
+.write-page[style*="width"] {
+  justify-self: center;
+  max-width: 100%;
+}
+.write-original {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.write-original iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.write[data-beside="true"]:not([data-view="both"]) .write-room {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.write[data-beside="true"][data-view="both"] .write-room {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* The details beside the page: each under its name. */
+.about .details {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  padding: 0 0 24px;
+  border: 0;
+}
+.about .details > .l {
+  padding: 12px 0 4px;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.about .details > .l:empty {
+  display: none;
+}
+.about .details > .v {
+  gap: 6px 12px;
+}
+.about .details :is(input:not([type="checkbox"], [type="color"]), textarea, select) {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--field);
+}
+.about .details .v > :first-child {
+  margin-left: 0;
+}
+.about .details .v > .hint {
+  padding: 0;
+}
+.write[data-view="text"] :is(.write-widths, .dark-page) {
+  display: none;
+}
+@media (max-width: 1239px) {
+  .write-widths {
+    display: none;
+  }
+}
+@media (max-width: 1080px) {
+  .write-top .dark-page {
+    display: none;
+  }
+}
 
 .write-foot {
   padding: 7px 18px;
@@ -222,6 +308,7 @@
   rotate: 45deg;
 }
 .write .strip .kinds.opens {
+  margin: 0;
   justify-content: space-between;
   min-width: 152px;
   padding: 0 11px;
@@ -309,12 +396,12 @@
   border-radius: 12px;
   font: 450 15px/21px "Recursive", system-ui, sans-serif;
 }
-.write .pop h4 {
+.write .pop h2 {
   margin: 10px 8px 4px;
   color: var(--ink-2);
   font: 600 13px/18px "Recursive", system-ui, sans-serif;
 }
-.write .pop h4:first-child {
+.write .pop h2:first-child {
   margin-top: 2px;
 }
 .write .pop .soft {
@@ -651,7 +738,14 @@
   .write-seg {
     order: 2;
   }
-  .write-top .write-dark {
+  .write-top :is(.write-dark, .write-about) {
+    display: none;
+  }
+  /* One of them at a time. */
+  .write[data-beside="true"] .write-room.write-room {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .write[data-beside="true"] :is(.write-page, .write-text) {
     display: none;
   }
   .write-top .write-save {
@@ -717,7 +811,7 @@
     display: grid;
     grid-template-columns: subgrid;
   }
-  .add-list section:first-child h4 {
+  .add-list section:first-child h2 {
     grid-column: span 2;
   }
 }

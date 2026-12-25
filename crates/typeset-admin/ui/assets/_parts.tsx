@@ -1,7 +1,7 @@
 // The parts every screen is made of.
 
 import type { ComponentChildren, ComponentType, RefObject } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { explain, say } from "./_store";
 
@@ -111,6 +111,7 @@ export function Pop({
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const id = useId();
   const close = () => {
     setOpen(false);
     button.current?.focus({ preventScroll: true });
@@ -159,6 +160,7 @@ export function Pop({
     <>
       <button
         ref={button}
+        id={id}
         type="button"
         class={kind}
         aria-expanded={open}
@@ -169,7 +171,7 @@ export function Pop({
         {label}
       </button>
       {open && (
-        <div ref={box} popover="manual" class="pop" role="dialog" tabIndex={-1} onKeyDown={escape}>
+        <div ref={box} popover="manual" class="pop" role="dialog" aria-labelledby={id} tabIndex={-1} onKeyDown={escape}>
           {children(close)}
         </div>
       )}

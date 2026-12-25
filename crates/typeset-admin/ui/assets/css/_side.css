@@ -413,7 +413,7 @@
   background: var(--field);
   text-decoration: none;
 }
-.write .foot-opens [aria-expanded="true"] {
+.write .foot-opens :is([aria-expanded="true"], [aria-pressed="true"]) {
   background: var(--paper);
   font-weight: 700;
 }

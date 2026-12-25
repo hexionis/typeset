@@ -27,7 +27,7 @@ export const SCREENS: Screen[] = [
 /** The screen at the top that the address `at` belongs to. */
 export const partOf = (at: string) => {
   const is = (href: string) => at === href || at.startsWith(`${href}/`);
-  if (is("/edit") || is("/write")) return "/content";
+  if (is("/edit")) return "/content";
   const it = SCREENS.find(({ href }) => href !== "/" && is(href));
   return it ? (it.of ?? it.href) : at;
 };

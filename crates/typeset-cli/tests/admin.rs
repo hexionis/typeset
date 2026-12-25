@@ -160,10 +160,12 @@ fn overview_corrects_a_broken_link_creates_a_draft_and_undoes_both() {
     page.wait("!document.querySelector('dialog.ask .btn.first').disabled");
     page.eval("document.querySelector('dialog.ask .btn.first').click()");
     // It is there to be written at once.
-    page.wait("location.pathname === '/edit/content/second-note.typ' && document.querySelector('.cm-content')");
+    page.wait("location.pathname === '/edit/content/second-note.typ' && document.querySelector('.write-page')");
     assert!(dir.path().join("content/second-note.typ").is_file());
 
     page.eval("document.querySelector('.toast button').click()");
+    page.eval("document.querySelector('.write-back').click()");
+    page.wait("document.querySelector('.nav')");
     page.eval("document.querySelector('.nav a[href=\"/\"]').click()");
     page.wait("document.querySelectorAll('.hang .piece').length === 2");
     assert!(!dir.path().join("content/second-note.typ").exists());
@@ -178,6 +180,12 @@ fn overview_corrects_a_broken_link_creates_a_draft_and_undoes_both() {
     page.eval("document.querySelector('.about-panel button[lang=\"tr\"]').click()");
     page.eval("document.querySelectorAll('.about-panel [role=\"group\"] button')[1].click()");
     page.wait("document.documentElement.lang === 'tr' && document.documentElement.dataset.theme === 'dark'");
+    let kept = dir.path().join(".typeset/admin/preferences.json");
+    let start = std::time::Instant::now();
+    while !fs::read_to_string(&kept).is_ok_and(|it| it.contains("dark") && it.contains("\"tr\"")) {
+        assert!(start.elapsed() < Duration::from_secs(20), "it was not kept");
+        std::thread::sleep(Duration::from_millis(50));
+    }
     page.goto(&panel_url);
     page.wait("document.querySelector('h1.state') && document.documentElement.lang === 'tr' && document.documentElement.dataset.theme === 'dark'");
 
@@ -223,8 +231,10 @@ fn click(page: &mut Page, selector: &str, text: &str) {
     let find = format!(
         "[...document.querySelectorAll('{selector}')].find((it) => it.textContent.trim().startsWith('{text}') && !it.disabled)"
     );
-    page.wait(&find);
-    page.eval(&format!("{find}.click()"));
+    // Found and pressed at once: it may be drawn anew in between.
+    page.wait(&format!(
+        "((it) => {{ it?.click(); return !!it; }})({find})"
+    ));
 }
 
 /// Writes into a field as somebody does.
@@ -459,15 +469,16 @@ fn a_page_is_written_with_its_preview_details_and_corrections() {
         "window.heard = []; addEventListener('message', ({ data }) => window.heard.push(data.typeset)); \
          document.querySelector('.nav a[href=\"/content\"]').click()",
     );
-    // The list leads to the editor.
+    // The list leads to the editor; there the text can be seen as Typst.
     click(&mut page, ".rows .name", "First");
     page.wait("location.pathname === '/edit/content/notes/first.typ'");
     page.wait("window.heard.includes('ready')");
-    page.wait("document.querySelector('.big input')?.value === 'First'");
+    page.wait("document.querySelector('.write-page')?.getAttribute('aria-busy') === 'false'");
+    click(&mut page, ".write-seg button", "Side by side");
     page.wait("document.querySelector('.folded')");
     assert_eq!(page.text(".ty-head"), "= Part");
 
-    // Without errors it saves itself, and the preview follows without loading
+    // Without errors it saves itself, and the page follows without loading
     // again.
     page.eval("window.heard = []; document.querySelector('.cm-content').focus()");
     press(&mut page, "End", "ctrlKey: true");
@@ -476,22 +487,25 @@ fn a_page_is_written_with_its_preview_details_and_corrections() {
     type_text(&mut page, "More words.");
     page.wait("window.heard.includes('updated')");
     wait_for_file("More words.");
-    page.wait("window.lost && document.body.innerText.includes('saved, ')");
+    let is_saved = "document.querySelector('.write-state').textContent.startsWith('Saved') \
+                    && document.querySelector('.write-save').disabled";
+    page.wait(&format!("window.lost && {is_saved}"));
     assert_eq!(page.eval("window.heard.includes('ready')"), false);
 
     // An error is said under its line and corrected; until then nothing is
     // saved.
     type_text(&mut page, " #strog[x]");
     page.wait("document.querySelector('.note.error')?.textContent.includes('strong')");
-    page.wait("document.querySelector('.frames .stale')");
     assert!(!read().contains("strog"));
     press(&mut page, ".", "ctrlKey: true");
     page.wait("!document.querySelector('.note')");
     wait_for_file("#strong[x]");
 
     // The form writes its field and nothing else.
-    fill(&mut page, ".big input", "New name");
-    click(&mut page, ".details .act", "Add");
+    click(&mut page, ".write-about", "Details");
+    page.wait("document.querySelector('.about .big input')?.value === 'First'");
+    fill(&mut page, ".about .big input", "New name");
+    click(&mut page, ".about .details .act", "Add");
     page.wait("document.querySelector('.pop .choices')");
     fill(&mut page, ".pop .picking input", "typst");
     click(&mut page, ".pop .choices button", "New: typst");
@@ -503,81 +517,196 @@ fn a_page_is_written_with_its_preview_details_and_corrections() {
         "{text}"
     );
     assert!(text.ends_with("More words. #strong[x]"), "{text}");
+    page.wait("document.querySelector('.write-top h1').textContent === 'New name'");
+    let close_sheet = |page: &mut Page| {
+        page.eval("document.querySelector('.about .sheet-top button').click()");
+        page.wait("!document.querySelector('.about')");
+    };
+    close_sheet(&mut page);
 
-    // What is put in comes after the paragraph, with the import it needs.
-    page.eval("document.body.click(); document.querySelectorAll('.pop').forEach((it) => it.hidePopover?.())");
-    click(&mut page, ".insert button", "Table");
-    page.eval("document.querySelector('.pop .grid').click()");
-    wait_for_file("table.header([Heading 1]");
-    click(&mut page, ".insert button", "Link");
-    click(&mut page, ".pop .choices button", "Home");
-    wait_for_file("#page-link(\"../index.typ\")");
-    assert!(read().starts_with("#import \"@typeset/web:0.1.0\": page-link\n"));
-
-    // Undo takes it back, all in one history.
+    // What the form wrote is undone with the keys of the text.
     page.eval("document.querySelector('.cm-content').focus()");
     press(&mut page, "z", "ctrlKey: true");
-    page.wait("!document.querySelector('.cm-content').textContent.includes('page-link')");
+    page.wait("!document.querySelector('.cm-content').textContent.includes('\"typst\"')");
+
+    // Names are suggested.
+    press(&mut page, "End", "ctrlKey: true");
+    type_text(&mut page, " #stro");
+    page.wait(
+        "document.querySelector('.cm-tooltip-autocomplete li')?.textContent.startsWith('strong')",
+    );
+    press(&mut page, "Escape", "");
+    press(&mut page, "z", "ctrlKey: true");
+    page.wait("!document.querySelector('.cm-content').textContent.includes('#stro ')");
+    page.wait(is_saved);
 
     // Changed elsewhere meanwhile: somebody chooses which one stays.
-    page.wait("document.querySelector('.saved').textContent.startsWith('saved')");
-    click(&mut page, ".foot label", "save automatically");
+    click(&mut page, ".write .dots", "");
+    click(&mut page, ".pop button", "Stop saving by itself");
+    page.eval("document.querySelector('.cm-content').focus()");
     type_text(&mut page, "Mine.");
+    page.wait("document.querySelector('.write-state').textContent.startsWith('Not saved')");
     write(
         dir.path(),
         first,
         "#metadata((title: \"Theirs\"))<frontmatter>\nTheirs.\n",
     );
-    page.wait(
-        "document.querySelector('.source > .stale')?.textContent.includes('changed elsewhere')",
-    );
+    page.wait("document.querySelector('.write-alert')?.textContent.includes('changed elsewhere')");
     assert!(read().contains("Theirs."));
-    click(&mut page, ".source > .stale .act", "The one in the file");
+    click(&mut page, ".write-alert button", "The one in the file");
     page.wait("document.querySelector('.cm-content').textContent.includes('Theirs.')");
-    page.wait("document.querySelector('.big input').value === 'Theirs'");
+    page.wait("document.querySelector('.write-top h1').textContent === 'Theirs'");
 
     // What is not saved waits while another screen is open.
     page.eval("document.querySelector('.cm-content').focus()");
     press(&mut page, "End", "ctrlKey: true");
     type_text(&mut page, "Unsaved.");
-    page.eval("document.querySelector('.crumb a').click()");
+    page.wait("document.querySelector('.write-state').textContent.startsWith('Not saved')");
+    page.eval("document.querySelector('.write-back').click()");
     page.wait("location.pathname === '/content'");
+    page.wait("document.querySelector('.toast')?.textContent.includes('is not saved')");
     assert!(!read().contains("Unsaved."));
     click(&mut page, ".rows .name", "Theirs");
     page.wait("document.querySelector('.cm-content')?.textContent.includes('Unsaved.')");
+    // The key works wherever the focus is.
+    page.eval("document.querySelector('.write-about').focus()");
     press(&mut page, "s", "ctrlKey: true");
     wait_for_file("Unsaved.");
+    page.wait(is_saved);
 
     // A date without a time is shown where one with a time is asked for.
-    page.eval("document.querySelector('.crumb a').click()");
+    page.eval("document.querySelector('.write-back').click()");
     click(&mut page, ".rows .name", "A day");
-    page.wait("document.querySelector('.details input[type=date]')?.value === '2026-03-04'");
-    page.eval("document.querySelector('.crumb a').click()");
-    click(&mut page, ".rows .name", "Theirs");
-    page.wait("document.querySelector('.big input')?.value === 'Theirs'");
+    click(&mut page, ".write-about", "Details");
+    page.wait("document.querySelector('.about input[type=date]')?.value === '2026-03-04'");
+    close_sheet(&mut page);
 
-    // A phone shows one of the three, and nothing sticks out.
+    // On a phone nothing sticks out.
     page.resize(390, 844);
-    for (tab, shown) in [
-        ("Preview", ".proof"),
-        ("Details", ".details"),
-        ("Text", ".insert"),
+    for (view, shown) in [
+        ("Page", ".write-page"),
+        ("Side by side", ".write-page"),
+        ("Typst", ".write-text"),
     ] {
-        click(&mut page, ".desk-edit > .seg button", tab);
+        click(&mut page, ".write-seg button", view);
         page.wait(&format!(
             "document.querySelector('{shown}').getClientRects()[0]?.height > 0"
         ));
         assert_eq!(
             page.eval("document.documentElement.scrollWidth"),
             390,
-            "{tab}"
+            "{view}"
         );
     }
+    click(&mut page, ".foot-opens button", "Details");
+    page.wait("document.querySelector('.about .big input')?.value === 'A day'");
+    assert_eq!(page.eval("document.documentElement.scrollWidth"), 390);
 
     page.problems
         .retain(|it| !it.contains("the document's frame is sandboxed"));
     assert_eq!(page.problems, Vec::<String>::new());
     assert!(server.interrupt(Duration::from_secs(5)));
+}
+
+#[test]
+fn a_page_is_seen_beside_its_original_in_other_widths_and_as_a_pdf() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let path = "content/tr/first.typ";
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (
+            "content/first.typ",
+            "#metadata((title: \"First\"))<frontmatter>\n\nIn English.\n",
+        ),
+        (
+            path,
+            "#metadata((title: \"İlk\"))<frontmatter>\n\nTürkçesi.\n\n#let x = 1\n\nSon söz.\n",
+        ),
+    ]);
+    write(dir.path(), "site.toml", TWO_LANGUAGES);
+    let read = || fs::read_to_string(dir.path().join(path)).unwrap();
+    let (_server, link) = Server::admin(dir.path());
+    let mut page = Page::open(&browser);
+    page.goto(&link);
+    page.wait("document.querySelector('.nav')");
+    in_english(&mut page);
+    let host = link.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
+
+    // An address leads to a line: on the page, else in the text.
+    page.goto(&format!("{host}/edit/{path}#7"));
+    in_frame(
+        &mut page,
+        "document.getAnimations().some((it) => it.effect.target.textContent.startsWith('Son söz'))",
+    );
+    page.wait("document.querySelector('.write-page')?.getAttribute('aria-busy') === 'false'");
+
+    // The original is beside it, and goes away again.
+    page.eval("window.open = () => (window.tab = { close() {} })");
+    push(
+        &mut page,
+        ".write-top button[aria-pressed=false].write-dark",
+    );
+    page.wait(
+        "new URL(document.querySelector('.write-original iframe').src).pathname === '/first/'",
+    );
+    page.wait(
+        "document.querySelector('.write-original').getBoundingClientRect().right \
+         <= document.querySelector('.write-page').getBoundingClientRect().left",
+    );
+    push(&mut page, ".write-top button[aria-pressed=true].write-dark");
+    page.wait("!document.querySelector('.write-original')");
+
+    // As wide as a phone.
+    push(&mut page, ".write-widths button[aria-label=Phone]");
+    page.wait("document.querySelector('.write-page').clientWidth === 390");
+    assert_eq!(in_frame(&mut page, "innerWidth"), 390);
+    push(&mut page, ".write-widths button[aria-label=Wide]");
+
+    // The menu makes a PDF of what is written now.
+    click(&mut page, ".write .dots", "");
+    click(&mut page, ".pop button", "Open its PDF");
+    page.wait("window.tab?.location?.includes('/_typeset/draft/')");
+    let tab = page.eval("window.tab.location");
+    let pdf = Command::new("curl")
+        .args(["-sD-", "-o/dev/null", tab.as_str().unwrap()])
+        .output()
+        .unwrap();
+    let head = String::from_utf8_lossy(&pdf.stdout).to_lowercase();
+    assert!(head.contains("content-type: application/pdf"), "{head}");
+
+    // A picture that is dropped on the page comes after the part it is below.
+    in_frame(
+        &mut page,
+        "(() => {
+           const dataTransfer = new DataTransfer();
+           dataTransfer.items.add(new File(['<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\"/>'], 'Dot.svg', { type: 'image/svg+xml' }));
+           const one = [...document.querySelectorAll('p')].find((it) => it.textContent === 'Türkçesi.');
+           const { left, bottom } = one.getBoundingClientRect();
+           one.dispatchEvent(new DragEvent('drop', { dataTransfer, clientX: left, clientY: bottom + 1, bubbles: true, cancelable: true }));
+           return true;
+         })()",
+    );
+    let start = std::time::Instant::now();
+    while !read().contains("Türkçesi.\n\n#image(\"dot.svg\", alt: \"\")\n\n#let x = 1") {
+        assert!(start.elapsed() < Duration::from_secs(20), "{}", read());
+        std::thread::sleep(Duration::from_millis(50));
+    }
+
+    // It can be deleted from here, and then there is none.
+    click(&mut page, ".write .dots", "");
+    click(&mut page, ".pop button", "Delete");
+    page.wait("document.querySelector('dialog[open]')");
+    click(&mut page, "dialog[open] .btn", "Delete");
+    page.wait("location.pathname === '/content'");
+    assert!(!dir.path().join(path).exists());
+    assert_eq!(page.problems, Vec::<String>::new());
+    page.goto(&format!("{host}/edit/{path}"));
+    page.wait("document.querySelector('.write-note h1')?.textContent === 'There is no such page.'");
 }
 
 /// A key pressed in what has the focus, also in a frame.
@@ -804,8 +933,10 @@ fn push(page: &mut Page, selector: &str) {
     let find = format!(
         "[...document.querySelectorAll(\"{selector}\")].find((it) => !it.disabled && it.getClientRects().length)"
     );
-    page.wait(&find);
-    page.eval(&format!("{find}.click()"));
+    // Found and pressed at once: it may be drawn anew in between.
+    page.wait(&format!(
+        "((it) => {{ it?.click(); return !!it; }})({find})"
+    ));
 }
 
 /// Opens `path` in the editor that writes on the page.
@@ -813,7 +944,7 @@ fn open_to_write(page: &mut Page, link: &str, path: &str) {
     page.goto(link);
     page.wait("document.querySelector('main h1')");
     let host = link.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
-    page.goto(&format!("{host}/write/{path}"));
+    page.goto(&format!("{host}/edit/{path}"));
     page.wait("document.querySelector('.write-page')?.getAttribute('aria-busy') === 'false'");
 }
 
@@ -1529,7 +1660,7 @@ fn sections_move_on_the_map_and_notes_stay_beside_them() {
         std::thread::sleep(Duration::from_millis(50));
     }
     let host = link.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
-    page.goto(&format!("{host}/write/{path}"));
+    page.goto(&format!("{host}/edit/{path}"));
     page.wait("document.querySelector('.side-card.own textarea')?.value === 'Ask Ada about this'");
     page.wait(&format!("document.querySelector(\"{kept}\")"));
     assert!(!fs::read_to_string(&file).unwrap().contains("Ada"));
@@ -1724,12 +1855,15 @@ fn pictures_are_uploaded_described_used_and_deleted() {
     click(&mut page, ".info button", "Put into a page");
     click(&mut page, ".info .choices button", "First");
     page.wait("location.pathname === '/edit/content/notes/first.typ'");
-    wait_for(note, "gunesli-gun.svg\", alt: \"what is in the picture\")");
+    wait_for(note, "gunesli-gun.svg\", alt: \"\")");
     // Dropped into the text it goes beside the page.
+    click(&mut page, ".write-seg button", "Typst");
     drop(&mut page, ".cm-content", "Beside.svg");
     wait_for(note, "#image(\"beside.svg\", alt: \"");
     assert!(root.join("content/notes/beside.svg").exists());
 
+    page.eval("document.querySelector('.write-back').click()");
+    page.wait("document.querySelector('.nav')");
     page.eval("document.querySelector('.nav a[href=\"/media\"]').click()");
     let frame = |name: &str| format!("document.querySelector('.frame[data-key$=\"{name}\"]')");
     page.wait(&frame("beside.svg"));
@@ -2162,8 +2296,10 @@ fn everything_is_found_from_one_field_and_by_keys() {
     page.wait(&format!("{first}?.querySelector('.snippet mark')"));
     press(&mut page, "Enter", "");
     page.wait("location.pathname === '/edit/content/other.typ'");
-    page.wait("document.querySelector('.cm-activeLine')?.textContent.startsWith('A lantern')");
-    page.wait("document.querySelector('.cm-focused')");
+    in_frame(
+        &mut page,
+        "document.getAnimations().some((it) => it.effect.target.textContent.startsWith('A lantern'))",
+    );
 
     // A setting: its field has the focus.
     find(&mut page, "avif quality");
@@ -2267,18 +2403,19 @@ fn on_a_server_the_owner_comes_in_with_a_password() {
     page.goto(&format!("{url}/edit/content/note.typ"));
     page.wait("document.querySelector('#code')");
     assert_eq!(page.eval("document.body.innerText.includes('Note')"), false);
+    assert_eq!(barriers(&mut page), Vec::<String>::new());
     log_in(&mut page);
     // It goes on to where they wanted to be; scripts do not see the cookies.
     page.wait(
-        "location.pathname === '/edit/content/note.typ' && document.querySelector('.cm-content')",
+        "location.pathname === '/edit/content/note.typ' && document.querySelector('.write-page')",
     );
     assert_eq!(page.eval("document.cookie"), "");
 
-    in_english(&mut page);
-
-    // The preview comes through its own gate.
-    click(&mut page, "button, [role=tab]", "Preview");
+    // The page comes through its own gate.
     page.wait("document.querySelector('iframe')?.src.includes('/_typeset/draft/')");
+    page.eval("document.querySelector('.write-back').click()");
+    page.wait("document.querySelector('.panel-menu')");
+    in_english(&mut page);
     let wide = "document.documentElement.scrollWidth";
     for path in [
         "/",
@@ -2312,6 +2449,7 @@ fn on_a_server_the_owner_comes_in_with_a_password() {
         "fetch('/api/v1/leave', { method: 'POST', headers: { 'x-typeset-token': \
          document.querySelector('meta[name=typeset-token]').content } }).then((it) => it.status)",
     );
+    click(&mut page, ".write-seg button", "Typst");
     page.eval("document.querySelector('.cm-content').focus()");
     press(&mut page, "End", "ctrlKey: true");
     type_text(&mut page, " and more");
@@ -2341,4 +2479,331 @@ fn on_a_server_the_owner_comes_in_with_a_password() {
     click(&mut page, ".rows-of button", "Leave");
     page.wait("document.querySelector('#code')");
     assert!(server.interrupt(Duration::from_secs(5)));
+}
+
+/// A site with something on every screen: pages in two languages, terms, a
+/// menu, data, a picture, an error, something deleted and a git repository.
+fn full_site() -> tempfile::TempDir {
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (
+            "content/first.typ",
+            "#metadata((title: \"First\", date: datetime(year: 2026, month: 3, day: 4), tags: (\"one\", \"two\")))<frontmatter>\n\n= Part\n\nSome words, *bold* ones.\n\n- one\n- two\n\n#image(\"dot.svg\", alt: \"A dot\")\n\n#table(columns: 2, [a], [b])\n\n== More\n\nThe end.\n",
+        ),
+        ("content/dot.svg", DOT),
+        (
+            "content/tr/first.typ",
+            "#metadata((title: \"İlk\", draft: true))<frontmatter>\nTürkçesi.\n",
+        ),
+        (
+            "content/old.typ",
+            "#metadata((title: \"Old\"))<frontmatter>\nOld.\n",
+        ),
+        (
+            "data/people.toml",
+            "[[people]]\nname = \"Ada\"\nborn = 1815\n",
+        ),
+        (".gitignore", "/dist/\n/.typeset/\n"),
+    ]);
+    let root = dir.path();
+    write(
+        root,
+        "site.toml",
+        &format!("{TWO_LANGUAGES}\n[[menu.main]]\ntitle = \"First\"\nurl = \"/first/\"\n"),
+    );
+    git(root, &["init", "-q", "-b", "main"]);
+    git(root, &["config", "user.name", "Test"]);
+    git(root, &["config", "user.email", "test@example.com"]);
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-qm", "First"]);
+    write(
+        root,
+        "content/index.typ",
+        "#metadata((title: \"Home\"))<frontmatter>\nHome again\n",
+    );
+    dir
+}
+
+const DOT: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\"><circle cx=\"15\" cy=\"15\" r=\"9\"/></svg>";
+
+/// The screens, with what is there once they are drawn.
+const SCREENS: [(&str, &str); 13] = [
+    ("/", "h1.state"),
+    ("/content", ".rows .name"),
+    (
+        "/content/translations",
+        "main table, main .rows, main [role=grid]",
+    ),
+    ("/content/calendar", "main h2, main table, main [role=grid]"),
+    (
+        "/content/trash",
+        "main .rows-of li, main .rows .line, main li",
+    ),
+    ("/media", ".frame"),
+    ("/data", "main table"),
+    ("/data/people.toml", "main input"),
+    ("/terms", "main h1"),
+    ("/menus", "main h1"),
+    ("/theme", ".looking iframe"),
+    ("/settings", "main .sets input"),
+    ("/publish", "main h1"),
+];
+
+/// What stands over a screen: where, what is pressed, and what then opens.
+const OVER: [(&str, &str, &str); 11] = [
+    ("/content", ".rows .dots", ".pop"),
+    ("/", ".panel-menu", ".about-panel"),
+    ("/", ".find", "dialog[open] .palette input, .palette input"),
+    ("/media", ".frame", ".info"),
+    ("/edit/content/first.typ", ".write-page", ".strip"),
+    ("/edit/content/first.typ", ".write .dots", ".pop"),
+    ("/edit/content/first.typ", ".strip .add", ".add-list"),
+    ("/edit/content/first.typ", ABOUT, ".about .big input"),
+    (
+        "/edit/content/first.typ",
+        ".write-seg button:nth-child(2)",
+        ".cm-content",
+    ),
+    ("/edit/content/tr/first.typ", ".write-page", ".strip"),
+    (
+        "/edit/content/wrong.typ",
+        ".write-page",
+        ".write-foot [role=alert], .write-top",
+    ),
+];
+const ABOUT: &str = ".write-about, .foot-opens button";
+
+/// What keeps somebody from using what the page shows now.
+fn barriers(page: &mut Page) -> Vec<String> {
+    let axe = include_str!("../../../third_party/axe-core/axe.min.js");
+    page.eval(&format!("{axe}; 0"));
+    let found = page.eval(
+        "axe.run(document, { iframes: false, resultTypes: ['violations'] }).then(({ violations }) => \
+           violations.flatMap(({ id, nodes }) => nodes.map((it) => `${id}: ${it.html.slice(0, 160)} ${it.failureSummary.split('\\n')[1]}`)))",
+    );
+    let found = found.as_array().unwrap().iter();
+    found.map(|it| it.as_str().unwrap().to_owned()).collect()
+}
+
+/// Finds nothing wrong on any screen, with the rules of axe-core for WCAG 2.2
+/// AA and good practice.
+fn no_barriers(width: u32, height: u32, scheme: &str) {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let dir = full_site();
+    let (_server, link) = Server::admin(dir.path());
+    let host = link.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
+    let mut page = Page::open(&browser);
+    page.resize(width, height);
+    page.call(
+        "Emulation.setEmulatedMedia",
+        serde_json::json!({ "features": [
+            { "name": "prefers-color-scheme", "value": scheme },
+            { "name": "prefers-reduced-motion", "value": "reduce" },
+        ] }),
+    );
+    page.goto(&link);
+    page.wait("document.querySelector('.panel-menu')");
+    in_english(&mut page);
+    let status = page.eval(
+        "fetch('/api/v1/trash', { method: 'POST', body: JSON.stringify({ paths: ['content/old.typ'] }), headers: { \
+         'content-type': 'application/json', 'x-typeset-token': document.querySelector('meta[name=typeset-token]').content } }).then((it) => it.status)",
+    );
+    assert_eq!(status, 200);
+    // The site was built once without it: there is something to show.
+    write(
+        dir.path(),
+        "content/wrong.typ",
+        "#metadata((title: \"Wrong\"))<frontmatter>\n#nothing-there\n",
+    );
+    page.wait("document.querySelector('.wrong')");
+    let mut wrong = Vec::new();
+    let screens = SCREENS.map(|(path, there)| (path, "", there));
+    for (path, press, there) in screens.into_iter().chain(OVER) {
+        page.goto(&format!("{host}{path}"));
+        page.wait(&format!("location.pathname === '{path}'"));
+        // Pressed first, if something is to be, and then looked for.
+        let start = std::time::Instant::now();
+        let find = format!(
+            "(() => {{
+               if (document.querySelector('.write-page[aria-busy=true]') && !document.querySelector('.write-foot [role=alert]')) return false;
+               const button = [...document.querySelectorAll(`{press}` || `body`)].find((it) => !it.disabled && it.getClientRects().length);
+               if (`{press}` && !window.pressed && button) (window.pressed = button).click();
+               return (!`{press}` || !!window.pressed) && !!document.querySelector(`{there}`);
+             }})()"
+        );
+        while page.eval(&find) == false && start.elapsed() < Duration::from_secs(15) {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        if page.eval(&find) == false {
+            wrong.push(format!("{path} {press}: there is no {there}"));
+            continue;
+        }
+        // What fades in is looked at once it is there.
+        page.wait("document.getAnimations().every((it) => it.playState !== 'running')");
+        let found = barriers(&mut page);
+        wrong.extend(found.iter().map(|it| format!("{path} {press}: {it}")));
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} findings\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn no_screen_has_a_barrier() {
+    no_barriers(1440, 900, "light");
+}
+
+#[test]
+fn no_screen_has_a_barrier_on_a_phone_in_the_dark() {
+    no_barriers(390, 844, "dark");
+}
+
+#[test]
+fn everything_on_a_screen_is_reached_with_tab_and_seen() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let dir = full_site();
+    let (_server, link) = Server::admin(dir.path());
+    let host = link.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
+    let mut page = Page::open(&browser);
+    page.resize(1440, 900);
+    page.goto(&link);
+    page.wait("document.querySelector('.panel-menu')");
+    in_english(&mut page);
+    let mut wrong = Vec::new();
+    for (path, there) in SCREENS {
+        // The preview is a page of its own; the trash is empty here.
+        if path == "/theme" || path == "/content/trash" {
+            continue;
+        }
+        page.goto(&format!("{host}{path}"));
+        page.wait(&format!(
+            "location.pathname === '{path}' && document.querySelector('{there}')"
+        ));
+        // What takes the focus with Tab; of radio buttons only one does.
+        page.eval(
+            "window.look = (el) => { const { outlineStyle, outlineWidth, boxShadow, borderColor, backgroundColor } = getComputedStyle(el); \
+               return [outlineStyle === 'none' ? '' : outlineWidth, boxShadow, borderColor, backgroundColor].join(); }; \
+             window.all = [...document.querySelectorAll('a[href], button, input, textarea, select, summary, [tabindex]')] \
+               .filter((it) => it.tabIndex >= 0 && !it.disabled && it.type !== 'radio' && it.checkVisibility({ visibilityProperty: true })); \
+             window.plain = new Map(all.map((it) => [it, look(it)])); window.met = new Set(); 0",
+        );
+        let count = page.eval("all.length").as_u64().unwrap();
+        for _ in 0..count + 12 {
+            key(&mut page, "Tab", 9, 0);
+            page.eval("met.add(document.activeElement); 0");
+            let is_seen = page.eval(
+                "(() => { const it = document.activeElement; \
+                   if (it === document.body || !plain.has(it)) return ''; \
+                   const { top, bottom, left, right } = it.getBoundingClientRect(); \
+                   if (bottom < 1 || top > innerHeight - 1 || right < 1 || left > innerWidth - 1) return `not in view: ${it.outerHTML.slice(0, 120)}`; \
+                   return look(it) === plain.get(it) ? `looks the same: ${it.outerHTML.slice(0, 120)}` : ''; })()",
+            );
+            let is_seen = is_seen.as_str().unwrap();
+            if !is_seen.is_empty() {
+                wrong.push(format!("{path}: {is_seen}"));
+            }
+            if page.eval("all.every((it) => !it.isConnected || met.has(it))") == true {
+                break;
+            }
+        }
+        let missed = page.eval(
+            "all.filter((it) => it.isConnected && !met.has(it)).map((it) => it.outerHTML.slice(0, 120))",
+        );
+        for it in missed.as_array().unwrap() {
+            wrong.push(format!("{path}: never reached: {it}"));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} findings\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+/// Goes on with Tab until what has the focus is `wanted`.
+fn tab_to(page: &mut Page, wanted: &str) {
+    for _ in 0..60 {
+        if page.eval(&format!("!!document.activeElement.matches('{wanted}')")) == true {
+            return;
+        }
+        key(page, "Tab", 9, 0);
+    }
+    panic!("Tab does not lead to {wanted}");
+}
+
+#[test]
+fn a_page_is_made_and_written_without_a_mouse() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let dir = full_site();
+    let (_server, link) = Server::admin(dir.path());
+    let mut page = Page::open(&browser);
+    page.resize(1440, 900);
+    page.goto(&link);
+    page.wait("document.querySelector('.panel-menu')");
+    in_english(&mut page);
+    // The keys work once the site is known.
+    page.wait("document.querySelector('h1.state')");
+
+    // A new page: N, its title, Enter.
+    key(&mut page, "n", 78, 0);
+    page.wait("document.querySelector('dialog[open]') && document.activeElement.matches('dialog[open] input')");
+    type_text(&mut page, "By hand");
+    key(&mut page, "Enter", 13, 0);
+    page.wait("location.pathname.endsWith('/by-hand.typ')");
+    page.wait("document.querySelector('.write-page')?.getAttribute('aria-busy') === 'false'");
+    let path = page.eval("decodeURI(location.pathname).slice('/edit/'.length)");
+    let file = dir.path().join(path.as_str().unwrap());
+
+    // Tab leads into the page; what is written there is made bold with a key.
+    tab_to(&mut page, "iframe");
+    in_frame(&mut page, "document.activeElement.isContentEditable");
+    type_text(&mut page, "Written ");
+    key(&mut page, "b", 66, 2);
+    type_text(&mut page, "by keys");
+    key(&mut page, "b", 66, 2);
+    key(&mut page, "s", 83, 2);
+    let wait_for = |wanted: &str| {
+        let start = std::time::Instant::now();
+        while !fs::read_to_string(&file).unwrap().contains(wanted) {
+            let now = fs::read_to_string(&file).unwrap();
+            assert!(
+                start.elapsed() < Duration::from_secs(20),
+                "{now}\nis without\n{wanted}"
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    wait_for("Written *by keys*");
+
+    // "/" in an empty line puts a part in; the arrows go through them.
+    key(&mut page, "Enter", 13, 0);
+    type_text(&mut page, "/");
+    page.wait("document.activeElement.closest('.add-list, .pop')");
+    type_text(&mut page, "quote");
+    key(&mut page, "Enter", 13, 0);
+    in_frame(&mut page, "document.activeElement.closest('blockquote')");
+    type_text(&mut page, "Said once.");
+    key(&mut page, "s", 83, 2);
+    wait_for("Said once.");
+    let text = fs::read_to_string(&file).unwrap();
+    assert!(text.contains("#quote(block: true)["), "{text}");
+
+    // Out of the text again, to the buttons after it.
+    key(&mut page, "Escape", 27, 0);
+    tab_to(&mut page, ".write-back");
+    key(&mut page, "Enter", 13, 0);
+    page.wait("location.pathname === '/content'");
 }

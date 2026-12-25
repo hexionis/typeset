@@ -71,7 +71,7 @@ export function Trash() {
               </button>
               <button
                 class="act"
-                aria-label={t(`Kalıcı olarak sil: ${name(it)}`, `Delete ${name(it)} for good`)}
+                aria-label={t(`Kalıcı olarak sil: ${name(it)}`, `Delete for good: ${name(it)}`)}
                 onClick={() => setSure([it])}
               >
                 {t("Kalıcı olarak sil", "Delete for good")}

@@ -16,6 +16,9 @@
 // one that is pressed, and gets `{ typeset: "looks", looks, version }` about what is
 // selected, `{ typeset: "ask", name }` when a key asks for one of its menus.
 //
+// Pictures that are pasted or dropped go to it as `{ typeset: "files", files,
+// after }`, with the start of the block they were dropped below.
+//
 // `{ typeset: "away" }` says that somebody writes in one of its own fields.
 //
 // For its map and margin it gets `{ typeset: "places", spots, version, y,
@@ -125,8 +128,12 @@
   /** Scrolls to the block at `start`, below what stays at the top. */
   const showBlock = (start) => {
     const block = blocks.find((it) => it.start === start);
-    const top = block && outerOf(block)[0]?.getBoundingClientRect().top;
-    if (top === undefined) return;
+    const el = block && outerOf(block)[0];
+    if (!el) return;
+    const { top } = el.getBoundingClientRect();
+    // It stands out for a moment.
+    const line = (colour) => ({ outline: `3px solid ${colour}`, outlineOffset: "6px" });
+    el.animate([line("#ffbe0b"), line("#ffbe0b"), line("transparent")], 2400);
     const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
     scrollTo({ top: top + scrollY - Math.min(110, innerHeight / 6), behavior: isStill ? "instant" : "smooth" });
   };
@@ -525,7 +532,9 @@
       field.el.setAttribute("role", "textbox");
       field.el.setAttribute("aria-label", words.field ?? "");
     }
-    if (document.activeElement !== field.el) field.el.focus({ preventScroll: true });
+    // Nobody was here yet: the browser would refuse it.
+    const mayFocus = document.hasFocus() || navigator.userActivation?.hasBeenActive !== false;
+    if (document.activeElement !== field.el && mayFocus) field.el.focus({ preventScroll: true });
     if (typeof spot === "number") setCaret(field, spot);
     else if (spot) {
       const at = spotFrom(spot.x, spot.y);
@@ -1418,6 +1427,20 @@
     enter(made, 0);
   };
 
+  // Tab from the editor leads to the text, not to the site's links: they are
+  // words here. Esc and then Tab goes on from there.
+  let isOutside = true;
+  addEventListener("blur", (event) => event.target === window && (isOutside = true));
+  addEventListener("pointerdown", () => (isOutside = false), true);
+  addEventListener("focusin", (event) => {
+    const isFirst = isOutside;
+    isOutside = false;
+    if (!isFirst || !isOn || open?.el.contains(event.target)) return;
+    const host = open?.host ?? inOrder()[0];
+    if (host) enterHost(host, 0);
+    else startBelow(Infinity);
+  });
+
   // ---- What the buttons do. ----
 
   /** A part without a text of its own that is chosen. */
@@ -1956,13 +1979,33 @@
     "paste",
     (event) => {
       if (!isOn) return;
+      const data = event.clipboardData;
+      // A table copied from a program is a picture too: its text is meant.
+      if (data.files.length && !data.types.includes("text/plain")) {
+        event.preventDefault();
+        return tell({ typeset: "files", files: [...data.files] });
+      }
       if (!open?.el.contains(selection().focusNode) && !cross()) return;
       event.preventDefault();
-      const data = event.clipboardData;
       const html = data.getData("text/html");
       const isCode = open.el.contains(selection().focusNode) && selection().focusNode.parentElement?.closest("code");
       const text = data.getData("text/plain");
       paste(html && !isCode ? fromHtml(html) : fromText(text));
+    },
+    true,
+  );
+  // Pictures go after the part they are dropped on.
+  const hasFiles = (event) => event.dataTransfer?.types.includes("Files");
+  addEventListener("dragover", (event) => hasFiles(event) && event.preventDefault(), true);
+  addEventListener(
+    "drop",
+    (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      if (!isOn) return;
+      const topOf = (block) => outerOf(block)[0]?.getBoundingClientRect().top ?? Infinity;
+      const after = blocks.findLast((block) => topOf(block) <= event.clientY)?.start;
+      tell({ typeset: "files", files: [...event.dataTransfer.files], after });
     },
     true,
   );

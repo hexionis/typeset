@@ -1,5 +1,6 @@
 // What can be done with pages: the menu of one, and what is asked before.
 
+import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 import {
@@ -80,7 +81,10 @@ export const missing = (page: Page, { seen }: Facts) => {
   return seen.languages.filter((lang) => !there.has(lang));
 };
 
-export function Menu({ page, facts, act }: { page: Page; facts: Facts; act: Act }) {
+type Item = (label: string, run: () => void) => ComponentChildren;
+
+/** `more`: what can be done with it only where the menu is. */
+export function Menu({ page, facts, act, more }: { page: Page; facts: Facts; act: Act; more?: (item: Item) => ComponentChildren }) {
   const site = useStore((state) => state.site);
   return (
     <Pop
@@ -115,6 +119,7 @@ export function Menu({ page, facts, act }: { page: Page; facts: Facts; act: Act 
             >
               {t("Sitede aç", "Open on the site")} <span aria-hidden="true">↗</span>
             </a>
+            {more?.(item)}
             {canChange(page) ? (
               <>
                 {item(t("Taşı ya da yeniden adlandır", "Move or rename"), () =>

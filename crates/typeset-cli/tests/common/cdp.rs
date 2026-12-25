@@ -74,6 +74,11 @@ impl Page {
         for domain in ["Page.enable", "Runtime.enable", "Log.enable"] {
             page.call(domain, json!({}));
         }
+        // Without it the page is sometimes taken for hidden, and is not drawn.
+        page.call(
+            "Emulation.setFocusEmulationEnabled",
+            json!({ "enabled": true }),
+        );
         page.resize(1280, 800);
         page
     }

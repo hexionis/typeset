@@ -12,16 +12,9 @@ import { clock, digits, language, low, many, slug } from "./_text";
 
 export function Shell({ children }: { children: ComponentChildren }) {
   const title = useStore((state) => state.seen?.title);
-  const lost = useStore((state) => state.lost);
   const at = useStore((state) => state.at);
   const letters = useStore((state) => state.letters);
   const sheet = useRef<HTMLElement>(null);
-  const pages = useStore((state) => state.seen?.pages);
-  const here = pages?.find((page) => editing(page.path) === at)?.path;
-  useEffect(() => {
-    if (here) opened(here);
-  }, [here]);
-  useKeys();
   useEffect(() => (sheet.current ? keepPlace(sheet.current) : undefined), []);
   return (
     <div class="shell">
@@ -48,48 +41,70 @@ export function Shell({ children }: { children: ComponentChildren }) {
           onClick={() => set({ dialog: "find" })}
         >
           <Sign d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M20 20l-4.7-4.7" />
-          <span>{t("Bul ya da yap", "Find or do")}</span>
+          <span>{t("Bul ya da yap", "Find or do")}</span>{" "}
           <kbd>Ctrl K</kbd>
         </button>
         <PanelMenu />
         <PublishLink />
       </header>
-      {lost && (
-        <p class="lost" role="alert">
-          {lost === "restarted" && onServer ? (
-            <>
-              {t("Oturumunuz bitmiş. ", "Your session has ended. ")}
-              <a href="/login" target="_blank" rel="noopener">
-                {t("Yeniden girin", "Come in again")}
-              </a>
-              {t(
-                ", sonra bu sekmeye dönün. Yazdıklarınız burada duruyor.",
-                ", then return to this tab. What you wrote is still here.",
-              )}
-            </>
-          ) : (
-          <Said
-            text={
-              lost === "restarted"
-                ? t(
-                    "Program yeniden başlatılmış. Panel için gösterdiği yeni bağlantıyı açın.",
-                    "The program was started again. Open the new link it shows for the panel.",
-                  )
-                : t(
-                    "Program yanıt vermiyor; `typeset admin` durmuş olabilir. Yapılanlar kaydedilmez.",
-                    "The program does not answer; `typeset admin` may have stopped. Nothing is saved.",
-                  )
-            }
-          />
-          )}
-        </p>
-      )}
+      <Lost />
       <main class="sheet" ref={sheet} tabIndex={-1}>
         {children}
       </main>
+    </div>
+  );
+}
+
+/** What there is on every screen, the one for writing too. */
+export function Everywhere() {
+  const at = useStore((state) => state.at);
+  const pages = useStore((state) => state.seen?.pages);
+  const here = pages?.find((page) => editing(page.path) === at)?.path;
+  useEffect(() => {
+    if (here) opened(here);
+  }, [here]);
+  useKeys();
+  return (
+    <>
       <Dialogs />
       <Toast />
-    </div>
+    </>
+  );
+}
+
+/** Says that the program is not there, or somebody has to come in again. */
+export function Lost() {
+  const lost = useStore((state) => state.lost);
+  if (!lost) return null;
+  return (
+    <p class="lost" role="alert">
+      {lost === "restarted" && onServer ? (
+        <>
+          {t("Oturumunuz bitmiş. ", "Your session has ended. ")}
+          <a href="/login" target="_blank" rel="noopener">
+            {t("Yeniden girin", "Come in again")}
+          </a>
+          {t(
+            ", sonra bu sekmeye dönün. Yazdıklarınız burada duruyor.",
+            ", then return to this tab. What you wrote is still here.",
+          )}
+        </>
+      ) : (
+        <Said
+        text={
+          lost === "restarted"
+            ? t(
+                "Program yeniden başlatılmış. Panel için gösterdiği yeni bağlantıyı açın.",
+                "The program was started again. Open the new link it shows for the panel.",
+              )
+            : t(
+                "Program yanıt vermiyor; `typeset admin` durmuş olabilir. Yapılanlar kaydedilmez.",
+                "The program does not answer; `typeset admin` may have stopped. Nothing is saved.",
+              )
+        }
+      />
+      )}
+    </p>
   );
 }
 
@@ -189,10 +204,11 @@ function PanelMenu() {
 export function useDark(): boolean {
   const theme = useStore((state) => state.theme);
   const [system] = useState(() => matchMedia("(prefers-color-scheme: dark)"));
-  const [dark, setDark] = useState(system.matches);
+  const [dark, setDark] = useState(() => system.matches);
   useEffect(() => {
     const follow = () => setDark(system.matches);
     system.addEventListener("change", follow);
+    follow();
     return () => system.removeEventListener("change", follow);
   }, []);
   return theme ? theme === "dark" : dark;
@@ -502,6 +518,7 @@ function Keys({ close }: { close: () => void }) {
         ["Ctrl S", t("Kaydet", "Save")],
         ["Ctrl .", t("Satırdaki hatayı düzelt", "Correct the error on the line")],
         ["F8", t("Sonraki hata", "The next error")],
+        ["Esc Tab", t("Yazıdan çık, düğmelere geç", "Leave the text for the buttons")],
       ],
     ],
     [
@@ -578,7 +595,8 @@ function useKeys() {
       )
         return;
       if (isCommand) {
-        if (key !== "z" || event.shiftKey || event.altKey) return;
+        // Who writes takes back what was written.
+        if (key !== "z" || event.shiftKey || event.altKey || get().at.startsWith("/edit/")) return;
         event.preventDefault();
         void undo();
       } else if (!event.altKey && get().letters) {

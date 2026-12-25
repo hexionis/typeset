@@ -325,13 +325,6 @@
   padding-top: 0;
   justify-content: flex-start;
 }
-.looking .proof {
-  grid-template-rows: 44px minmax(0, 1fr);
-  box-shadow: none;
-}
-.looking .ruler {
-  display: none;
-}
 .looking .frames {
   margin: 0;
   overflow: hidden;

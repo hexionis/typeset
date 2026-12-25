@@ -1,102 +1,9 @@
-/* ---- Writing: the text, the ruler, the page. ---- */
-.desk-edit {
-  display: grid;
-  grid: 52px minmax(0, 1fr) / minmax(0, 1.04fr) minmax(0, 1fr);
-  height: 100%;
-}
-.bar {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 0 18px 0 28px;
-  border-bottom: 1px solid var(--hair);
-  min-width: 0;
-}
-.crumb {
-  font-size: 15.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.crumb h1 {
-  display: inline;
-  font: inherit;
-  letter-spacing: inherit;
-  font-weight: 600;
-}
-.crumb a {
-  color: var(--ink-2);
-}
-.crumb a:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.saved {
-  white-space: nowrap;
-}
-.bar .end {
-  margin-left: auto;
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-.bar .btn {
-  height: 30px;
-  padding: 0 11px;
-  white-space: nowrap;
-}
-.writing {
-  container-type: inline-size;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  min-width: 0;
-  min-height: 0;
-}
-.source {
-  overflow: auto;
-  padding: 22px 0 0;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-  min-height: 0;
-}
-/* The form comes a moment after the text and goes above it: both are shown
-   together, so nothing moves under the reader's eyes. */
-.source.coming {
-  visibility: hidden;
-}
-.foot {
-  display: flex;
-  gap: 6px 20px;
-  align-items: center;
-  padding: 7px 28px 7px 64px;
-  min-height: 40px;
-  border-top: 1px solid var(--hair);
-  color: var(--ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-}
-/* The line numbers say it too. */
-@container (width < 680px) {
-  .foot .where {
-    display: none;
-  }
-}
-.foot .act {
-  margin-left: auto;
-}
+/* ---- Parts of the forms, the Typst text and the preview. ---- */
 .switch.small {
   font-size: 13.5px;
   color: var(--ink-2);
   gap: 8px;
   white-space: nowrap;
-}
-.foot .switch.small {
-  font-size: inherit;
-}
-.lone {
-  margin: -8px 28px 16px 64px;
 }
 
 /* ---- The details. ---- */
@@ -237,26 +144,6 @@
 /* What a text looks like is below it. */
 .inside label > :nth-child(n + 3) {
   grid-column: 2;
-}
-
-/* ---- What can be put in. ---- */
-.insert {
-  display: flex;
-  gap: 2px 16px;
-  margin: 0 28px 12px 64px;
-  flex-wrap: wrap;
-  color: var(--ink-2);
-  font-size: 13.5px;
-  align-items: center;
-}
-.insert > button {
-  min-height: 26px;
-}
-.insert > button:hover,
-.insert > [aria-expanded="true"] {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .picking {
   display: grid;
@@ -611,10 +498,9 @@
 .proof {
   background: var(--ground);
   display: grid;
-  grid-template-rows: 44px 26px minmax(0, 1fr);
+  grid-template-rows: 44px minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-  box-shadow: 1px 0 0 var(--line) inset;
 }
 .proof-bar {
   white-space: nowrap;
@@ -628,10 +514,6 @@
 }
 .proof-bar .row {
   gap: 16px;
-}
-.proof-bar .row + .row {
-  padding-left: 16px;
-  border-left: 1px solid var(--line);
 }
 .proof-bar .grow {
   flex: 1;
@@ -649,54 +531,6 @@
   text-underline-offset: 5px;
   text-decoration-thickness: 1.5px;
 }
-.ruler {
-  position: relative;
-  margin: 0 auto;
-  max-width: calc(100% - 36px);
-  height: 26px;
-}
-.ruler > div {
-  position: relative;
-  height: 26px;
-  overflow: hidden;
-  background:
-    repeating-linear-gradient(90deg, var(--ink-3) 0 1px, transparent 1px 50px) 0 100% / 100% 11px
-      no-repeat,
-    repeating-linear-gradient(90deg, var(--ink-3) 0 1px, transparent 1px 10px) 0 100% / 100% 5px
-      no-repeat;
-}
-.ruler > div span {
-  position: absolute;
-  top: 1px;
-  font: 420 10.5px/13px var(--mono);
-  font-variation-settings: "MONO" 1;
-  color: var(--ink-2);
-  padding-left: 4px;
-}
-.grip {
-  position: absolute;
-  right: -9px;
-  top: 0;
-  width: 18px;
-  height: 26px;
-  cursor: ew-resize;
-  touch-action: none;
-  border-radius: 3px;
-}
-.grip::before {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 5px;
-  width: 8px;
-  height: 21px;
-  background: var(--ink);
-  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
-  transition: scale var(--fast) var(--ease);
-}
-.grip:is(:hover, :active)::before {
-  scale: 1.25;
-}
 .frames {
   position: relative;
   margin: 0 18px;
@@ -710,10 +544,6 @@
   transform-origin: 50% 0;
   border: 0;
   background: #fff;
-}
-.frames iframe[title="PDF"] {
-  width: 100%;
-  height: 100%;
 }
 .frames .stale {
   position: absolute;
@@ -737,42 +567,6 @@
   font-size: 14px;
   line-height: 20px;
   border-radius: 4px;
-}
-.source > .stale {
-  margin: 0 28px 14px 64px;
-}
-
-/* Only the text. */
-[data-focus] .shell {
-  grid: 0 0 minmax(0, 1fr) 0 / 0 minmax(0, 1fr);
-}
-[data-focus] .top {
-  visibility: hidden;
-  overflow: hidden;
-  padding: 0;
-}
-[data-focus] .sheet {
-  border-radius: 0;
-}
-[data-focus] .desk-edit {
-  grid-template-columns: minmax(0, 1fr);
-}
-[data-focus] :is(.proof, .details, .insert, .lone) {
-  display: none;
-}
-[data-focus] .source {
-  padding-top: 60px;
-}
-[data-focus] .source > * {
-  max-width: 780px;
-  margin-inline: auto;
-}
-[data-focus] .code .cm-editor.cm-editor {
-  font-size: 15px;
-  line-height: 26px;
-}
-[data-focus] .code .cm-line:not(.cm-here) {
-  opacity: 0.45;
 }
 /* A choice of a few, and a word of a taxonomy. */
 .seg {
@@ -803,48 +597,7 @@
   color: var(--red);
 }
 
-.desk-edit > .seg {
-  display: none;
-}
-
-/* On a phone one of the three at a time; what can be put in stays above the
-   keyboard. */
 @media (max-width: 860px) {
-  .wide-only {
-    display: none;
-  }
-  .desk-edit {
-    grid: auto auto minmax(0, 1fr) / minmax(0, 1fr);
-  }
-  .bar {
-    padding: 6px 12px 6px 18px;
-    gap: 10px;
-  }
-  .bar .btn {
-    height: 40px;
-  }
-  .desk-edit > .seg {
-    display: flex;
-    margin: 8px 18px;
-  }
-  .desk-edit > .seg button {
-    flex: 1;
-    min-height: 40px;
-  }
-  .desk-edit:not([data-show="preview"]) .proof,
-  .desk-edit[data-show="preview"] .writing,
-  .desk-edit[data-show="text"] :is(.details, .lone),
-  .desk-edit[data-show="form"] :is(.code, .insert, .foot) {
-    display: none;
-  }
-  .proof {
-    box-shadow: none;
-  }
-  .source {
-    display: flex;
-    flex-direction: column;
-    padding-top: 10px;
-  }
   .code {
     flex: 1;
   }
@@ -865,24 +618,6 @@
   .code .cm-editor .cm-line.cm-line {
     padding-right: 14px;
   }
-  .insert {
-    order: 1;
-    flex: none;
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-    margin: 0;
-    padding: 0 18px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    background: var(--paper);
-    border-top: 1px solid var(--hair);
-    scrollbar-width: none;
-  }
-  .insert > button {
-    min-height: 44px;
-    white-space: nowrap;
-  }
   .details {
     margin: 0 18px;
     grid-template-columns: minmax(0, 1fr);
@@ -890,12 +625,5 @@
   }
   .details > .l:empty {
     display: none;
-  }
-  .foot {
-    padding: 6px 18px;
-    gap: 14px;
-  }
-  .source > .stale {
-    margin: 0 18px 10px;
   }
 }

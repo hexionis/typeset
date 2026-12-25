@@ -36,7 +36,7 @@
   cursor: pointer;
 }
 .palette [aria-selected="true"] {
-  background: color-mix(in srgb, var(--amber) 38%, transparent);
+  background: color-mix(in srgb, var(--amber) 28%, transparent);
 }
 .palette b {
   font-weight: 600;

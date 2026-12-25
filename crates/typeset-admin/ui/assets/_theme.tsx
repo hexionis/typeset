@@ -314,8 +314,6 @@ function Look({
                   ? t("Hata düzelince yenilenir.", "It follows once the error is corrected.")
                   : undefined)
               }
-              at={() => {}}
-              go={() => {}}
               follower={follower}
             />
           </aside>
