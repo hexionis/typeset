@@ -24,6 +24,7 @@ typst-pdf.workspace = true
 typst-html.workspace = true
 typst-assets.workspace = true
 unicode-math-class.workspace = true
+hayagriva.workspace = true
 typst-utils.workspace = true
 typst-kit.workspace = true
 comemo.workspace = true

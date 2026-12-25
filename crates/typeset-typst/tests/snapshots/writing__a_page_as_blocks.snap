@@ -1,6 +1,5 @@
 ---
 source: crates/typeset-typst/tests/writing.rs
-assertion_line: 223
 expression: blocks
 ---
 [
@@ -343,7 +342,8 @@ expression: blocks
         "item": {
           "start": 628,
           "depth": 1,
-          "ordered": true
+          "ordered": true,
+          "first": 1
         },
         "runs": [
           {
@@ -472,11 +472,18 @@ expression: blocks
     "start": 825,
     "end": 853,
     "name": "table",
+    "lines": "theme",
     "fields": [
       {
         "start": 845,
         "end": 846,
         "cell": 0,
+        "span": {
+          "columns": 1,
+          "rows": 1,
+          "right": true,
+          "down": false
+        },
         "runs": [
           {
             "text": "a"
@@ -487,6 +494,12 @@ expression: blocks
         "start": 850,
         "end": 851,
         "cell": 1,
+        "span": {
+          "columns": 1,
+          "rows": 1,
+          "right": false,
+          "down": false
+        },
         "runs": [
           {
             "text": "b"
@@ -587,6 +600,12 @@ expression: blocks
         "start": 1071,
         "end": 1075,
         "cell": 0,
+        "span": {
+          "columns": 1,
+          "rows": 1,
+          "right": true,
+          "down": false
+        },
         "runs": [
           {
             "text": "Left"
@@ -597,6 +616,12 @@ expression: blocks
         "start": 1077,
         "end": 1082,
         "cell": 1,
+        "span": {
+          "columns": 1,
+          "rows": 1,
+          "right": false,
+          "down": false
+        },
         "runs": [
           {
             "text": "Right"
@@ -610,11 +635,18 @@ expression: blocks
     "start": 1085,
     "end": 1219,
     "name": "table",
+    "lines": "theme",
     "fields": [
       {
         "start": 1133,
         "end": 1137,
         "cell": 0,
+        "span": {
+          "columns": 1,
+          "rows": 1,
+          "right": true,
+          "down": false
+        },
         "runs": [
           {
             "text": "Part"
@@ -625,6 +657,12 @@ expression: blocks
         "start": 1141,
         "end": 1146,
         "cell": 1,
+        "span": {
+          "columns": 1,
+          "rows": 1,
+          "right": false,
+          "down": false
+        },
         "runs": [
           {
             "text": "Count"
@@ -635,6 +673,12 @@ expression: blocks
         "start": 1153,
         "end": 1161,
         "cell": 2,
+        "span": {
+          "columns": 1,
+          "rows": 1,
+          "right": true,
+          "down": true
+        },
         "runs": [
           {
             "text": "Resistor"
@@ -645,12 +689,25 @@ expression: blocks
         "start": 1165,
         "end": 1165,
         "cell": 3,
+        "span": {
+          "columns": 1,
+          "rows": 1,
+          "right": false,
+          "down": false
+        },
         "runs": []
       },
       {
         "start": 1205,
         "end": 1210,
         "cell": 4,
+        "span": {
+          "columns": 1,
+          "rows": 1,
+          "fill": "#ffbf1f",
+          "right": false,
+          "down": false
+        },
         "runs": [
           {
             "text": "LED",
@@ -682,6 +739,44 @@ expression: blocks
           },
           {
             "text": "."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "list",
+    "start": 1264,
+    "end": 1313,
+    "numbering": "a)",
+    "fields": [
+      {
+        "start": 1297,
+        "end": 1302,
+        "item": {
+          "start": 1294,
+          "depth": 0,
+          "ordered": true,
+          "first": 3
+        },
+        "runs": [
+          {
+            "text": "third"
+          }
+        ]
+      },
+      {
+        "start": 1305,
+        "end": 1311,
+        "item": {
+          "start": 1303,
+          "depth": 0,
+          "ordered": true,
+          "first": 3
+        },
+        "runs": [
+          {
+            "text": "fourth"
           }
         ]
       }

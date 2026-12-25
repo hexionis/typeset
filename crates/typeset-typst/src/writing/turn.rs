@@ -5,6 +5,7 @@ use std::ops::Range;
 use typst_syntax::parse;
 
 use super::change::{Change, Page, PartKind, Refused, Said, Way, opening, said};
+use super::numbers::counted;
 use super::runs::{Marks, Run, tidy};
 use super::write::write;
 use super::{Block, BlockKind, Field, read};
@@ -22,7 +23,7 @@ struct Turned {
 /// as they are.
 enum Piece {
     Turned(Vec<Turned>),
-    Kept(Range<usize>),
+    Kept(String),
     /// Items that stay, with a marker of the other kind.
     Marked(Range<usize>, Vec<usize>),
 }
@@ -66,10 +67,7 @@ impl Page<'_> {
                         now.push(Said::Runs(it.said(to)));
                     }
                 }
-                Piece::Kept(range) => {
-                    let text = &self.text[range.clone()];
-                    now.extend(said(text, &read::blocks(text)));
-                }
+                Piece::Kept(text) => now.extend(said(text, &read::blocks(text))),
                 Piece::Marked(range, _) => {
                     let blocks = self.blocks[a.0..=b.0].iter();
                     let fields = blocks.flat_map(|it| &it.fields);
@@ -178,14 +176,27 @@ impl Page<'_> {
                     let markers = list_of(all, from..end)
                         .filter(|it| it.ordered != *ordered)
                         .map(|it| it.start);
-                    pieces.push(Piece::Marked(block.start..block.end, markers.collect()));
+                    // Without numbers nothing says how they count.
+                    let range = match &block.inner {
+                        Some(list) if !ordered => list.clone(),
+                        _ => block.start..block.end,
+                    };
+                    pieces.push(Piece::Marked(range, markers.collect()));
                     return Ok(());
                 }
+                let list = block.inner.clone().unwrap_or(block.start..block.end);
+                let kept = |range: Range<usize>| {
+                    let text = &self.text[range];
+                    Piece::Kept(match &block.numbering {
+                        Some(numbering) => counted(text, numbering),
+                        None => text.to_owned(),
+                    })
+                };
                 if let Some(item) = all[from].item
-                    && item.start > block.start
+                    && item.start > list.start
                 {
                     let before = self.text[..item.start].trim_end().len();
-                    pieces.push(Piece::Kept(block.start..before));
+                    pieces.push(kept(list.start..before));
                 }
                 let new = all[from..end].iter().map(|it| turned(it, "")).collect();
                 match pieces.last_mut() {
@@ -193,10 +204,12 @@ impl Page<'_> {
                     _ => pieces.push(Piece::Turned(new)),
                 }
                 if let Some(item) = all.get(end).and_then(|it| it.item) {
-                    pieces.push(Piece::Kept(item.start..block.end));
+                    pieces.push(kept(item.start..list.end));
                 }
             }
-            _ if block.fields.is_empty() => pieces.push(Piece::Kept(block.start..block.end)),
+            _ if block.fields.is_empty() => {
+                pieces.push(Piece::Kept(self.text[block.start..block.end].to_owned()));
+            }
             _ => return Err(Refused::Nothing),
         }
         Ok(())
@@ -205,7 +218,7 @@ impl Page<'_> {
     /// `piece` as Typst, and whether it is an item of a list.
     fn written(&self, piece: &Piece, to: &PartKind, way: Way) -> (String, bool) {
         let all = match piece {
-            Piece::Kept(range) => return (self.text[range.clone()].to_owned(), false),
+            Piece::Kept(text) => return (text.clone(), false),
             Piece::Marked(range, markers) => {
                 let mut text = String::new();
                 let mut at = range.start;
@@ -283,7 +296,16 @@ impl Page<'_> {
                     && (block.align.is_some()
                         || matches!(
                             block.name.as_deref(),
-                            Some("image" | "figure" | "line" | "stack")
+                            Some(
+                                "circle"
+                                    | "figure"
+                                    | "image"
+                                    | "line"
+                                    | "polygon"
+                                    | "rect"
+                                    | "rotate"
+                                    | "stack"
+                            )
                         ))
             }
             _ => false,
@@ -423,7 +445,7 @@ impl Page<'_> {
     }
 
     /// `change` without what is the same at both ends of it.
-    fn smallest(&self, mut change: Change) -> Change {
+    pub(super) fn smallest(&self, mut change: Change) -> Change {
         let old = &self.text[change.start..change.end];
         let same = |a: &str, b: &str| {
             let pairs = a.char_indices().zip(b.chars());

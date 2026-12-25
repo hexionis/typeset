@@ -65,6 +65,9 @@ pub(super) fn blocks(text: &str) -> Vec<Block> {
     let root = parse(text);
     let mut reader = Reader::new(text);
     reader.read(&LinkedNode::new(&root));
+    for block in &mut reader.blocks {
+        super::numbers::count(&mut block.fields);
+    }
     reader.blocks
 }
 
@@ -163,6 +166,8 @@ impl<'a> Reader<'a> {
             name: None,
             align: None,
             fill: None,
+            lines: None,
+            numbering: None,
             inner: None,
             is_simple: false,
             fields,
@@ -182,7 +187,9 @@ impl<'a> Reader<'a> {
     /// between them.
     fn goes_on(&self, kind: BlockKind, start: usize) -> bool {
         self.blocks.last().is_some_and(|last| {
-            last.kind == kind && self.text[last.end..start].chars().all(is_space)
+            last.kind == kind
+                && last.numbering.is_none()
+                && self.text[last.end..start].chars().all(is_space)
         })
     }
 
@@ -215,6 +222,10 @@ impl<'a> Reader<'a> {
             start: node.range().start,
             depth,
             ordered: node.kind() == SyntaxKind::EnumItem,
+            first: None,
+            number: node
+                .cast::<ast::EnumItem<'_>>()
+                .and_then(ast::EnumItem::number),
         });
         let mut words = Vec::new();
         let mut end_words = |words: &mut Vec<LinkedNode<'a>>, fields: &mut Vec<Field>| {
@@ -286,6 +297,9 @@ impl<'a> Reader<'a> {
             let mut block = self.blocks.pop().expect("just pushed");
             block.name.clone_from(&unit.name);
             self.command(unit, &mut block);
+            if unit.is_code && unit.kind == SyntaxKind::ContentBlock {
+                self.numbered(&words[unit.first + 1], &mut block);
+            }
             self.blocks.push(block);
         }
         if let Some(from) = from {
@@ -347,6 +361,26 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// `#[` a rule how a list counts, and that list `]`.
+    fn numbered(&self, content: &LinkedNode<'a>, block: &mut Block) {
+        let Some(body) = child(content, SyntaxKind::Markup) else {
+            return;
+        };
+        let mut reader = Self::new(self.text);
+        reader.read(&body);
+        let [rule, list] = reader.blocks.as_mut_slice() else {
+            return;
+        };
+        let is_list = list.kind == BlockKind::List && !list.fields.is_empty();
+        let numbering = super::numbers::numbering(&self.text[rule.start..rule.end]);
+        if let (true, Some(numbering)) = (is_list, numbering) {
+            block.kind = BlockKind::List;
+            block.numbering = Some(numbering);
+            block.inner = Some(list.start..list.end);
+            block.fields = std::mem::take(&mut list.fields);
+        }
+    }
+
     /// What can be written in a command, and what it says about that.
     fn command(&self, unit: &Unit<'a>, block: &mut Block) {
         let Some(call) = &unit.call else { return };
@@ -400,10 +434,12 @@ impl<'a> Reader<'a> {
                 let Some(cells) = super::cells::cells(call) else {
                     return;
                 };
+                let spans = super::cells::spans(call, &cells);
                 let fields = cells.iter().enumerate().filter_map(|(i, cell)| {
                     let body = child(cell.body.as_ref()?, SyntaxKind::Markup)?;
                     let mut field = self.field(&nodes(&body), body.range().start)?;
                     field.cell = Some(i);
+                    field.span.clone_from(&spans[i]);
                     Some(field)
                 });
                 block.fields = fields.collect();
@@ -414,6 +450,7 @@ impl<'a> Reader<'a> {
                     } else {
                         BlockKind::Grid
                     };
+                    block.lines = is_table.then(|| super::cells::lines(call)).flatten();
                 }
             }
             _ => {}
@@ -444,6 +481,7 @@ impl<'a> Reader<'a> {
             end: words.last().map_or(start, |it| it.range().end),
             item: None,
             cell: None,
+            span: None,
             runs: tidy(&runs),
         })
     }
@@ -624,7 +662,7 @@ fn names_of(call: &LinkedNode<'_>) -> Option<Vec<String>> {
 }
 
 /// The colour of a box: `rgb("#rrggbb")`, or with how much of it shows.
-fn fill_of(call: &LinkedNode<'_>) -> Option<String> {
+pub(super) fn fill_of(call: &LinkedNode<'_>) -> Option<String> {
     let args = call.cast::<ast::FuncCall<'_>>()?.args();
     args.items().find_map(|arg| match arg {
         ast::Arg::Named(arg) if arg.name().get() == "fill" => {

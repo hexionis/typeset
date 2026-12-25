@@ -52,8 +52,16 @@ pub enum Edit {
     Move { block: usize, up: bool },
     /// The block is this Typst now.
     Write { block: usize, text: String },
-    /// Rows and columns of the table or grid the field is a cell of.
+    /// The table or grid the field is a cell of.
     Cells { field: usize, what: Cells },
+    /// The list the field is in counts so (`1.`, `a)`), from this number on.
+    Numbers {
+        field: usize,
+        numbering: String,
+        first: u64,
+    },
+    /// The page reads its sources from this file too.
+    Cite { file: String },
 }
 
 /// Text that gets a place of its own.
@@ -138,7 +146,13 @@ pub fn change(text: &str, edit: &Edit) -> Result<Change, Refused> {
         Edit::Align { first, last, to } => page.align(byte(*first)?, byte(*last)?, to.as_deref()),
         Edit::Move { block, up } => page.swap(byte(*block)?, *up),
         Edit::Write { block, text } => page.write(byte(*block)?, text),
-        Edit::Cells { field, what } => page.cells(byte(*field)?, *what),
+        Edit::Cells { field, what } => page.cells(byte(*field)?, what),
+        Edit::Numbers {
+            field,
+            numbering,
+            first,
+        } => page.numbers(byte(*field)?, numbering, *first),
+        Edit::Cite { file } => page.cite(file),
     }?;
     let after = page.with(&change);
     let after = Places::new(&after);
@@ -193,7 +207,7 @@ pub(super) fn said(text: &str, blocks: &[Block]) -> Vec<Said> {
 }
 
 impl<'a> Page<'a> {
-    fn new(text: &'a str) -> Self {
+    pub(super) fn new(text: &'a str) -> Self {
         Self {
             text,
             blocks: read::blocks(text),
@@ -501,8 +515,13 @@ impl<'a> Page<'a> {
                 }
                 return self.checked(from, 1, &[], |_| {
                     let start = self.text[..item.start].trim_end().len();
-                    (start..blank_end(self.text, block.end), String::new())
+                    let end = block.inner.as_ref().map_or(block.end, |it| it.end);
+                    (start..blank_end(self.text, end), String::new())
                 });
+            }
+            // What is around the list is around what stays of it.
+            if block.numbering.is_some() {
+                return self.turn(start, start, &PartKind::Text).map(at_start);
             }
             let change = self.checked(from, 1, &[runs], |way| {
                 let before = if item.start == block.start {

@@ -63,3 +63,9 @@ Still in it.]
 )
 
 A #page-link("b.typ")[page of this site].
+
+#[
+#set enum(numbering: "a)")
+3. third
++ fourth
+]

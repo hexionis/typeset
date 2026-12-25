@@ -19,6 +19,7 @@ mod pdf;
 mod routines;
 mod rules;
 mod sandbox;
+pub mod sources;
 mod typeset_pkg;
 mod world;
 pub mod writing;

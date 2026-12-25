@@ -11,7 +11,8 @@ use std::path::Path;
 use generate::{damaged, page};
 use proptest::prelude::*;
 use typeset_typst::writing::{
-    Block, BlockKind, Cells, Change, Edit, Marks, Part, PartKind, Refused, Run, blocks, change,
+    Block, BlockKind, Cells, Change, Edit, Field, Lines, Marks, Part, PartKind, Reach, Refused,
+    Run, bibliography, blocks, change,
 };
 use typeset_typst::{Environment, EnvironmentOptions};
 
@@ -82,11 +83,13 @@ fn source() -> impl Strategy<Value = String> {
             Just("+ a\n+ b\n\n  c".to_owned()),
             Just("#quote(block: true)[\n  One.\n\n  Two *three*.\n]".to_owned()),
             Just("/ a: b\n/ c: d".to_owned()),
+            Just("#[\n#set enum(numbering: \"a)\")\n3. a\n+ b\n  - c\n+ d\n]".to_owned()),
             Just("#align(center)[One\ntwo.\n\nThree]".to_owned()),
             Just("#align(right)[\n== Head <a>\n]".to_owned()),
             Just("#block(fill: rgb(\"#ffbf1f33\"))[a\n\nb]".to_owned()),
             Just("#table(columns: 2, table.header([a], [b]), [c], [*d*],\n  [], [f],)".to_owned()),
             Just("#grid(columns: (1fr, auto), align: (left, right))[a][b]".to_owned()),
+            Just("#table(columns: 3, table.header([a], table.cell(colspan: 2)[b]),\n  table.cell(rowspan: 2)[c], [d], [e], [], [f],\n  table.footer([g], [h], [i]))".to_owned()),
             Just("= Head <label>".to_owned()),
             page(),
         ],
@@ -437,8 +440,14 @@ proptest! {
                 for what in [
                     Cells::RowBefore, Cells::RowAfter, Cells::RowRemove,
                     Cells::ColumnBefore, Cells::ColumnAfter, Cells::ColumnRemove,
+                    Cells::MergeRight, Cells::MergeDown, Cells::Split, Cells::Lines(Lines::All),
+                    Cells::Fill { color: Some("#1f8a5b".to_owned()), to: Reach::Row },
                 ] {
                     check(&Edit::Cells { field: field.start, what }, (i, i))?;
+                }
+                for (numbering, first) in [("1.", 1), ("i.", 12)] {
+                    let numbering = numbering.to_owned();
+                    check(&Edit::Numbers { field: field.start, numbering, first }, (i, i))?;
                 }
                 check(&Edit::Back { field: field.start }, (i.saturating_sub(1), i))?;
                 check(&Edit::Indent { field: field.start }, (i, i))?;
@@ -461,21 +470,197 @@ fn every_kind_is_on_the_page() {
     }
 }
 
+/// The start of the field that `what` is in.
+fn place(text: &str, what: &str) -> usize {
+    let at = text.find(what).unwrap();
+    let mut fields = blocks(text).into_iter().flat_map(|it| it.fields);
+    let is_it = |it: &Field| (byte(text, it.start)..=byte(text, it.end)).contains(&at);
+    fields.find(is_it).unwrap().start
+}
+
+/// Cells become one and several again, and rows and columns go through them.
+#[test]
+fn cells_cover_others() {
+    let cells = |text: &str, cell: &str, what: Cells| {
+        let field = place(text, cell);
+        change(text, &Edit::Cells { field, what }).map(|it| (with(text, &it), it.fields))
+    };
+    let table = |rows: &str| format!("#table(\n  columns: 3,\n  {rows},\n)\n");
+    let plain = table("table.header([A], [B], [C]),\n  [d], [e], [f],\n  [g], [], [i]");
+    let fill = |to| Cells::Fill {
+        color: Some("#2e9e6b".to_owned()),
+        to,
+    };
+    let steps = [
+        (
+            &plain,
+            "d]",
+            Cells::MergeRight,
+            "table.header([A], [B], [C]),\n  table.cell(colspan: 2)[d \\ e], [f],\n  [g], [], [i]",
+        ),
+        (
+            &plain,
+            "e]",
+            Cells::MergeDown,
+            "table.header([A], [B], [C]),\n  [d], table.cell(rowspan: 2)[e], [f],\n  [g], [i]",
+        ),
+        (
+            &table("[a], table.cell(colspan: 2, rowspan: 2)[b],\n  [c]"),
+            "b]",
+            Cells::Split,
+            "[a], [b], [],\n  [c], [], []",
+        ),
+        (
+            &table("[a], table.cell(rowspan: 2)[b], [c],\n  [d], [e]"),
+            "a]",
+            Cells::RowAfter,
+            "[a], table.cell(rowspan: 3)[b], [c],\n  [], [],\n  [d], [e]",
+        ),
+        // What goes on below the row moves there.
+        (
+            &table("[a], table.cell(rowspan: 2)[b], [c],\n  [d], [e]"),
+            "a]",
+            Cells::RowRemove,
+            "[d], [b], [e]",
+        ),
+        (
+            &table("[a], table.cell(rowspan: 2)[b], [c],\n  [d], [e]"),
+            "d]",
+            Cells::RowRemove,
+            "[a], [b], [c]",
+        ),
+        (
+            &plain,
+            "A]",
+            fill(Reach::Cell),
+            "table.header(table.cell(fill: rgb(\"#2e9e6b33\"))[A], [B], [C]),\n  [d], [e], [f],\n  [g], [], [i]",
+        ),
+    ];
+    for (text, cell, what, wanted) in steps {
+        let (after, fields) = cells(text, cell, what.clone()).unwrap();
+        assert_eq!(after, table(wanted), "{what:?}");
+        assert_eq!(fields.len(), 1, "{what:?}");
+    }
+    // A header stays one, and the last column has nothing beside it.
+    assert_eq!(cells(&plain, "A]", Cells::MergeDown), Err(Refused::Nothing));
+    assert_eq!(
+        cells(&plain, "f]", Cells::MergeRight),
+        Err(Refused::Nothing)
+    );
+    let span = blocks(&plain)[0].fields[5].span.clone().unwrap();
+    assert_eq!((span.right, span.down), (false, true));
+
+    // A column goes through a wide cell.
+    let wide = table("table.cell(colspan: 3)[a],\n  [b], [c], [d]");
+    let (after, _) = cells(&wide, "c]", Cells::ColumnRemove).unwrap();
+    assert_eq!(
+        after,
+        table("table.cell(colspan: 2)[a],\n  [b], [d]").replace("3", "2")
+    );
+
+    // A colour comes and goes without a trace, and so do lines.
+    let (coloured, _) = cells(&plain, "e]", fill(Reach::Column)).unwrap();
+    assert_eq!(coloured.matches("table.cell").count(), 3);
+    let none = Cells::Fill {
+        color: None,
+        to: Reach::Column,
+    };
+    assert_eq!(cells(&coloured, "e]", none).unwrap().0, plain);
+    let (lined, _) = cells(&plain, "e]", Cells::Lines(Lines::Rows)).unwrap();
+    assert!(lined.contains("columns: 3, stroke: (x: none, y: 0.5pt),"));
+    assert_eq!(blocks(&lined)[0].lines, Some(Lines::Rows));
+    assert_eq!(
+        cells(&lined, "e]", Cells::Lines(Lines::Theme)).unwrap().0,
+        plain
+    );
+
+    // Columns whose cells are behind the brackets.
+    let grid = "#grid(columns: (1fr, 1fr), gutter: 1em)[a][b]\n";
+    let (after, _) = cells(grid, "a]", Cells::RowAfter).unwrap();
+    let wanted = "#grid(columns: (1fr, 1fr), gutter: 1em, [a], [b],\n  [], [])\n";
+    assert_eq!(after, wanted);
+}
+
+/// A list counts in its own way, and stays a list that can be written in.
+#[test]
+fn lists_count_in_their_own_way() {
+    let numbers = |text: &str, item: &str, numbering: &str, first| {
+        let edit = Edit::Numbers {
+            field: place(text, item),
+            numbering: numbering.to_owned(),
+            first,
+        };
+        change(text, &edit).map(|it| with(text, &it))
+    };
+    let plain = "a\n\n+ one\n+ two\n  + in\n\nb\n";
+    let lettered = "a\n\n#[\n#set enum(numbering: \"a)\")\n3. one\n+ two\n  + in\n]\n\nb\n";
+    assert_eq!(numbers(plain, "two", "a)", 3).as_deref(), Ok(lettered));
+    assert_eq!(numbers(lettered, "two", "1.", 1).as_deref(), Ok(plain));
+    let inner = plain.replace("  + in", "  5. in");
+    assert_eq!(numbers(plain, "in", "1.", 5), Ok(inner));
+    assert_eq!(numbers("- a\n", "a", "a)", 1), Err(Refused::Nothing));
+
+    let block = &blocks(lettered)[1];
+    let first = |i: usize| block.fields[i].item.unwrap().first;
+    assert_eq!(block.numbering.as_deref(), Some("a)"));
+    assert_eq!([first(0), first(1), first(2)], [Some(3), Some(3), Some(1)]);
+
+    // Enter, Backspace and the other kinds work in it too.
+    let done = |edit: &Edit| with(lettered, &change(lettered, edit).unwrap());
+    let two = place(lettered, "two");
+    let plain_run = |text: &str| Run {
+        text: text.to_owned(),
+        ..Run::default()
+    };
+    let parted = replace(
+        two,
+        vec![next(vec![plain_run("two")]), next(vec![plain_run("x")])],
+    );
+    assert_eq!(done(&parted), lettered.replace("+ two", "+ two\n+ x"));
+    let back = done(&Edit::Back {
+        field: place(lettered, "one"),
+    });
+    let wrapped = |list: &str| format!("#[\n#set enum(numbering: \"a)\")\n{list}\n]");
+    assert_eq!(
+        back,
+        format!("a\n\none\n\n{}\n\nb\n", wrapped("+ two\n  + in"))
+    );
+    let dots = Edit::Turn {
+        first: two,
+        last: two,
+        to: PartKind::Item {
+            depth: 0,
+            ordered: false,
+        },
+    };
+    assert_eq!(done(&dots), "a\n\n- one\n- two\n  + in\n\nb\n");
+    let text = format!("{}\n", wrapped("+ one\n+ "));
+    let field = blocks(&text)[0].fields[1].start;
+    let left = with(&text, &change(&text, &Edit::Back { field }).unwrap());
+    assert_eq!(left, format!("{}\n", wrapped("+ one")));
+}
+
 /// What the buttons do to a text.
 #[test]
-fn blocks_become_others() {
-    let place = |text: &str, what: &str| {
-        let at = text.find(what).unwrap();
-        let mut fields = blocks(text).into_iter().flat_map(|it| it.fields);
-        fields
-            .find(|it| {
-                byte(text, it.start) <= at
-                    && at < byte(text, it.end).max(at + 1)
-                    && at <= byte(text, it.end)
-            })
-            .unwrap()
-            .start
+fn a_page_reads_its_sources_from_another_file_too() {
+    let file = "/data/sources.yml";
+    let cite = |text: &str| {
+        let edit = Edit::Cite { file: file.into() };
+        change(text, &edit).map(|it| with(text, &it))
     };
+    let own = "a\n\n#bibliography(\"/data/sources.yml\")\n";
+    assert_eq!(cite("a\n").as_deref(), Ok(own));
+    assert_eq!(cite(own), Err(Refused::Nothing));
+    let two = "a\n\n#bibliography((\"b.bib\", \"/data/sources.yml\"), style: \"apa\")\n";
+    let one = two.replace("(\"b.bib\", \"/data/sources.yml\")", "\"b.bib\"");
+    assert_eq!(cite(&one).as_deref(), Ok(two));
+    assert_eq!(bibliography(two), ["b.bib", file]);
+    let unknown = "#let f = \"b.bib\"\n#bibliography(f)\n";
+    assert_eq!(cite(unknown), Err(Refused::Unsaid));
+}
+
+#[test]
+fn blocks_become_others() {
     let turn = |text: &str, first: &str, last: &str, to: PartKind| {
         let edit = Edit::Turn {
             first: place(text, first),

@@ -12,6 +12,8 @@
 
 mod cells;
 mod change;
+mod cite;
+mod numbers;
 mod read;
 mod runs;
 mod turn;
@@ -21,8 +23,9 @@ use std::ops::Range;
 
 use serde::Serialize;
 
-pub use cells::Cells;
+pub use cells::{Cells, Lines, Reach, Span};
 pub use change::{Change, Edit, Part, PartKind, Refused, change};
+pub use cite::bibliography;
 pub use runs::{Marks, Run};
 
 /// What a block is.
@@ -66,6 +69,12 @@ pub struct Block {
     /// The colour of a box.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fill: Option<String>,
+    /// Which lines a table has, if it is one of the usual ways.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lines: Option<Lines>,
+    /// How a list counts, if not in the usual way: `a)`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub numbering: Option<String>,
     /// What is in the brackets of a command around it.
     #[serde(skip)]
     pub(crate) inner: Option<Range<usize>>,
@@ -87,6 +96,9 @@ pub struct Field {
     /// Which cell of a table or grid it is.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cell: Option<usize>,
+    /// What that cell covers, if the text says so.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub span: Option<Span>,
     pub runs: Vec<Run>,
 }
 
@@ -98,6 +110,12 @@ pub struct Item {
     /// How many lists are around its own.
     pub depth: usize,
     pub ordered: bool,
+    /// The number its list starts with.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first: Option<u64>,
+    /// The number its marker says.
+    #[serde(skip)]
+    pub(crate) number: Option<u64>,
 }
 
 /// The blocks of `text`, a page's file.
