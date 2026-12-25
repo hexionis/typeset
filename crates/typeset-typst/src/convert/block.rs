@@ -108,7 +108,8 @@ impl Converter<'_, '_> {
             && elem.block.get(styles)
         {
             let (code, highlighted) = self.code(elem, &raw_text(elem), styles);
-            let mut pre = Element::new("pre");
+            // A long line scrolls: with the keyboard too.
+            let mut pre = Element::new("pre").attr("tabindex", "0");
             if highlighted {
                 pre = pre.attr("class", CODE_CLASS);
             }
