@@ -9,6 +9,12 @@ updates:
       # Typst crates are pinned exactly and upgraded deliberately, all
       # together, in a separate change (docs/ARCHITECTURE.md, KR-3).
       - dependency-name: "typst-*"
+      # Shared with Typst: newer ones do not fit the pinned Typst version, or
+      # would come in as a second copy. They move with the Typst upgrade.
+      - dependency-name: ecow
+        versions: [">=0.3"]
+      - dependency-name: two-face
+        versions: [">=0.5"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]

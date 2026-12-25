@@ -76,12 +76,12 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       # Before anything is pushed: the x86_64 image runs and builds the
       # showcase without errors or warnings.
       - name: Build the x86_64 image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/typeset.Dockerfile
@@ -114,14 +114,14 @@ jobs:
             "/usr/local/share/typeset/typescript/${{ steps.typescript.outputs.version }}/lib/tsc" \
             typeset:test --version
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push both architectures
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/typeset.Dockerfile
