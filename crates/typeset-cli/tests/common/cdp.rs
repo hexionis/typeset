@@ -48,6 +48,8 @@ impl Page {
                 "--disable-gpu",
                 "--no-sandbox",
                 "--no-first-run",
+                // The same everywhere, whatever the computer speaks.
+                "--accept-lang=tr-TR",
                 "--remote-debugging-pipe",
             ])
             .arg(format!("--user-data-dir={}", profile.path().display()))
