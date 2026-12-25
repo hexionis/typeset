@@ -181,6 +181,14 @@ export function solve(view: EditorView, { fix }: Remark): boolean {
   return true;
 }
 
+/** Puts in what a picture shows. */
+export function describe(view: EditorView, at: number, alt: string) {
+  const before = view.state.sliceDoc(0, at).trimEnd();
+  const comma = before.endsWith(",") ? " " : ", ";
+  view.dispatch({ changes: { from: at, insert: `${comma}alt: "${alt.replace(/["\\]/g, "\\$&")}"` } });
+  view.focus();
+}
+
 class Note extends WidgetType {
   constructor(readonly remark: Remark) {
     super();
@@ -219,12 +227,9 @@ class Note extends WidgetType {
       form.append(field, save);
       form.addEventListener("submit", (event) => {
         event.preventDefault();
-        const alt = field.value.trim().replace(/["\\]/g, "\\$&");
+        const alt = field.value.trim();
         if (!alt) return field.focus();
-        const before = view.state.sliceDoc(0, fix.at).trimEnd();
-        const comma = before.endsWith(",") ? " " : ", ";
-        view.dispatch({ changes: { from: fix.at, insert: `${comma}alt: "${alt}"` } });
-        view.focus();
+        describe(view, fix.at, alt);
       });
       box.append(form);
     } else if (fix) {

@@ -584,18 +584,22 @@ fn in_frame(page: &mut Page, expression: &str) -> serde_json::Value {
         let tree = page.call("Page.getFrameTree", serde_json::json!({}));
         let frame = &tree["frameTree"]["childFrames"][0]["frame"]["id"];
         if frame.is_string() {
-            let world = page.call(
+            // The frame may be drawn anew just now.
+            let world = page.ask(
                 "Page.createIsolatedWorld",
                 serde_json::json!({ "frameId": frame }),
             );
-            let answer = page.call(
-                "Runtime.evaluate",
-                serde_json::json!({
-                    "expression": expression,
-                    "contextId": world["executionContextId"],
-                    "returnByValue": true,
-                }),
-            );
+            let answer = world.and_then(|world| {
+                page.ask(
+                    "Runtime.evaluate",
+                    serde_json::json!({
+                        "expression": expression,
+                        "contextId": world["executionContextId"],
+                        "returnByValue": true,
+                    }),
+                )
+            });
+            let answer = answer.unwrap_or_default();
             let value = &answer["result"]["value"];
             if !matches!(
                 value,
@@ -1387,6 +1391,262 @@ fn sources_shapes_and_signs_show_on_the_site() {
     ] {
         assert!(html.contains(wanted), "{html}\nis without\n{wanted}");
     }
+    assert_eq!(page.problems, Vec::<String>::new());
+}
+
+/// The middle of the first element that fits `selector`.
+fn middle(page: &mut Page, selector: &str) -> (f64, f64) {
+    let find = format!("document.querySelector(\"{selector}\")");
+    page.wait(&find);
+    let place = page.eval(&format!(
+        "(({{ x, y, width, height }}) => [x + width / 2, y + height / 2])({find}.getBoundingClientRect())"
+    ));
+    (place[0].as_f64().unwrap(), place[1].as_f64().unwrap())
+}
+
+fn mouse(page: &mut Page, kind: &str, (x, y): (f64, f64)) {
+    page.call(
+        "Input.dispatchMouseEvent",
+        serde_json::json!({
+            "type": kind, "x": x, "y": y, "button": "left", "buttons": 1, "clickCount": 1,
+        }),
+    );
+}
+
+#[test]
+fn sections_move_on_the_map_and_notes_stay_beside_them() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let path = "content/first.typ";
+    let long = "Many words of this page. ".repeat(400);
+    let long = long.trim_end();
+    let page_of = |rest: &str| format!("#metadata((title: \"First\"))<frontmatter>\n\n{rest}");
+    let [one, two, three] = [
+        format!("= One\n\n{long}\n"),
+        "= Two\n\n#image(\"a.svg\")\n\n== Inner\n\nInside of two.\n".to_owned(),
+        "= Three\n\nThe last words.\n".to_owned(),
+    ];
+    let start = page_of(&[&*one, &two, &three].join("\n"));
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (
+            "content/a.svg",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"/>",
+        ),
+        (path, &start),
+    ]);
+    let file = dir.path().join(path);
+    let (_server, link) = Server::admin(dir.path());
+    let mut page = Page::open(&browser);
+    page.resize(1440, 900);
+    page.call(
+        "Emulation.setEmulatedMedia",
+        serde_json::json!({ "features": [{ "name": "prefers-reduced-motion", "value": "reduce" }] }),
+    );
+    open_to_write(&mut page, &link, path);
+
+    // A click on the map goes there, and the frame on the map goes along.
+    let part = |name: &str| format!(".map-part[aria-label='{name}']");
+    let top = "parseFloat(document.querySelector('.map-view').style.top)";
+    page.wait("document.querySelector('.map-view')");
+    let before = page.eval(top).as_f64().unwrap();
+    push(&mut page, &part("Three"));
+    in_frame(&mut page, "scrollY > 100");
+    page.wait(&format!("{top} > {before}"));
+
+    // A note is beside its part.
+    click_after(&mut page, "Inside of two.");
+    push(&mut page, ".side-card.add button");
+    page.wait("document.activeElement.matches('.side-card.own textarea')");
+    type_text(&mut page, "Ask Ada about this");
+    page.wait(&format!(
+        "document.querySelector(\"{}\")",
+        ".map-part.own[aria-label='Paragraf: Inside of two.']"
+    ));
+
+    // A section is dragged with all that is in it.
+    let from = middle(&mut page, &part("Two"));
+    let to = middle(&mut page, &part("One"));
+    mouse(&mut page, "mousePressed", from);
+    mouse(&mut page, "mouseMoved", (from.0, from.1 - 20.0));
+    page.wait("document.querySelectorAll('.map-part[data-held=true]').length === 4");
+    mouse(&mut page, "mouseMoved", (to.0, to.1 - 6.0));
+    page.wait("document.querySelector('.map-drop')");
+    mouse(&mut page, "mouseReleased", (to.0, to.1 - 6.0));
+    let moved = page_of(&[&*two, &one, &three].join("\n"));
+    wait_for_parts(&mut page, &file, &[&moved]);
+    // The note went along.
+    let kept = ".map-part.own[aria-label='Paragraf: Inside of two.']";
+    page.wait(&format!("document.querySelector(\"{kept}\")"));
+
+    // By the keyboard, and back again.
+    page.eval(&format!(
+        "document.querySelector(\"{}\").focus()",
+        part("Three")
+    ));
+    key(&mut page, "ArrowUp", 38, 1);
+    let up = page_of(&[&*two, &three, &one].join("\n"));
+    wait_for_parts(&mut page, &file, &[&up]);
+    push(&mut page, ".write-foot p[role=status] button");
+    wait_for_parts(&mut page, &file, &[&moved]);
+
+    // What could be better stands beside its part, with its correction.
+    page.wait("document.querySelector('.side-card.hint form input')");
+    page.eval(
+        "(() => { const it = document.querySelector('.side-card.hint form input'); it.value = 'A \"box\"'; it.form.requestSubmit(); })()",
+    );
+    wait_for_parts(
+        &mut page,
+        &file,
+        &["#image(\"a.svg\", alt: \"A \\\"box\\\"\")"],
+    );
+    page.wait("!document.querySelector('.side-card.hint')");
+
+    // The note is still there later, and nowhere else.
+    let folder = dir.path().join(".typeset/admin/notes");
+    let start = std::time::Instant::now();
+    while !fs::read_dir(&folder).is_ok_and(|mut it| it.next().is_some()) {
+        assert!(start.elapsed() < Duration::from_secs(5), "it was not kept");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let host = link.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
+    page.goto(&format!("{host}/write/{path}"));
+    page.wait("document.querySelector('.side-card.own textarea')?.value === 'Ask Ada about this'");
+    page.wait(&format!("document.querySelector(\"{kept}\")"));
+    assert!(!fs::read_to_string(&file).unwrap().contains("Ada"));
+    let html = built(dir.path(), "first/index.html");
+    assert!(html.contains("Inside of two.") && !html.contains("Ada"));
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+
+    // It can be deleted, and that can be undone.
+    push(&mut page, ".side-card.own .side-cross");
+    page.wait("!document.querySelector('.side-card.own')");
+    push(&mut page, ".write-foot p[role=status] button");
+    page.wait("document.querySelector('.side-card.own textarea')?.value === 'Ask Ada about this'");
+    assert_eq!(page.problems, Vec::<String>::new());
+}
+
+#[test]
+fn a_page_goes_back_to_what_it_was() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let path = "content/first.typ";
+    let page_of = |rest: &str| format!("#metadata((title: \"First\"))<frontmatter>\n\n{rest}");
+    let first = page_of("= Boxes\n\nThe old words of this part.\n\n- one\n- two\n\nThe end.\n");
+    let second = page_of("= Boxes\n\nThe new words of this part.\n\nThe end.\n\nMore.\n");
+    let dir = site(&[
+        (
+            "content/index.typ",
+            "#metadata((title: \"Home\"))<frontmatter>\nHome\n",
+        ),
+        (path, &first),
+    ]);
+    let file = dir.path().join(path);
+    let days_ago = |days: u64| {
+        let time = std::time::SystemTime::now() - Duration::from_secs(days * 24 * 60 * 60);
+        let file = fs::File::options().write(true).open(&file).unwrap();
+        file.set_modified(time).unwrap();
+    };
+    days_ago(3);
+    let (_server, link) = Server::admin(dir.path());
+    let mut page = Page::open(&browser);
+    page.resize(1440, 900);
+    open_to_write(&mut page, &link, path);
+    let bars = |n: usize| format!("document.querySelectorAll('.time-bars > i').length === {n}");
+    page.wait(&bars(1));
+
+    // Another program changes it, then somebody writes here.
+    fs::write(&file, &second).unwrap();
+    days_ago(1);
+    page.wait(&bars(2));
+    in_frame(&mut page, "document.body.textContent.includes('More.')");
+    click_after(&mut page, "More.");
+    type_text(&mut page, " And more.");
+    let third = second.replace("More.", "More. And more.");
+    wait_for_parts(&mut page, &file, &[&third]);
+    page.wait(&bars(3));
+
+    // The oldest is shown as it was, with what is different since.
+    let go = |page: &mut Page, i: usize| {
+        page.eval(&format!(
+            "(() => {{ const it = document.querySelector('.time input'); it.value = '{i}';
+               it.dispatchEvent(new Event('input', {{ bubbles: true }})); }})()"
+        ));
+    };
+    go(&mut page, 0);
+    page.wait("document.querySelector('.past-page iframe') && document.querySelectorAll('.side-card.changed').length === 3");
+    page.wait("document.querySelectorAll('.map-part.changed').length === 3");
+    assert_eq!(
+        page.eval("document.querySelector('.diff-words del').textContent + document.querySelector('.diff-words ins').textContent"),
+        "oldnew"
+    );
+
+    // One part comes back.
+    let bring = |page: &mut Page, text: &str| {
+        let find = format!(
+            "[...document.querySelectorAll('.side-card.changed')].find((it) => it.textContent.includes('{text}'))?.querySelector('.side-do')"
+        );
+        page.wait(&find);
+        page.eval(&format!("{find}.click()"));
+    };
+    bring(&mut page, "Sonradan silindi");
+    let listed = third.replace("part.\n\n", "part.\n\n- one\n- two\n\n");
+    wait_for_parts(&mut page, &file, &[&listed]);
+    page.wait("document.querySelectorAll('.side-card.changed').length === 2");
+    bring(&mut page, "Sonradan değişti");
+    wait_for_parts(&mut page, &file, &[&listed.replace("new", "old")]);
+
+    // Esc leaves the past; then all of it comes back, and that is undone.
+    key(&mut page, "Escape", 27, 0);
+    page.wait("!document.querySelector('.past-page') && !document.querySelector('.past-bar')");
+    go(&mut page, 0);
+    push(&mut page, ".past-bar .main");
+    let start = std::time::Instant::now();
+    while fs::read_to_string(&file).unwrap() != first {
+        assert!(start.elapsed() < Duration::from_secs(20));
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    page.wait("!document.querySelector('.past-page')");
+    in_frame(
+        &mut page,
+        "!document.body.textContent.includes('And more.')",
+    );
+    push(&mut page, ".write-foot p[role=status] button");
+    wait_for_parts(&mut page, &file, &["More. And more."]);
+
+    // On a phone the map, the notes and the history open by their buttons.
+    page.call(
+        "Emulation.setDeviceMetricsOverride",
+        serde_json::json!({ "width": 390, "height": 800, "deviceScaleFactor": 1, "mobile": true }),
+    );
+    let open = |page: &mut Page, name: &str| {
+        let find = format!(
+            "[...document.querySelectorAll('.foot-opens button')].find((it) => it.textContent.startsWith('{name}'))"
+        );
+        page.wait(&find);
+        page.eval(&format!("{find}.click()"));
+    };
+    page.wait("!document.querySelector('.map') && !document.querySelector('.time')");
+    open(&mut page, "Harita");
+    push(&mut page, "dialog .map-part[aria-label=Boxes]");
+    page.wait("!document.querySelector('dialog')");
+    open(&mut page, "Notlar");
+    push(&mut page, "dialog .in > .side-do");
+    page.wait("document.activeElement.matches('dialog textarea')");
+    type_text(&mut page, "Later");
+    push(&mut page, ".sheet-top button");
+    page.wait("!document.querySelector('dialog')");
+    open(&mut page, "Geçmiş");
+    page.wait("document.querySelector('.time input')");
+    go(&mut page, 0);
+    page.wait("document.querySelector('.past-page iframe')");
+    open(&mut page, "Farklar");
+    page.wait("document.querySelector('dialog .side-card.changed')");
     assert_eq!(page.problems, Vec::<String>::new());
 }
 

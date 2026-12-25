@@ -16,6 +16,15 @@
 // one that is pressed, and gets `{ typeset: "looks", looks, version }` about what is
 // selected, `{ typeset: "ask", name }` when a key asks for one of its menus.
 //
+// `{ typeset: "away" }` says that somebody writes in one of its own fields.
+//
+// For its map and margin it gets `{ typeset: "places", spots, version, y,
+// height }`, from where to where each block is on the page, and `{ typeset:
+// "scroll", y, height }`; it sends `{ typeset: "show", start }` to go to one.
+// With `{ typeset: "read", blocks, marks }` in place of "write" the page is only
+// looked at, and the blocks that start at `marks` stand out; Esc there is
+// `{ typeset: "leave" }`.
+//
 // Three things keep the page and the compiler's next version apart: what is
 // here only until the compiler shows it (`extras`), what is deleted and still
 // shown by it (`gone`), and the fields, which stand for the nodes they hide
@@ -25,6 +34,12 @@
   if (!tell) return;
 
   let isOn = false;
+  let isRead = false;
+  /** Somebody writes in a field of the editor: the cursor stays there. */
+  let isAway = false;
+  addEventListener("focus", () => {
+    isAway = false;
+  });
   let words = {};
   /** What the text is made of, in its last version. */
   let blocks = [];
@@ -89,6 +104,32 @@
     const inner = [...places].filter(([it, at]) => it.isConnected && at >= block.start && at < block.end).map(([it]) => it);
     return inner.filter((it) => !inner.some((other) => other !== it && other.contains(it)));
   };
+  let willMeasure = false;
+  /** Tells the editor where the blocks are on the page. */
+  const sayPlaces = () => {
+    if (willMeasure) return;
+    willMeasure = true;
+    requestAnimationFrame(() => {
+      willMeasure = false;
+      if (!isOn && !isRead) return;
+      const spots = blocks.map((block) => {
+        const boxes = outerOf(block).map((it) => it.getBoundingClientRect()).filter((it) => it.height);
+        if (!boxes.length) return null;
+        return [Math.min(...boxes.map((it) => it.top)) + scrollY, Math.max(...boxes.map((it) => it.bottom)) + scrollY];
+      });
+      tell({ typeset: "places", spots, version: blocksOf, y: scrollY, height: innerHeight });
+    });
+  };
+  new ResizeObserver(sayPlaces).observe(document.body);
+  addEventListener("scroll", () => (isOn || isRead) && tell({ typeset: "scroll", y: scrollY, height: innerHeight }), { passive: true });
+  /** Scrolls to the block at `start`, below what stays at the top. */
+  const showBlock = (start) => {
+    const block = blocks.find((it) => it.start === start);
+    const top = block && outerOf(block)[0]?.getBoundingClientRect().top;
+    if (top === undefined) return;
+    const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollTo({ top: top + scrollY - Math.min(110, innerHeight / 6), behavior: isStill ? "instant" : "smooth" });
+  };
   /** The cells of a table or grid in their order, which is the text's. */
   const cellsOf = (block) => {
     const name = block.kind === "table" ? "table" : ".grid";
@@ -127,7 +168,8 @@
       }
     }
     for (const host of before.keys()) if (!hosts.has(host)) host.removeAttribute("data-typeset-can");
-    for (const host of hosts.keys()) host.setAttribute("data-typeset-can", "");
+    if (isOn) for (const host of hosts.keys()) host.setAttribute("data-typeset-can", "");
+    sayPlaces();
   };
   const hostAt = (start) => [...hosts].find(([, { field }]) => field.start === start)?.[0];
   const fieldAt = (start) => {
@@ -687,6 +729,7 @@
   let wanted;
   let typedMeanwhile = "";
   const goWanted = () => {
+    if (isAway) wanted = undefined;
     if (typeof wanted !== "number" || open) return;
     const found = blocks.flatMap((block) => block.fields).findLast((field) => field.start <= wanted);
     const host = found && hostAt(found.start);
@@ -873,7 +916,21 @@
       follow(data.caret);
       sayLooks();
     }
-    if (data.typeset === "do" && isOn) act(data.name, data.value);
+    if (data.typeset === "read") {
+      isRead = true;
+      ({ blocks } = data);
+      locate();
+      for (const it of document.querySelectorAll("[data-typeset-changed]")) it.removeAttribute("data-typeset-changed");
+      for (const block of blocks) {
+        if (data.marks.includes(block.start)) for (const it of outerOf(block)) it.setAttribute("data-typeset-changed", "");
+      }
+    }
+    if (data.typeset === "show") showBlock(data.start);
+    if (data.typeset === "away") isAway = true;
+    if (data.typeset === "do" && isOn) {
+      isAway = false;
+      act(data.name, data.value);
+    }
     if (data.typeset === "flush") {
       flushes.push(data.n);
       next();
@@ -1343,7 +1400,8 @@
     selection().setBaseAndExtent(parentNode, at, parentNode, at + 1);
   };
   // Links are words here.
-  addEventListener("click", (event) => isOn && event.target.closest?.("a") && event.preventDefault(), true);
+  addEventListener("click", (event) => (isOn || isRead) && event.target.closest?.("a") && event.preventDefault(), true);
+  addEventListener("keydown", (event) => isRead && event.key === "Escape" && tell({ typeset: "leave" }));
   addEventListener("dragstart", (event) => isOn && event.preventDefault(), true);
 
   const room = () => document.querySelector("article") ?? document.querySelector("main") ?? document.body;
@@ -1947,6 +2005,7 @@
     [data-typeset-plain] { list-style: none; }
     [data-typeset-gone] { display: none !important; }
     .typeset-atom { cursor: pointer; border-radius: 3px; }
+    [data-typeset-changed] { box-shadow: -14px 0 0 -10px #d99a00; background: color-mix(in srgb, #ffbf1f 13%, transparent); }
     [data-typeset-picked] { outline: 3px solid #d99a00; outline-offset: 5px; border-radius: 2px; }
     [data-typeset-writing] :is(td, th)[data-typeset-can] { min-width: 3em; height: 2.2em; }
     [data-typeset-writing] .grid > [data-typeset-can] {

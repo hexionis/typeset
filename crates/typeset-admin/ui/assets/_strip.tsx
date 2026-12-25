@@ -344,7 +344,7 @@ function LinkPop({ looks, run, pages, path }: Props & { pages: Page[]; path: str
 // ---- The strip. ----
 
 export function Strip(
-  props: Props & { pages: Page[]; path: string; folder: string; citing: Citing; isSmall: boolean },
+  props: Props & { pages: Page[]; path: string; folder: string; citing: Citing; note: () => void; isSmall: boolean },
 ) {
   const { looks, run, isSmall } = props;
   const { marks = {}, align } = looks ?? {};
@@ -812,8 +812,9 @@ function AddMenu({
   folder,
   looks,
   citing,
+  note,
   close,
-}: Props & { pages: Page[]; path: string; folder: string; citing: Citing; close: () => void }) {
+}: Props & { pages: Page[]; path: string; folder: string; citing: Citing; note: () => void; close: () => void }) {
   const [text, setText] = useState("");
   const [step, setStep] = useState("");
   const start = (kind: unknown) => () => {
@@ -844,6 +845,16 @@ function AddMenu({
     [writing, "numbers", t("Numaralı liste", "Numbered list"), t("Sıralı adımlar", "Steps in order"), start({ item: { depth: 0, ordered: true } })],
     [writing, "terms", t("Terim listesi", "List of terms"), t("Söz ve açıklaması", "A word and what it means"), () => put(`/ ${term}: ${meaning}`)],
     [writing, "divider", t("Ayırıcı çizgi", "Dividing line"), t("İki bölümün arasına", "Between two parts"), () => put("#divider()")],
+    [
+      writing,
+      "note",
+      t("Kendine not", "Note to yourself"),
+      t("Yayımlanmaz, yalnız siz görürsünüz", "Not published, only you see it"),
+      () => {
+        close();
+        note();
+      },
+    ],
     [pictures, "picture", t("Görsel", "Picture"), t("Siteden ya da bilgisayardan", "From the site or this computer"), null],
     [pictures, "table", t("Tablo", "Table"), t("Satır ve sütun seçilir", "Choose its rows and columns"), null],
     [pictures, "columns", t("Yan yana sütunlar", "Columns"), t("İki yazı yan yana", "Two texts side by side"), () => put("#grid(columns: (1fr, 1fr), gutter: 1.5em)[][]")],

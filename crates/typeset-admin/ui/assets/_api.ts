@@ -367,6 +367,34 @@ export async function saveFile(path: string, text: string, base: string | null):
   }
 }
 
+/** Saves of a page that are close to each other; `at` is the last of them. */
+export interface Bar {
+  at: number;
+  words: number;
+  added: number;
+  removed: number;
+}
+/** What was saved of a page, the oldest first. */
+export const saves = async (path: string) =>
+  (await request<{ saves: Bar[] }>("GET", `saves/${encoded(path)}`)).saves;
+/** The page as it was saved `at` then. */
+export const savedText = async (path: string, at: number) =>
+  (await request<{ text: string }>("POST", "saves", { path, at }, true)).text;
+
+/** What somebody tells themselves about a part of a page. */
+export interface Note {
+  id: string;
+  text: string;
+  at: number;
+  /** Where the part is, and how it begins. */
+  start: number;
+  near: string;
+}
+export const notesOf = async (path: string) =>
+  (await request<{ notes: Note[] }>("GET", `notes/${encoded(path)}`)).notes;
+export const saveNotes = (path: string, notes: Note[]) =>
+  request<unknown>("PUT", `notes/${encoded(path)}`, { notes });
+
 /** Deletes the version `base` of the file. */
 export const deleteFile = (path: string, base: string) =>
   request<object>("DELETE", `files/${encoded(path)}`, { base });
@@ -402,7 +430,11 @@ export interface Block {
   kind: string;
   start: number;
   end: number;
-  fields: { start: number; end: number; runs: Letters[] }[];
+  /** The level of a heading. */
+  level?: number;
+  /** The function it calls, if it is one. */
+  name?: string;
+  fields: { start: number; end: number; runs: Letters[]; item?: { depth: number } }[];
 }
 /** Letters with the same looks, or Typst among them (`atom`). */
 export interface Letters {

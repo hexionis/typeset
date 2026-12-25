@@ -80,6 +80,13 @@ impl Page {
 
     /// Sends a command and gives its result.
     pub fn call(&mut self, method: &str, params: Value) -> Value {
+        let said = format!("{method} {params}");
+        self.ask(method, params)
+            .unwrap_or_else(|error| panic!("{said}: {error}"))
+    }
+
+    /// Like [`Self::call`], for what can be gone meanwhile.
+    pub fn ask(&mut self, method: &str, params: Value) -> Result<Value, Value> {
         self.last_id += 1;
         let id = self.last_id;
         let mut message = json!({ "id": id, "method": method, "params": params });
@@ -94,8 +101,10 @@ impl Page {
             assert!(!message.is_empty(), "the browser closed");
             let mut message: Value = serde_json::from_slice(&message).unwrap();
             if message["id"] == id {
-                assert_eq!(message["error"], Value::Null, "{method} {params}");
-                return message["result"].take();
+                return match message["error"].take() {
+                    Value::Null => Ok(message["result"].take()),
+                    error => Err(error),
+                };
             }
             self.note(&message);
         }
