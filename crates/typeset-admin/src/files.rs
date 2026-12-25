@@ -24,7 +24,9 @@ use typeset_server::TEMPORARY_PREFIX;
 use typeset_site::config::CONFIG_FILE;
 use typeset_site::output::DEFAULT_OUT_DIR;
 
+use crate::history::{Bar, History};
 use crate::limits::OnServer;
+use crate::panel::now;
 
 /// The largest text file the panel opens or saves.
 pub(crate) const MAX_TEXT: usize = 8 * 1024 * 1024;
@@ -120,6 +122,8 @@ pub(crate) struct SiteFiles {
     saving: Mutex<()>,
     /// On a server, what is written has limits and is noted.
     pub(crate) on_server: Option<OnServer>,
+    /// What the pages were before.
+    pub(crate) history: History,
 }
 
 impl SiteFiles {
@@ -129,6 +133,7 @@ impl SiteFiles {
             dir: rustix::fs::open(root, flags, Mode::empty())?,
             saving: Mutex::new(()),
             on_server: None,
+            history: History::new(root),
         })
     }
 
@@ -199,7 +204,7 @@ impl SiteFiles {
         let _one = self.saving.lock().unwrap_or_else(PoisonError::into_inner);
         let failed = |errno: Errno| refused("save", path, errno);
         let current = self.expect(path, base)?;
-        if current.is_some_and(|file| file.text == text) {
+        if current.as_ref().is_some_and(|file| file.text == text) {
             return Ok(hash(text.as_bytes()));
         }
         self.may_change(path, Some(text.as_bytes()))?;
@@ -210,6 +215,7 @@ impl SiteFiles {
         let folder = self
             .below(folder, OFlags::PATH | OFlags::DIRECTORY)
             .map_err(failed)?;
+        let since = changed_at(&folder, name);
         let new = Temporary::write(&folder, text.as_bytes(), mode_of(&folder, name))
             .map_err(|source| io_error("save", path, source))?;
         // Again, now that only the last step is left.
@@ -223,7 +229,21 @@ impl SiteFiles {
         if let Some(server) = &self.on_server {
             server.wrote(path.as_str());
         }
+        let before = current.as_ref().map(|file| (file.text.as_str(), since));
+        self.history.saved(path.as_str(), before, text, now());
         Ok(hash(text.as_bytes()))
+    }
+
+    /// The saves of the page `path`; what it is now is the last of them.
+    pub(crate) fn bars(&self, path: &SitePath) -> Result<Vec<Bar>, FileError> {
+        let _one = self.saving.lock().unwrap_or_else(PoisonError::into_inner);
+        let current = self.read_text(path)?;
+        let (folder, name) = path.split();
+        let folder = self.below(folder, OFlags::PATH | OFlags::DIRECTORY);
+        let since = folder.map_or(0, |folder| changed_at(&folder, name));
+        self.history
+            .seen(path.as_str(), &current.text, since, now());
+        Ok(self.history.bars(path.as_str(), now()))
     }
 
     /// Writes a new file of any kind; its folders are made too.
@@ -363,6 +383,12 @@ impl Drop for Temporary<'_> {
 fn mode_of(folder: &OwnedFd, name: &str) -> Option<Mode> {
     let stat = rustix::fs::statat(folder, name, AtFlags::SYMLINK_NOFOLLOW).ok()?;
     Some(Mode::from_raw_mode(stat.st_mode))
+}
+
+/// When a file was written last, in milliseconds since 1970.
+fn changed_at(folder: &OwnedFd, name: &str) -> u64 {
+    let stat = rustix::fs::statat(folder, name, AtFlags::SYMLINK_NOFOLLOW);
+    stat.map_or(0, |stat| u64::try_from(stat.st_mtime).unwrap_or(0) * 1000)
 }
 
 /// Which version of a file this is.

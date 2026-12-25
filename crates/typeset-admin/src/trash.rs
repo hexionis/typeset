@@ -188,9 +188,21 @@ impl Trash {
     }
 
     /// Deletes them for good.
-    pub(crate) fn empty(&self, ids: &[String]) {
+    /// Returns the pages that are nowhere now.
+    pub(crate) fn empty(&self, files: &SiteFiles, ids: &[String]) -> Vec<String> {
+        let mut gone: Vec<String> = ids
+            .iter()
+            .filter_map(|id| self.read(id))
+            .map(|it| it.path)
+            .collect();
         for id in ids {
             self.forget(id);
         }
+        let left = self.list();
+        gone.retain(|path| {
+            let there = SitePath::new(path).and_then(|path| files.read_text(&path));
+            matches!(there, Err(FileError::Missing(_))) && left.iter().all(|it| it.path != *path)
+        });
+        gone
     }
 }

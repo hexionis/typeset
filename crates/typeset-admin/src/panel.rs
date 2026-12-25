@@ -18,6 +18,7 @@ use typeset_typst::Diagnostic;
 use crate::access::Access;
 use crate::desk::Desk;
 use crate::files::SiteFiles;
+use crate::notes::NoteFiles;
 use crate::overview::{Finding, HookRun, Overview};
 use crate::preferences::Kept;
 use crate::publish::{Press, Publication};
@@ -30,6 +31,7 @@ pub(crate) struct Panel {
     pub(crate) files: SiteFiles,
     pub(crate) preferences: Kept,
     pub(crate) trash: Trash,
+    pub(crate) notes: NoteFiles,
     pub(crate) desk: Desk,
     /// Where the site is served.
     pub(crate) site_url: String,
@@ -205,6 +207,12 @@ pub(crate) struct Checked {
 }
 
 impl Panel {
+    /// A page is somewhere else now: what is kept about it follows.
+    pub(crate) fn follow(&self, from: &str, to: &str) {
+        self.files.history.moved(from, to);
+        self.notes.moved(from, to);
+    }
+
     pub(crate) fn new(
         access: Access,
         files: SiteFiles,
@@ -216,6 +224,7 @@ impl Panel {
             files,
             preferences: Kept::open(server.root()),
             trash: Trash::new(server.root()),
+            notes: NoteFiles::new(server.root()),
             desk: Desk::new(server),
             root: server.root().to_owned(),
             site_url: server.url().to_owned(),

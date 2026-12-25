@@ -40,8 +40,8 @@ pub(crate) struct Move {
 /// What a move does, before or after it is made.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct Moved {
-    path: String,
-    to: String,
+    pub(crate) path: String,
+    pub(crate) to: String,
     url: String,
     to_url: String,
     /// The old address leads to the new one.

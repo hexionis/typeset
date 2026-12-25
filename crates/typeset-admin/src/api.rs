@@ -47,6 +47,8 @@
 //! | `POST trash/picture` | deletes the picture `path`: `deleted` |
 //! | `POST trash/restore` | puts `ids` back |
 //! | `POST trash/empty` | deletes `ids` for good |
+//! | `GET saves/<path>` | what each save of a page brought ([`crate::history`]); `POST saves`: its `text` `at` one |
+//! | `GET notes/<path>`, `PUT notes/<path>` | what the author noted about a page ([`crate::notes`]) |
 //! | `POST edits` | makes corrections ([`crate::edits`]), all or none: `files` |
 //! | `POST undo` | takes `files`, as another request returned them, back: `files` |
 //! | `POST check` | builds the site as it is published; `overview` has what that found |
@@ -84,6 +86,7 @@ use crate::files::{FileError, MAX_TEXT, SitePath};
 use crate::log::What;
 use crate::media::{self, MAX_PICTURE};
 use crate::menus::{self, NewMenu};
+use crate::notes::Note;
 use crate::overview::Overview;
 use crate::pages::{Move, PageError, Pages};
 use crate::panel::{Checked, News, Panel, Seen};
@@ -178,6 +181,9 @@ pub(crate) fn app(panel: Arc<Panel>) -> Router {
         .route("/field", post(field))
         .route("/snippet", post(snippet))
         .route("/sources", post(list_sources).put(save_source))
+        .route("/saves", post(saved_text))
+        .route("/saves/{*path}", get(saves))
+        .route("/notes/{*path}", get(notes).put(save_notes))
         .route("/pictures", get(pictures))
         .route("/preferences", put(prefer))
         .route("/sessions", get(sessions).post(end_sessions))
@@ -499,7 +505,18 @@ async fn undo(
     undo: Result<Json<Undo>, JsonRejection>,
 ) -> Result<Response, ApiError> {
     let Json(Undo { files }) = undo?;
-    let files = blocking(move || changes::undo(&panel.files, &files)).await??;
+    let files = blocking(move || {
+        let done = changes::undo(&panel.files, &files)?;
+        // A page that moved is where it was again.
+        for new in files.iter().filter(|it| it.before.is_none()) {
+            let from = panel.files.history.origin(&new.path);
+            if let Some(from) = from.filter(|from| done.iter().any(|it| it.path == *from)) {
+                panel.follow(&new.path, &from);
+            }
+        }
+        Ok::<_, FileError>(done)
+    })
+    .await??;
     Ok(Json(serde_json::json!({ "files": files })).into_response())
 }
 
@@ -538,10 +555,16 @@ async fn move_pages(
     moves: Result<Json<Moves>, JsonRejection>,
 ) -> Result<Response, ApiError> {
     let Json(Moves { moves, links, dry }) = moves?;
-    let (moved, files) = with_pages(panel, move |_, pages| {
+    let (moved, files) = with_pages(panel, move |panel, pages| {
         let (changes, moved) = pages.move_all(&moves, links)?;
-        let files = if dry { None } else { Some(changes.make()?) };
-        Ok((moved, files))
+        if dry {
+            return Ok((moved, None));
+        }
+        let files = changes.make()?;
+        for it in &moved {
+            panel.follow(&it.path, &it.to);
+        }
+        Ok((moved, Some(files)))
     })
     .await?;
     Ok(Json(serde_json::json!({ "moved": moved, "files": files })).into_response())
@@ -812,7 +835,13 @@ async fn empty_trash(
     ids: Result<Json<Ids>, JsonRejection>,
 ) -> Result<Response, ApiError> {
     let Json(Ids { ids }) = ids?;
-    blocking(move || panel.trash.empty(&ids)).await?;
+    blocking(move || {
+        for path in panel.trash.empty(&panel.files, &ids) {
+            panel.files.history.forget(&path);
+            panel.notes.forget(&path);
+        }
+    })
+    .await?;
     Ok(Json(serde_json::json!({})).into_response())
 }
 
@@ -927,6 +956,68 @@ async fn snippet(
         .await?
         .map_err(unreadable)?;
     Ok(Json(serde_json::json!({ "html": html })).into_response())
+}
+
+/// The page's saves, the oldest first.
+async fn saves(
+    State(panel): State<Arc<Panel>>,
+    Path(path): Path<String>,
+) -> Result<Response, ApiError> {
+    let path = SitePath::new(&path)?;
+    let saves = blocking(move || panel.files.bars(&path)).await??;
+    Ok(Json(serde_json::json!({ "saves": saves })).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewNotes {
+    notes: Vec<Note>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Saved {
+    path: String,
+    at: u64,
+}
+
+/// The page as one of them left it.
+async fn saved_text(
+    State(panel): State<Arc<Panel>>,
+    saved: Result<Json<Saved>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(Saved { path, at }) = saved?;
+    let text = blocking(move || {
+        let text = panel.files.history.text(&path, at);
+        text.ok_or(FileError::Missing(path))
+    })
+    .await??;
+    Ok(Json(serde_json::json!({ "text": text })).into_response())
+}
+
+async fn notes(
+    State(panel): State<Arc<Panel>>,
+    Path(path): Path<String>,
+) -> Result<Response, ApiError> {
+    let notes = blocking(move || panel.notes.read(&path)).await?;
+    Ok(Json(serde_json::json!({ "notes": notes })).into_response())
+}
+
+/// All notes of a page, in place of those before.
+async fn save_notes(
+    State(panel): State<Arc<Panel>>,
+    Path(path): Path<String>,
+    notes: Result<Json<NewNotes>, JsonRejection>,
+) -> Result<Response, ApiError> {
+    let Json(NewNotes { notes }) = notes?;
+    let path = SitePath::new(&path)?;
+    blocking(move || {
+        // Only of a page that is there.
+        panel.files.read_text(&path)?;
+        panel.notes.save(path.as_str(), notes)
+    })
+    .await??;
+    Ok(Json(serde_json::json!({})).into_response())
 }
 
 /// The sources that a page with this text can cite.
