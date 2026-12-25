@@ -56,6 +56,15 @@ Yayındaki sitenin kendiliğinden güncellenmesi, sitenin kendi Coolify kaynağ�
 
 **Parolayı ya da telefonu mu kaybettin?** 5. adımı yinele. Eski parola ve bütün oturumlar o zaman gider.
 
+## Yeni sürüm ya da baştan kurmak
+
+**Yeni sürüm,** kaynağı yeniden başlatınca (**Restart**) gelir.
+
+**`/data` mı kayboldu, başka bir sunucuya mı geçiyorsun?** 4. ve 5. adımı yinele. Panel siteyi deposundan alır ve yeni bir anahtar üretir; eskisini deponun Deploy keys listesinden sil.
+
+- Yayımlanmış her şey yerindedir.
+- Yayımlamadığın değişiklikler, sayfaların eski hâlleri, kenar notları, parola ve oturumlar gider. Sık yayımla ya da `/data`'yı yedekle.
+
 ## Neler kapalı?
 
 Oturumunu çalan biri sunucunda program çalıştıramamalı. Bu yüzden panel burada

@@ -56,6 +56,15 @@ That the published site follows by itself is the job of its own Coolify resource
 
 **Lost the password or the phone?** Do step 5 again. The old password and all sessions are gone then.
 
+## A new version, or a new start
+
+**A new version** comes when you restart the resource (**Restart**).
+
+**Is `/data` lost, or do you move to another server?** Do steps 4 and 5 again. The panel gets the site from its repository and makes a new key; delete the old one from the repository's deploy keys.
+
+- What was published is all there.
+- Gone are changes you had not published, earlier versions of pages, notes in the margin, the password and the sessions. Publish often, or back up `/data`.
+
 ## What is switched off
 
 Somebody who steals your session should not get to run programs on your server. So here the panel does not
