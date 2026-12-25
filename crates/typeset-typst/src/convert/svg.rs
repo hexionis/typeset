@@ -205,7 +205,11 @@ impl Converter<'_, '_> {
             if inline {
                 out.push(svg.into());
             } else {
-                out.push(Element::new("div").attr("class", "frame").child(svg).into());
+                let mut frame = Element::new("div").attr("class", "frame");
+                if let Some(style) = self.par_style(styles, false) {
+                    frame = frame.attr("style", style);
+                }
+                out.push(frame.child(svg).into());
             }
             if !is_drawing(content) {
                 self.engine.sink.warn(warning!(

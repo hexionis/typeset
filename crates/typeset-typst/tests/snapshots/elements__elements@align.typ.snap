@@ -1,6 +1,5 @@
 ---
 source: crates/typeset-typst/tests/elements.rs
-assertion_line: 17
 expression: render(path)
 input_file: crates/typeset-typst/tests/elements/align.typ
 ---
@@ -8,6 +7,7 @@ input_file: crates/typeset-typst/tests/elements/align.typ
 <h2 id="centered-heading" style="text-align: center">Centered heading</h2>
 <p style="text-align: center">Centered paragraph.</p>
 <p>Vertical alignment only: no style.</p>
+<div class="frame" style="text-align: right"><svg style="overflow: visible; width: 2.090909091em; height: 2.090909091em;" viewBox="0 0 23 23" width="23pt" height="23pt" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" transform="translate(0.5 0.5)" d="M 0 0m 0 11c 0 -6.069624 4.930376 -11 11 -11c 6.069624 0 11 4.930376 11 11c 0 6.069624 -4.930376 11 -11 11c -6.069624 0 -11 -4.930376 -11 -11"></path></svg></div>
 <figure id="figure-1">
 <div class="frame"><svg style="overflow: visible; width: 1.090909091em; height: 2.818181818em;" viewBox="0 0 12 31" width="12pt" height="31pt" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" transform="translate(0.5 0.5)" d="M 0 0v 30h 11v -30Z "></path></svg></div>
 <figcaption>Figure 1: Figures are centered by Typst: the theme’s job.</figcaption>

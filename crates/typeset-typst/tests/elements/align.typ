@@ -8,6 +8,8 @@
 
 #align(bottom)[Vertical alignment only: no style.]
 
+#align(right, circle(radius: 1em))
+
 #figure(rect(width: 1em), caption: [Figures are centered by Typst: the theme's job.])
 
 #table(
