@@ -768,7 +768,7 @@ fn a_page_that_moves_takes_its_links_along() {
     assert!(panel.read("site.toml").contains("# The menu"));
     assert!(panel.read("site.toml").contains("url = \"/essays/first/\""));
     let seen =
-        panel.overview(|seen| has_page(seen, "/essays/first/") && !has_page(seen, "/notes/ilk/"));
+        panel.overview(|seen| has_page(seen, "/essays/first/") && !has_page(seen, "/notes/a/"));
     assert_eq!(errors(&seen), Vec::<String>::new());
     assert_eq!(page(&seen, to)["translations"], json!(["en"]));
 
