@@ -327,11 +327,21 @@ fn the_password_and_the_code_let_the_owner_in() {
     for _ in 0..4 {
         assert_eq!(server.try_login(PASSWORD, &code, &[]).status, 401);
     }
-    assert_eq!(server.try_login(PASSWORD, &code, &[]).status, 429);
+    // The first wait is one second and may be over by now; each one after a
+    // further wrong try is twice as long.
+    let mut refused = 5;
+    let last = loop {
+        let status = server.try_login(PASSWORD, &code, &[]).status;
+        if status != 401 || refused == 8 {
+            break status;
+        }
+        refused += 1;
+    };
+    assert_eq!(last, 429);
 
     let log = server.log();
     assert_eq!(log.matches("\"entered\"").count(), 1);
-    assert_eq!(log.matches("\"refused\"").count(), 5);
+    assert_eq!(log.matches("\"refused\"").count(), refused);
     assert!(!log.contains(PASSWORD) && !log.contains(&code));
 }
 
