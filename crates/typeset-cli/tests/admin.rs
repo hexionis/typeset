@@ -1912,7 +1912,8 @@ fn data_menus_and_terms_are_edited_and_keep_their_comments() {
     let dir = site(&[
         (
             "content/index.typ",
-            "#metadata((title: \"Home\"))<frontmatter>\n#data-file(\"team\").members.len()\n",
+            "#import \"@typeset/web:0.1.0\": data-file\n\
+             #metadata((title: \"Home\"))<frontmatter>\n#data-file(\"team\").members.len()\n",
         ),
         ("content/a.typ", &page_of("Aa", "(\"typst\", \"web\")")),
         ("content/b.typ", &page_of("Bb", "(\"web\",)")),
