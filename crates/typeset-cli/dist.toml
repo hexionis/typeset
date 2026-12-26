@@ -4,6 +4,7 @@
 dist = true
 
 # Of the two changelogs, the English one is for the archives and the release
-# notes. Without this, dist takes whichever it sees first.
+# notes. Without this, dist takes whichever it sees first. The path is from
+# where dist runs, the root of the repository.
 [package]
-changelog = "../../CHANGELOG.md"
+changelog = "CHANGELOG.md"
