@@ -1,0 +1,9 @@
+# Released as prebuilt binaries by cargo-dist (dist-workspace.toml), although
+# it is not published on crates.io.
+[dist]
+dist = true
+
+# Of the two changelogs, the English one is for the archives and the release
+# notes. Without this, dist takes whichever it sees first.
+[package]
+changelog = "../../CHANGELOG.md"

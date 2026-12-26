@@ -8,7 +8,13 @@
 # dist 0.34.0 writes custom jobs as `uses: $/.github/workflows/...`, which
 # GitHub rejects. After every `dist generate`, fix it:
 #   sed -i 's|uses: \$/.github/|uses: ./.github/|' .github/workflows/release.yml
+# It also writes an old checkout step:
+#   sed -i 's|actions/checkout@v6|actions/checkout@v7|' .github/workflows/release.yml
 # `allow-dirty = ["ci"]` lets dist accept the fixed file.
+#
+# dist takes the release notes from whichever `CHANGELOG*` it sees first, so
+# they may come out in Turkish; there is no setting for it. Look at them after
+# a release and, if so, put CHANGELOG.md's section there (`gh release edit`).
 
 [workspace]
 members = ["cargo:."]
