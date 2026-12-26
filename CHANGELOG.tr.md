@@ -6,10 +6,15 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 
 ## Yayımlanmamış
 
+## 1.2.1 - 2026-12-26
+
+Küçük bir sürüm: içindeki parçalar yenilendi, bazılarında güvenlik düzeltmeleri var. Siteniz ve görünüşü olduğu gibi kalır.
+
 ### Değişen
 
 - Sunucudaki panel yeniden başlatılınca en yeni sürümü alır (`deploy/admin/compose.yaml`'da `pull_policy: always`). Sizinki eskiyse bu satırı ekleyin.
 - Site `Dockerfile`'ı güvenlik düzeltmeleri olan Caddy 2.11'i kullanıyor. Sitenizin kendi kopyası varsa içine `FROM caddy:2.11-alpine` yazın.
+- Typeset'in kullandığı kütüphaneler güncel. HTTPS ile inenler (temalar, npm paketleri, Typst paketleri) için daha yeni bir şifreleme kütüphanesi kullanılıyor.
 
 ## 1.2.0 - 2026-12-25
 

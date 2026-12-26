@@ -8,10 +8,15 @@ Version numbers follow [SemVer](https://semver.org). Since 1.0 there is a [promi
 
 ## Unreleased
 
+## 1.2.1 - 2026-12-26
+
+A small release: newer parts inside, some with security fixes. Your site and what it looks like stay the same.
+
 ### Changed
 
 - The panel on a server takes the newest version when it is restarted (`pull_policy: always` in `deploy/admin/compose.yaml`). If yours is older, add that line.
 - The `Dockerfile` for a site uses Caddy 2.11, which has security fixes. If your site has its own copy, write `FROM caddy:2.11-alpine` in it.
+- The libraries Typeset is made of are up to date. Downloads over HTTPS (themes, npm packages, Typst packages) use a newer encryption library.
 
 ## 1.2.0 - 2026-12-25
 

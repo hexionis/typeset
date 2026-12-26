@@ -3,8 +3,8 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 1.08
-- **Tarih:** 25.12.2026
+- **Sürüm:** 1.09
+- **Tarih:** 26.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/hexionis/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
 
@@ -1569,3 +1569,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 1.06 | 25.12.2026 | 21.7: her sayfanın küçük çizimi (`writing/shape.rs`, `shapes.rs`); `pages(named:)`; şemadaki alan hiçbir sayfada yokken de sorgulanabilir (`described`); kod kutusunda `tabindex="0"` |
 | 1.07 | 25.12.2026 | 21.8: tek düzenleyici (`/edit`, `ui/assets/_write.tsx`; eski `_editor.tsx` kalktı); Typst metninin eklentileri `_code.ts`, yazının bilgileri `_about.tsx`; sayfaya bırakılan görsel (`files` iletisi) ve sayfaya Tab ile girmek (`client/write.js`); kalıcı axe-core ve klavye testleri (`third_party/axe-core`, `crates/typeset-cli/tests/admin.rs`) |
 | 1.08 | 25.12.2026 | Sürüm 1.2.0 |
+| 1.09 | 26.12.2026 | Sürüm 1.2.1: yenilenen bağımlılıklar (`ureq` 3.6 ile şifreleme `ring` yerine `aws-lc-rs`), Caddy 2.11 |

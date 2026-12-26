@@ -6733,7 +6733,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "typeset-admin"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "argon2",
  "axum",
@@ -6761,7 +6761,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-assets"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -6791,7 +6791,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-cli"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "anstream",
  "anstyle",
@@ -6813,7 +6813,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-html"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "proptest",
  "serde",
@@ -6821,7 +6821,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-server"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "axum",
  "comemo",
@@ -6837,7 +6837,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-site"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "blake3",
  "csv",
@@ -6878,7 +6878,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-typst"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "blake3",
  "comemo",
