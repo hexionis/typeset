@@ -6764,7 +6764,7 @@ name = "typeset-assets"
 version = "1.2.1"
 dependencies = [
  "anyhow",
- "base64 0.22.1",
+ "base64 0.23.1",
  "blake3",
  "dirs",
  "flate2",
@@ -6795,7 +6795,7 @@ version = "1.2.1"
 dependencies = [
  "anstream",
  "anstyle",
- "base64 0.22.1",
+ "base64 0.23.1",
  "clap",
  "dirs",
  "insta",
