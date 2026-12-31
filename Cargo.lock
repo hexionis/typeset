@@ -1318,6 +1318,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dirs"
+version = "7.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d57d423b3c82e89b9a24ca3091fee61f456a26edbd28d26c65906f4bc1dcd8f"
+dependencies = [
+ "dirs-sys",
+]
+
+[[package]]
 name = "dirs-sys"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1326,7 +1335,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -5486,7 +5495,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -6738,7 +6747,7 @@ dependencies = [
  "argon2",
  "axum",
  "blake3",
- "dirs",
+ "dirs 7.0.0",
  "flate2",
  "hmac-sha1-compact",
  "qrcode",
@@ -6766,7 +6775,7 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "blake3",
- "dirs",
+ "dirs 7.0.0",
  "flate2",
  "image",
  "lightningcss",
@@ -6797,7 +6806,7 @@ dependencies = [
  "anstyle",
  "base64 0.22.1",
  "clap",
- "dirs",
+ "dirs 7.0.0",
  "insta",
  "rustix",
  "serde_json",
@@ -6972,7 +6981,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "27ee52e27dfab0da5ac3d19e7e43a21fbc7ff83af9301119468bae89fa857a8b"
 dependencies = [
  "chrono",
- "dirs",
+ "dirs 6.0.0",
  "ecow",
  "fastrand",
  "flate2",
