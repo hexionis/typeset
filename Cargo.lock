@@ -1326,7 +1326,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -3523,7 +3523,7 @@ dependencies = [
  "oxc_ecmascript",
  "oxc_index",
  "oxc_semantic",
- "oxc_sourcemap",
+ "oxc_sourcemap 9.0.0",
  "oxc_span",
  "oxc_str",
  "oxc_syntax",
@@ -3776,6 +3776,19 @@ name = "oxc_sourcemap"
 version = "9.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1133371a5fadc14b9f66a8fec14be3564a77647c7ab21b1ef0ec973bd82613ce"
+dependencies = [
+ "base64-simd 0.8.0",
+ "json-escape-simd",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "oxc_sourcemap"
+version = "11.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a7b84f2c93265466ba1945dc76bde5b54ebd14e160a8f483a84a740b06a8397f"
 dependencies = [
  "base64-simd 0.8.0",
  "json-escape-simd",
@@ -5039,7 +5052,7 @@ dependencies = [
  "oxc_ecmascript",
  "oxc_index",
  "oxc_resolver",
- "oxc_sourcemap",
+ "oxc_sourcemap 9.0.0",
  "oxc_str",
  "percent-encoding",
  "rolldown_ecmascript",
@@ -5117,7 +5130,7 @@ checksum = "6b097e1fff293cc6e5e4c7cd75c71086361cde804e203d02119706eae30e7a11"
 dependencies = [
  "arcstr",
  "oxc",
- "oxc_sourcemap",
+ "oxc_sourcemap 9.0.0",
  "oxc_str",
  "rolldown_error",
  "self_cell",
@@ -5337,7 +5350,7 @@ checksum = "1455c3e21baba12cd575883ce3e80247e1084b09c096275aee3e3a82c147f9bd"
 dependencies = [
  "memchr",
  "oxc",
- "oxc_sourcemap",
+ "oxc_sourcemap 9.0.0",
 ]
 
 [[package]]
@@ -5486,7 +5499,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -6037,7 +6050,7 @@ checksum = "02182524034320e5ebd24f6aee31a7fe2d80a2301e9750adcf6ea6646867db9a"
 dependencies = [
  "memchr",
  "oxc_index",
- "oxc_sourcemap",
+ "oxc_sourcemap 9.0.0",
  "regex",
  "rustc-hash",
  "serde",
@@ -6771,7 +6784,7 @@ dependencies = [
  "image",
  "lightningcss",
  "nodejs-semver",
- "oxc_sourcemap",
+ "oxc_sourcemap 11.0.0",
  "proptest",
  "ravif",
  "rayon",
