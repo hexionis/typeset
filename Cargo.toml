@@ -88,7 +88,7 @@ toml = "1"
 # Already in the tree through proc-macro-crate.
 toml_edit = "0.25"
 # Diffs of theme files in `typeset theme upgrade`. Already in the tree through insta.
-similar = "2.7"
+similar = "3.3"
 # The parser below scraper: `typeset theme check` asks it which tag is wrong.
 html5ever = "0.40"
 # The sample site of `typeset theme check`; also used by tests.
